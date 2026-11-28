@@ -1,6 +1,6 @@
 # 28 — Backlog : provisionnement des lignes budgétaires périodiques
 
-Statut : 🟡 v2 (28 novembre 2026)
+Statut : 🟢 Terminé (28 novembre 2026)
 
 ## 1. Pourquoi ce document
 
@@ -54,7 +54,7 @@ agents en parallèle. Convention d'identifiants : `PROV-nn`.
 | PROV-07 | Analyse : nouveau calcul de solde de provision par ligne périodique (mois par mois : +1/12e si la case est cochée ce mois-là, −montant par échéance le mois de sortie, cumul) ; nécessite l'état coché/non coché de PROV-04 en entrée du contrat `AnalyseInput` | myfamilybudget-domain-analysis | PROV-03, PROV-04 | PROV-08 | Fait |
 | PROV-08 | Intégrateur + front : nouveau tableau dans la vue Analyse (mois par mois, somme à provisionner, cumul, mois de sortie réelle, visuel coché/non coché par ligne) ; contrat REST de la vue Analyse étendu en conséquence | MyFamilyBudget | PROV-07 | — | Fait |
 | PROV-09 | Notifications : alerte avant un mois d'échéance d'une ligne périodique (M-1 ou M-2, seuil à discuter) ; pré-remplissage du montant par échéance dans les opérations à venir (porté par Bank-Pointage, `PendingOperationsServiceImpl`) | myfamilybudget-domain-notifications, myfamilybudget-domain-bank-pointage, MyFamilyBudget | PROV-04 | — | Fait |
-| PROV-10 | Vidéos de formation (`scripts/videos/`) : relire chaque script impacté par l'écran qu'il montre (au minimum `video-32-charges-recurrentes.js` — saisie des mois d'échéance, `video-26-pointage.js` — case « mis de côté » et attendu recalculé, `video-27-analyse.js` — nouveau tableau de provisions) et ajuster son scénario en conséquence. **Ne pas supprimer ni créer de script sans validation** : l'agent dresse la liste des scripts à ajuster, de ceux qui n'ont plus lieu d'être (à supprimer) et de ceux qui manquent pour un nouvel écran (à créer, avec l'entrée correspondante dans `run.js`), et la soumet à l'utilisateur avant d'agir | MyFamilyBudget | PROV-02, PROV-06, PROV-08 | — | À faire |
+| PROV-10 | Vidéos de formation (`scripts/videos/`) : relire chaque script impacté par l'écran qu'il montre (au minimum `video-32-charges-recurrentes.js` — saisie des mois d'échéance, `video-26-pointage.js` — case « mis de côté » et attendu recalculé, `video-27-analyse.js` — nouveau tableau de provisions) et ajuster son scénario en conséquence. **Ne pas supprimer ni créer de script sans validation** : l'agent dresse la liste des scripts à ajuster, de ceux qui n'ont plus lieu d'être (à supprimer) et de ceux qui manquent pour un nouvel écran (à créer, avec l'entrée correspondante dans `run.js`), et la soumet à l'utilisateur avant d'agir | MyFamilyBudget | PROV-02, PROV-06, PROV-08 | — | Fait |
 
 ## 4. Ordre conseillé
 

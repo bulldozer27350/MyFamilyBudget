@@ -686,10 +686,11 @@
         highlights: [
           "Comprendre l'origine des données (alimentées depuis l'onglet Trésorerie)",
           "Rapprochement automatique en un clic par catégorie partagée",
+          "Charges périodiques : bouton « Mettre de côté » pour acter la provision mensuelle hors échéance",
           "Pointage manuel ligne par ligne avec suggestions de montants",
           "Codes couleurs : conforme (bleu), économie (vert), dépassement (rouge)"
         ],
-        keywords: ["pointage", "rapprochement", "réel vs prévu", "écarts", "budget mensuel", "clôture"]
+        keywords: ["pointage", "rapprochement", "réel vs prévu", "écarts", "budget mensuel", "provisions", "clôture"]
       },
       {
         id: "2.7",
@@ -702,9 +703,26 @@
         highlights: [
           "Moyennes mensuelles réelles constatées par poste",
           "Répartition des dépenses réelles en camembert interactif",
-          "Filtre exclusif sur les postes réductibles pour arbitrer votre budget"
+          "Filtre exclusif sur les postes réductibles pour arbitrer votre budget",
+          "Tableau de bord « Provisions » pour suivre les cagnottes et décaissements des charges périodiques"
         ],
-        keywords: ["analyse", "moyennes", "dépenses réelles", "postes réductibles", "économies", "bilan"]
+        keywords: ["analyse", "moyennes", "dépenses réelles", "postes réductibles", "économies", "provisions", "bilan"]
+      },
+      {
+        id: "2.9",
+        chapterId: "ch2",
+        file: "video-29-provisions.webm",
+        title: "Dépenses périodiques et provisions",
+        duration: "1 min 20",
+        badge: "Provisions",
+        need: "Vous avez des dépenses non mensuelles (taxe foncière, assurance annuelle, impôts) et souhaitez lisser leur provisionnement sans à-coup sur votre compte courant.",
+        highlights: [
+          "Définir les mois d'échéance dans Trésorerie avec calcul direct du montant par échéance",
+          "Pointage mensuel : acter la mise de côté d'un clic pour les mois hors échéance",
+          "Onglet Analyse > Provisions : solde cumulé mois par mois et anticipation des décaissements",
+          "Alerte automatique avant l'arrivée d'une échéance pour préparer les fonds"
+        ],
+        keywords: ["provisions", "charges périodiques", "échéances", "mise de côté", "lissage", "assurance", "taxe foncière"]
       },
 
       // ── Chapitre 3 ──────────────────────────────────────────
@@ -734,9 +752,10 @@
         highlights: [
           "Règle d'or de l'inflation : laisser le taux vide indexe la charge sur l'inflation",
           "Geler un montant fixe : saisir explicitement 0 % (ex : loyer fixe)",
+          "Charges périodiques : saisie des mois d'échéance et calcul automatique du montant par échéance",
           "Recensement complet de vos charges mensuelles"
         ],
-        keywords: ["charges", "loyer", "courses", "inflation", "charges récurrentes", "dépenses fixes"]
+        keywords: ["charges", "loyer", "courses", "inflation", "charges récurrentes", "échéances", "dépenses fixes"]
       },
       {
         id: "3.3",

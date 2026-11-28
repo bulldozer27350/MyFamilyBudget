@@ -30,6 +30,14 @@ Intégration du support multi-silos pour les charges périodiques (`dueMonths`),
   - Trésorerie (`cashflow-view.js`) : édition en direct des mois d'échéance `dueMonths` et calcul dynamique du montant par échéance.
   - Pointage (`pointage-view.js`) : statut `to_provision` / `provisioned`, bouton et case à cocher « Mettre de côté » pour les mois hors échéance, calcul de l'attendu réel pour les mois d'échéance.
   - Analyse (`analyse-view.js`) : nouvel onglet « Provisions » avec tableau de suivi mois par mois, décaissé et solde cumulé.
+  - Opérations en cours (`pending-view.js`) : pré-remplissage du montant attendu par échéance pour les charges périodiques.
+  - Paramètres (`settings-view.js`) : configuration de l'alerte d'échéance périodique.
+  - Aide & Tutoriels (`help-content.js`) : intégration de la vidéo 2.9 (dépenses périodiques et provisions) et actualisation des descriptions des vidéos 2.6, 2.7 et 3.2.
+- **Vidéos & scénarios (`scripts/videos`)** (PROV-10) :
+  - `video-32-charges-recurrentes.js` : démonstration de la saisie des mois d'échéance.
+  - `video-26-pointage.js` : démonstration de l'action « Mettre de côté » sur les mois sans échéance.
+  - `video-27-analyse.js` : démonstration du suivi des provisions dans l'analyse.
+  - `video-29-provisions.js` : création du scénario tutoriel complet dédié aux dépenses périodiques et provisions.
 - **Intégration des silos satellites** :
   - `domain-treasury:0.0.2-SNAPSHOT` (PROV-01)
   - `domain-bank-pointage:0.1.1-SNAPSHOT` (PROV-03, PROV-04)

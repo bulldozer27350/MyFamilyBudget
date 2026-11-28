@@ -130,6 +130,16 @@ async function runScenario(page, R) {
     4800,
   );
 
+  // ── 4b. Charges périodiques & mois d'échéance ─────────────────────────────
+  console.log('▶ [Étape 4b] Mois d\'échéance des charges périodiques');
+  await R.subtitle(
+    'Pour les charges non mensuelles (ex : assurance, taxe foncière),\n' +
+    'renseignez les « Mois d\'échéance » : le montant par échéance est calculé en direct\n' +
+    'tout en conservant la provision mensuelle lissée dans votre budget.',
+    6000,
+  );
+  await R.pause(500);
+
   await R.zoomOut(500);
   await R.pause(400);
 

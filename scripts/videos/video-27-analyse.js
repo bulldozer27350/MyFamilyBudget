@@ -113,6 +113,22 @@ async function runScenario(page, R) {
   );
   await R.pause(600);
 
+  // ── 5b. Onglet Provisions ──────────────────────────────────────────────────
+  console.log('▶ [Étape 5b] Suivi des Provisions');
+  const provTab = page.locator('button:has-text("Provisions")');
+  if (await provTab.isVisible()) {
+    await R.moveTo(provTab);
+    await R.clickOn(provTab);
+    await R.pause(700);
+
+    await R.subtitle(
+      'L\'onglet « Provisions » détaille mois par mois le solde cumulé de vos charges périodiques,\n' +
+      'les montants mis de côté et les échéances prévues.',
+      6000,
+    );
+    await R.pause(600);
+  }
+
   // ── 6. Clôture ────────────────────────────────────────────────────────────
   console.log('▶ [Étape 6] Clôture');
   await R.subtitle(

@@ -150,6 +150,16 @@ async function runScenario(page, R) {
   await R.zoomOut(500);
   await R.pause(600);
 
+  // ── 6b. Provisionnement des charges périodiques ──────────────────────────────
+  console.log('▶ [Étape 6b] Provisionnement des charges périodiques');
+  await R.subtitle(
+    'Pour une charge périodique hors échéance (statut « À provisionner »),\n' +
+    'le bouton « Mettre de côté » valide l\'épargne de la mensualité.\n' +
+    'Le mois d\'échéance, le montant attendu reflète l\'échéance complète.',
+    6000,
+  );
+  await R.pause(500);
+
   // ── 7. Pointage manuel ──────────────────────────────────────────────────────
   console.log('▶ [Étape 7] Pointage manuel');
   const pointerBtn = page.locator('button:has-text("Pointer")').first();

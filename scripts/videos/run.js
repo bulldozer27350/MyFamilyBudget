@@ -31,6 +31,7 @@ const VIDEOS = [
   { id: '2.6', file: 'video-26-pointage.js',          title: 'Le Pointage mensuel' },
   { id: '2.7', file: 'video-27-analyse.js',           title: 'Analyse : comprendre ses dépenses' },
   { id: '2.8', file: 'video-28-overview.js',          title: 'Vue d\'ensemble : tableau de bord global' },
+  { id: '2.9', file: 'video-29-provisions.js',         title: 'Dépenses périodiques et provisions' },
   { id: '3.1', file: 'video-31-revenus-recurrents.js', title: 'Saisir ses revenus récurrents (Trésorerie)' },
   { id: '3.2', file: 'video-32-charges-recurrentes.js', title: 'Saisir ses charges récurrentes' },
   { id: '3.3', file: 'video-33-credits-tresorerie.js',  title: 'Remboursements de crédits (charges liées aux prêts)' },
