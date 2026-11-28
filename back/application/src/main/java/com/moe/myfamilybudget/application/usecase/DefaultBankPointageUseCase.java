@@ -5,8 +5,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.moe.myfamilybudget.application.command.BankImportCommandService;
@@ -96,7 +98,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                 retirementSettingsReader, taxSettingsReader, tresorerieSettingsReader,
                 simulationSettingsReader, economicAssumptionsReader, bankImportCommandService,
                 bankImportCalculationService, pointageCalculationService, bankImportMapper,
-                pointageMapper, null);
+                pointageMapper, (BankProvisionStore) null);
     }
 
     public DefaultBankPointageUseCase(
@@ -130,6 +132,30 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         this.bankImportMapper = bankImportMapper;
         this.pointageMapper = pointageMapper;
         this.bankProvisionStore = bankProvisionStore;
+    }
+
+    @Autowired
+    public DefaultBankPointageUseCase(
+            BankReader bankReader,
+            BankTransactionPageReader bankTransactionPageReader,
+            BudgetReader budgetReader,
+            PatrimoineReader patrimoineReader,
+            RetirementSettingsReader retirementSettingsReader,
+            TaxSettingsReader taxSettingsReader,
+            TresorerieSettingsReader tresorerieSettingsReader,
+            SimulationSettingsReader simulationSettingsReader,
+            EconomicAssumptionsReader economicAssumptionsReader,
+            BankImportCommandService bankImportCommandService,
+            BankImportCalculationService bankImportCalculationService,
+            PointageCalculationService pointageCalculationService,
+            StatementBankImportMapper bankImportMapper,
+            PointageMapper pointageMapper,
+            Optional<BankProvisionStore> bankProvisionStore) {
+        this(bankReader, bankTransactionPageReader, budgetReader, patrimoineReader,
+                retirementSettingsReader, taxSettingsReader, tresorerieSettingsReader,
+                simulationSettingsReader, economicAssumptionsReader, bankImportCommandService,
+                bankImportCalculationService, pointageCalculationService, bankImportMapper,
+                pointageMapper, bankProvisionStore != null ? bankProvisionStore.orElse(null) : null);
     }
 
     // ---------------------------------------------------------------------------

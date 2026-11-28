@@ -2,7 +2,9 @@ package com.moe.myfamilybudget.application.notification;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.moe.myfamilybudget.application.factory.NotificationInputFactory;
@@ -38,7 +40,7 @@ public class NotificationCheckService {
     public NotificationCheckService(NotificationDispatchService dispatchService, BankReader bankReader,
             TresorerieSettingsReader tresorerieSettingsReader, GoalReader goalReader,
             PatrimoineReader patrimoineReader) {
-        this(dispatchService, bankReader, tresorerieSettingsReader, goalReader, patrimoineReader, null);
+        this(dispatchService, bankReader, tresorerieSettingsReader, goalReader, patrimoineReader, (BudgetReader) null);
     }
 
     public NotificationCheckService(NotificationDispatchService dispatchService, BankReader bankReader,
@@ -50,6 +52,14 @@ public class NotificationCheckService {
         this.goalReader = goalReader;
         this.patrimoineReader = patrimoineReader;
         this.budgetReader = budgetReader;
+    }
+
+    @Autowired
+    public NotificationCheckService(NotificationDispatchService dispatchService, BankReader bankReader,
+            TresorerieSettingsReader tresorerieSettingsReader, GoalReader goalReader,
+            PatrimoineReader patrimoineReader, Optional<BudgetReader> budgetReader) {
+        this(dispatchService, bankReader, tresorerieSettingsReader, goalReader, patrimoineReader,
+                budgetReader != null ? budgetReader.orElse(null) : null);
     }
 
     /** Contrôle déclenché après une mutation du budget. Retourne le nombre d'alertes envoyées. */
