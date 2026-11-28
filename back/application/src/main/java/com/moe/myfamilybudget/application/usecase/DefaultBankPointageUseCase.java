@@ -24,6 +24,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankTransactionPage;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportChange;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankTransactionPageReader;
 import com.moe.myfamilybudget.domain.retirement.port.RetirementSettingsReader;
@@ -74,6 +75,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     private final PointageCalculationService pointageCalculationService;
     private final StatementBankImportMapper bankImportMapper;
     private final PointageMapper pointageMapper;
+    private final BankProvisionStore bankProvisionStore;
 
     public DefaultBankPointageUseCase(
             BankReader bankReader,
@@ -90,6 +92,29 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             PointageCalculationService pointageCalculationService,
             StatementBankImportMapper bankImportMapper,
             PointageMapper pointageMapper) {
+        this(bankReader, bankTransactionPageReader, budgetReader, patrimoineReader,
+                retirementSettingsReader, taxSettingsReader, tresorerieSettingsReader,
+                simulationSettingsReader, economicAssumptionsReader, bankImportCommandService,
+                bankImportCalculationService, pointageCalculationService, bankImportMapper,
+                pointageMapper, null);
+    }
+
+    public DefaultBankPointageUseCase(
+            BankReader bankReader,
+            BankTransactionPageReader bankTransactionPageReader,
+            BudgetReader budgetReader,
+            PatrimoineReader patrimoineReader,
+            RetirementSettingsReader retirementSettingsReader,
+            TaxSettingsReader taxSettingsReader,
+            TresorerieSettingsReader tresorerieSettingsReader,
+            SimulationSettingsReader simulationSettingsReader,
+            EconomicAssumptionsReader economicAssumptionsReader,
+            BankImportCommandService bankImportCommandService,
+            BankImportCalculationService bankImportCalculationService,
+            PointageCalculationService pointageCalculationService,
+            StatementBankImportMapper bankImportMapper,
+            PointageMapper pointageMapper,
+            BankProvisionStore bankProvisionStore) {
         this.bankReader = bankReader;
         this.bankTransactionPageReader = bankTransactionPageReader;
         this.budgetReader = budgetReader;
@@ -104,6 +129,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         this.pointageCalculationService = pointageCalculationService;
         this.bankImportMapper = bankImportMapper;
         this.pointageMapper = pointageMapper;
+        this.bankProvisionStore = bankProvisionStore;
     }
 
     // ---------------------------------------------------------------------------
@@ -660,7 +686,13 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                         economicAssumptionsReader.getEconomicAssumptions())
         );
 
-        return pointageMapper.toPointageResponseMap(internalModel);
+        Map<String, Object> response = new HashMap<>(pointageMapper.toPointageResponseMap(internalModel));
+        if (bankProvisionStore != null) {
+            response.put("provisions", bankProvisionStore.getAllProvisions().stream()
+                    .map(p -> Map.of("month", p.monthISO(), "budgetLineId", p.budgetLineId(), "provisioned", p.provisioned()))
+                    .toList());
+        }
+        return response;
     }
 
     @Override
@@ -673,5 +705,24 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         // SILO-213 (lot B, etape b) : lecture, modification et ecriture sous le verrou du silo Banque.
         bankImportCommandService.modifyBankImport(current -> BankImportChange.write(
                 pointageCalculationService.updateMatchingForMonth(current, monthISO, newLinks), null));
+    }
+
+    @Override
+    public boolean setPointageProvision(String monthISO, String budgetLineId, Boolean provisioned) {
+        if (monthISO == null || monthISO.isBlank()) {
+            throw new IllegalArgumentException("Le paramètre monthISO ne peut être vide.");
+        }
+        if (budgetLineId == null || budgetLineId.isBlank()) {
+            throw new IllegalArgumentException("L'identifiant de la ligne budgétaire ne peut pas être vide.");
+        }
+        if (bankProvisionStore == null) {
+            return provisioned != null && provisioned;
+        }
+        if (provisioned != null) {
+            bankProvisionStore.setProvision(monthISO, budgetLineId, provisioned);
+            return provisioned;
+        } else {
+            return bankProvisionStore.toggleProvision(monthISO, budgetLineId);
+        }
     }
 }

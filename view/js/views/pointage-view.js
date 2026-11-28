@@ -89,11 +89,38 @@
     const [panelSearch, setPanelSearch] = useState("");
     const [showUnpointedModal, setShowUnpointedModal] = useState(false);
     const [panelCategoryFilter, setPanelCategoryFilter] = useState("auto");
+    const [provisionsMap, setProvisionsMap] = useState({});
     const monthISO = `${selYear}-${String(selMonth).padStart(2, "0")}`;
     const monthLabel = new Date(selYear, selMonth - 1, 1).toLocaleDateString("fr-FR", {
       month: "long",
       year: "numeric"
     });
+
+    useEffect(() => {
+      const initial = {};
+      (sourceData?.provisions || []).forEach(p => {
+        const m = p.month || p.monthISO;
+        if (m === monthISO) {
+          initial[p.budgetLineId] = !!p.provisioned;
+        }
+      });
+      setProvisionsMap(initial);
+    }, [sourceData?.provisions, monthISO]);
+
+    const onToggleProvision = async (lineId) => {
+      const currentState = !!provisionsMap[lineId];
+      const nextState = !currentState;
+      setProvisionsMap(prev => ({ ...prev, [lineId]: nextState }));
+      if (api && api.setPointageProvision) {
+        try {
+          await api.setPointageProvision(monthISO, lineId, nextState);
+        } catch (e) {
+          console.error("Erreur lors de la bascule de provision:", e);
+          setProvisionsMap(prev => ({ ...prev, [lineId]: currentState }));
+        }
+      }
+    };
+
     const transactions = sourceData.transactions || [];
     const categories = sourceData.categories || [];
     const matchings = sourceData.matchings || [];
@@ -111,11 +138,25 @@
         if (!startOK || !endOK) return;
         const montant = calcCharge(c, selYear, inflationRate);
         if (montant <= 0) return;
+        const dueMonths = Array.isArray(c.dueMonths) && c.dueMonths.length > 0
+          ? c.dueMonths
+          : (typeof c.dueMonths === "string" && c.dueMonths.trim()
+             ? c.dueMonths.split(/[,\s]+/).map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 12)
+             : []);
+        const isPeriodic = dueMonths.length > 0 && dueMonths.length < 12;
+        const isDueMonth = !isPeriodic || dueMonths.includes(selMonth);
+        const expectedAmount = isPeriodic
+          ? (isDueMonth ? (montant * 12 / dueMonths.length) : 0)
+          : montant;
         lines.push({
           id: c.id,
           label: c.label,
           kind: "charge",
           monthly: montant,
+          expectedAmount,
+          dueMonths,
+          isPeriodic,
+          isDueMonth,
           categoryId: c.categoryId || null
         });
       });
@@ -130,6 +171,10 @@
           label: inc.label,
           kind: "revenu",
           monthly: montant,
+          expectedAmount: montant,
+          dueMonths: [],
+          isPeriodic: false,
+          isDueMonth: true,
           categoryId: inc.categoryId || null
         });
       });
@@ -144,11 +189,15 @@
           label: `Épargne : ${p.label}`,
           kind: "placement",
           monthly: m,
+          expectedAmount: m,
+          dueMonths: [],
+          isPeriodic: false,
+          isDueMonth: true,
           categoryId: p.categoryId || null
         });
       });
       return lines;
-    }, [sourceData?.charges, sourceData?.incomes, sourceData?.placements, selYear, monthISO, sourceData?.settings?.inflationRate]);
+    }, [sourceData?.charges, sourceData?.incomes, sourceData?.placements, selYear, selMonth, monthISO, sourceData?.settings?.inflationRate]);
     const monthTxs = useMemo(() => transactions.filter(t => t.date && t.date.slice(0, 7) === monthISO), [transactions, monthISO]);
     const matching = useMemo(() => matchings.find(m => m.month === monthISO) || {
       month: monthISO,
@@ -290,10 +339,13 @@
       return map;
     }, [matching, txMap, budgetLines]);
     const getStatus = line => {
+      if (line.isPeriodic && !line.isDueMonth) {
+        return provisionsMap[line.id] ? "provisioned" : "to_provision";
+      }
       const links = (matching.links || []).find(l => l.budgetLineId === line.id);
       if (!links || (links.txIds || []).length === 0) return "pending";
       const reel = realByLine[line.id] || 0;
-      const prevu = line.monthly;
+      const prevu = line.expectedAmount;
       const diff = Math.abs(reel - prevu);
       const tolerance = Math.max(1, prevu * 0.02);
       if (diff <= tolerance) return "match";
@@ -314,6 +366,18 @@
         dot: "#D97706",
         bg: "#FFFBEB",
         border: "#FDE68A"
+      };
+      if (status === "to_provision") return {
+        label: "À provisionner",
+        dot: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A"
+      };
+      if (status === "provisioned") return {
+        label: "Mis de côté",
+        dot: C?.pine || "#2F5D50",
+        bg: C?.pineSoft || "#E3ECE8",
+        border: "#A3C6BA"
       };
       if (status === "economy") {
         return {
@@ -419,8 +483,10 @@
       return budgetLines.map(line => {
         const status = getStatus(line);
         const reel = realByLine[line.id] || 0;
-        const ecart = reel - line.monthly;
-        const ecartPct = line.monthly > 0 ? ecart / line.monthly * 100 : 0;
+        const prevu = line.expectedAmount;
+        const ecart = line.isPeriodic && !line.isDueMonth ? 0 : reel - prevu;
+        const ecartPct = prevu > 0 ? ecart / prevu * 100 : 0;
+        const isProv = !!provisionsMap[line.id];
         const linkedTxs = ((matching.links || []).find(l => l.budgetLineId === line.id)?.txIds || []).map(resolveTxDisplay);
         const cat = categories.find(c => c.id === line.categoryId);
         return {
@@ -429,11 +495,12 @@
           reel,
           ecart,
           ecartPct,
+          isProvisioned: isProv,
           linkedTxs,
           catLabel: cat?.label || "—"
         };
       });
-    }, [budgetLines, matching, realByLine, transactions, categories, txMap]);
+    }, [budgetLines, matching, realByLine, transactions, categories, txMap, provisionsMap]);
     const displayRows = useMemo(() => {
       let r = rows;
       if (filterStatus !== "all") r = r.filter(row => row.status === filterStatus);
@@ -454,7 +521,9 @@
       match: rows.filter(r => r.status === "match").length,
       economy: rows.filter(r => r.status === "economy").length,
       over: rows.filter(r => r.status === "over").length,
-      pending: rows.filter(r => r.status === "pending").length
+      pending: rows.filter(r => r.status === "pending").length,
+      to_provision: rows.filter(r => r.status === "to_provision").length,
+      provisioned: rows.filter(r => r.status === "provisioned").length
     }), [rows]);
     const colSort = key => {
       if (sortKey === key) setSortDir(-sortDir);else {
@@ -767,7 +836,15 @@
       key: "over",
       label: `🔴 Dépassements (${counts.over})`,
       dot: "#DC2626"
-    }].map(f => /*#__PURE__*/React.createElement("button", {
+    }, ...(counts.to_provision > 0 ? [{
+      key: "to_provision",
+      label: `📦 À provisionner (${counts.to_provision})`,
+      dot: "#D97706"
+    }] : []), ...(counts.provisioned > 0 ? [{
+      key: "provisioned",
+      label: `✅ Provisions (${counts.provisioned})`,
+      dot: C?.pine || "#2F5D50"
+    }] : [])].map(f => /*#__PURE__*/React.createElement("button", {
       type: "button",
       key: f.key,
       onClick: () => setFilterStatus(f.key),
@@ -946,7 +1023,13 @@
           textAlign: "right",
           fontFamily: "'IBM Plex Mono', monospace"
         }
-      }, eur(row.monthly)), /*#__PURE__*/React.createElement("td", {
+      }, eur(row.isPeriodic ? row.expectedAmount : row.monthly), row.isPeriodic && !row.isDueMonth && /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 10,
+          color: C?.inkSoft || "#6B7278",
+          fontStyle: "italic"
+        }
+      }, `(prov: ${eur(row.monthly)})`)), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           textAlign: "right",
@@ -954,7 +1037,7 @@
           fontWeight: row.reel > 0 ? 600 : 400,
           color: row.reel > 0 ? C?.ink || "#232A2E" : C?.inkSoft || "#6B7278"
         }
-      }, row.reel > 0 ? eur(row.reel) : "—"), /*#__PURE__*/React.createElement("td", {
+      }, row.isPeriodic && !row.isDueMonth ? "—" : (row.reel > 0 ? eur(row.reel) : "—")), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           textAlign: "right",
@@ -962,12 +1045,31 @@
           fontWeight: 600,
           color: ecartColor
         }
-      }, row.status === "pending" ? "—" : `${row.ecart >= 0 ? "+" : ""}${eur(row.ecart)} (${row.ecartPct >= 0 ? "+" : ""}${row.ecartPct.toFixed(1)}%)`), /*#__PURE__*/React.createElement("td", {
+      }, (row.status === "pending" || row.status === "to_provision" || row.status === "provisioned") ? "—" : `${row.ecart >= 0 ? "+" : ""}${eur(row.ecart)} (${row.ecartPct >= 0 ? "+" : ""}${row.ecartPct.toFixed(1)}%)`), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           maxWidth: 240
         }
-      }, row.linkedTxs.length === 0 ? /*#__PURE__*/React.createElement("span", {
+      }, row.isPeriodic && !row.isDueMonth ? /*#__PURE__*/React.createElement("label", {
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 7,
+          cursor: "pointer",
+          fontSize: 12,
+          fontWeight: 600,
+          color: row.isProvisioned ? (C?.pine || "#2F5D50") : (C?.inkSoft || "#6B7278")
+        }
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        checked: !!row.isProvisioned,
+        onChange: () => onToggleProvision(row.id),
+        style: {
+          cursor: "pointer",
+          width: 16,
+          height: 16
+        }
+      }), row.isProvisioned ? "Mis de côté" : "Mettre de côté (provision)") : (row.linkedTxs.length === 0 ? /*#__PURE__*/React.createElement("span", {
         style: {
           color: C?.inkSoft || "#6B7278",
           fontSize: 11.5,
@@ -1007,14 +1109,29 @@
           fontSize: 11,
           color: C?.inkSoft || "#6B7278"
         }
-      }, "+", row.linkedTxs.length - 2, " autre(s)…"))), /*#__PURE__*/React.createElement("td", {
+      }, "+", row.linkedTxs.length - 2, " autre(s)…")))), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           textAlign: "center",
           minWidth: 145,
           width: 145
         }
-      }, /*#__PURE__*/React.createElement("div", {
+      }, row.isPeriodic && !row.isDueMonth ? /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        onClick: () => onToggleProvision(row.id),
+        style: {
+          padding: "4px 9px",
+          borderRadius: 7,
+          fontSize: 11.5,
+          fontWeight: 600,
+          cursor: "pointer",
+          background: row.isProvisioned ? C?.pineSoft || "#E3ECE8" : C?.panelAlt || "#EFEAE0",
+          color: row.isProvisioned ? C?.pine || "#2F5D50" : C?.ink || "#232A2E",
+          border: `1px solid ${row.isProvisioned ? (C?.pine || "#2F5D50") : (C?.line || "#DED6C4")}`,
+          transition: "all 0.15s",
+          whiteSpace: "nowrap"
+        }
+      }, row.isProvisioned ? "✓ Mis de côté" : "Mettre de côté") : /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
           gap: 6,

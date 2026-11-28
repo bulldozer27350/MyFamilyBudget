@@ -539,6 +539,39 @@ paths:
         '200':
           description: Pointage mis à jour
 
+  /pointage/provisions/{monthISO}/{budgetLineId}:
+    put:
+      summary: Bascule ou definit l'etat de provision d'une ligne budgetaire pour un mois
+      operationId: setPointageProvision
+      tags:
+        - Pointage
+      parameters:
+        - name: monthISO
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "2026-05"
+        - name: budgetLineId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "chg_1"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PointageProvisionRequestDto'
+      responses:
+        '200':
+          description: Etat de provision mis a jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PointageProvisionResponseDto'
+
   # ---------------------------------------------------------------------------
   # ANALYSE
   # ---------------------------------------------------------------------------
@@ -585,3 +618,26 @@ components:
         mapping:
           type: object
           nullable: true
+
+    PointageProvisionRequestDto:
+      type: object
+      properties:
+        provisioned:
+          type: boolean
+          description: Etat de provision souhaite. Si absent ou null, effectue une bascule (toggle).
+
+    PointageProvisionResponseDto:
+      type: object
+      required:
+        - monthISO
+        - budgetLineId
+        - provisioned
+      properties:
+        monthISO:
+          type: string
+          example: "2026-05"
+        budgetLineId:
+          type: string
+          example: "chg_1"
+        provisioned:
+          type: boolean

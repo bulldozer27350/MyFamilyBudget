@@ -209,6 +209,9 @@ paths:
   /pointage/matchings/{monthISO}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1matchings~1{monthISO}'
 
+  /pointage/provisions/{monthISO}/{budgetLineId}:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1provisions~1{monthISO}~1{budgetLineId}'
+
   /analyse:
     $ref: './openapi/domains/analyse.yaml#/paths/~1analyse'
 

@@ -1697,6 +1697,41 @@
     },
 
     /**
+     * Bascule ou définit l'état de provision ("mis de côté") d'une ligne pour un mois.
+     * @param {string} monthISO
+     * @param {string} budgetLineId
+     * @param {boolean} [provisioned]
+     * @returns {Promise<Object>}
+     */
+    async setPointageProvision(monthISO, budgetLineId, provisioned) {
+      if (typeof fetch === 'undefined') return { monthISO, budgetLineId, provisioned: !provisioned };
+      const url = API_BASE_URL + '/pointage/provisions/' + encodeURIComponent(monthISO) + '/' + encodeURIComponent(budgetLineId);
+      const body = provisioned !== undefined ? { provisioned } : {};
+      try {
+        const res = await safeFetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'réseau indisponible'));
+        const json = await res.json();
+        notifyServerSynced();
+        return json;
+      } catch (e) {
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'PUT',
+            url,
+            body,
+            description: 'Provision ' + budgetLineId + ' (' + monthISO + ')'
+          });
+        }
+        return { monthISO, budgetLineId, provisioned };
+      }
+    },
+
+    /**
      * S'abonne aux changements de pointage.
      * @param {Function} listener
      * @returns {Function} fonction de désabonnement

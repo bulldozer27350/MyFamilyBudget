@@ -147,4 +147,14 @@ public interface BankPointageUseCase {
      * @throws IllegalArgumentException si {@code monthISO} est vide
      */
     void savePointageMatching(String monthISO, Object matchingLinksBody);
+
+    /**
+     * Bascule ou définit l'état de provision ("mis de côté") d'une ligne budgétaire pour un mois donné.
+     *
+     * @param monthISO     mois au format {@code YYYY-MM}
+     * @param budgetLineId identifiant de la ligne budgétaire
+     * @param provisioned  état souhaité ({@code true} ou {@code false}), ou {@code null} pour basculer
+     * @return nouvel état de la provision
+     */
+    boolean setPointageProvision(String monthISO, String budgetLineId, Boolean provisioned);
 }

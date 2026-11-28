@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.moe.myfamilybudget.api.controller.PointageApi;
+import com.moe.myfamilybudget.api.model.PointageProvisionRequestDto;
+import com.moe.myfamilybudget.api.model.PointageProvisionResponseDto;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankPointageUseCase;
 
 /**
@@ -37,5 +39,17 @@ public class PointageServiceImpl implements PointageApi {
     public ResponseEntity<Void> savePointageMatching(String monthISO, Object body) {
         bankPointageUseCase.savePointageMatching(monthISO, body);
         return ResponseEntity.ok().build();
+    }
+
+    @Override
+    public ResponseEntity<PointageProvisionResponseDto> setPointageProvision(
+            String monthISO, String budgetLineId, PointageProvisionRequestDto body) {
+        Boolean requested = body != null ? body.getProvisioned() : null;
+        boolean result = bankPointageUseCase.setPointageProvision(monthISO, budgetLineId, requested);
+        PointageProvisionResponseDto response = new PointageProvisionResponseDto()
+                .monthISO(monthISO)
+                .budgetLineId(budgetLineId)
+                .provisioned(result);
+        return ResponseEntity.ok(response);
     }
 }
