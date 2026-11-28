@@ -12,15 +12,24 @@ Toutes les versions publiées de MyFamilyBudget et de ses silos respectent la sp
 **MINEURE (Développement en cours)** — Feature PROV : provisionnement des charges périodiques
 
 ### Résumé
-Intégration du support multi-silos pour les charges périodiques (`dueMonths`) et les provisions mensuelles.
+Intégration du support multi-silos pour les charges périodiques (`dueMonths`), les provisions mensuelles et le suivi d'atterrissage dans l'analyse.
 
 ### Changements par composant
 - **OpenAPI & DTO (`api`)** :
   - `ChargeDto` : ajout du champ `dueMonths` (`List<Integer>`, 1 à 12).
+  - `banque-import.yaml` : ajout du endpoint `PUT /pointage/provisions/{monthISO}/{budgetLineId}` et DTOs associés (`PointageProvisionRequestDto`, `PointageProvisionResponseDto`).
+  - `analyse.yaml` : ajout du champ `periodicProvisions` dans `AnalyseResponseDto` et DTOs `PeriodicProvisionReportDto`, `MonthlyProvisionStatusDto`.
 - **Application (`application-api`, `application`, `web`)** :
   - `ChargeModel` applicatif étendu avec `dueMonths` et constructeur rétro-compatible.
+  - `TresorerieCommandService` : validation des mois d'échéance (1-12, sans doublon).
   - `OverviewMapper`, `TresorerieMapper`, `PointageMapper` : mapping bidirectionnel de `dueMonths`.
   - `PointageInputFactory` & `AnalyseInputFactory` : propagation de `dueMonths` vers `BudgetLineProjection` et `AnalysisBudgetLine`.
+  - `BankPointageUseCase` & `PointageServiceImpl` : exposition de la bascule de provision (`setPointageProvision`).
+  - `DefaultAnalysisUseCase` & `AnalyseMapper` : exposition des rapports de suivi de provision périodique dans l'analyse.
+- **Front-end (`view/js`)** :
+  - Trésorerie (`cashflow-view.js`) : édition en direct des mois d'échéance `dueMonths` et calcul dynamique du montant par échéance.
+  - Pointage (`pointage-view.js`) : statut `to_provision` / `provisioned`, bouton et case à cocher « Mettre de côté » pour les mois hors échéance, calcul de l'attendu réel pour les mois d'échéance.
+  - Analyse (`analyse-view.js`) : nouvel onglet « Provisions » avec tableau de suivi mois par mois, décaissé et solde cumulé.
 - **Intégration des silos satellites** :
   - `domain-treasury:0.0.2-SNAPSHOT` (PROV-01)
   - `domain-bank-pointage:0.1.1-SNAPSHOT` (PROV-03, PROV-04)

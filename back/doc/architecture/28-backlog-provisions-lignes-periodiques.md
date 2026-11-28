@@ -1,6 +1,6 @@
 # 28 — Backlog : provisionnement des lignes budgétaires périodiques
 
-Statut : 🟡 v1 (28 novembre 2026)
+Statut : 🟡 v2 (28 novembre 2026)
 
 ## 1. Pourquoi ce document
 
@@ -46,13 +46,13 @@ agents en parallèle. Convention d'identifiants : `PROV-nn`.
 |---|---|---|---|---|---|
 | PROV-00 | Ce document (principes, format des échanges, vocabulaire des statuts de pointage) | MyFamilyBudget | — | PROV-01 à PROV-10 | Fait |
 | PROV-01 | Trésorerie : `ChargeModel`/`CashflowChargeEntity` + `dueMonths` ; méthode dérivée du montant par échéance ; script Liquibase | myfamilybudget-domain-treasury | PROV-00 | PROV-02, PROV-03 | Fait |
-| PROV-02 | Intégrateur : contrat REST des charges (`openapi/`, mapper Trésorerie) étendu avec `dueMonths` ; validation (mois 1-12, sans doublon) ; vue budget : édition des mois d'échéance avec recalcul en direct du montant par échéance | MyFamilyBudget | PROV-01 | — | En cours (contrat OpenAPI & mappers applicatifs terminés) |
+| PROV-02 | Intégrateur : contrat REST des charges (`openapi/`, mapper Trésorerie) étendu avec `dueMonths` ; validation (mois 1-12, sans doublon) ; vue budget : édition des mois d'échéance avec recalcul en direct du montant par échéance | MyFamilyBudget | PROV-01 | — | Fait |
 | PROV-03 | Transport de `dueMonths` jusqu'aux silos consommateurs : `BudgetLineProjection` (Pointage) et `AnalysisBudgetLine`/`MonthlyBudgetLines` (Analyse) étendus ; `PointageInputFactory`/`AnalyseInputFactory` (intégrateur) adaptées pour le transporter | myfamilybudget-domain-bank-pointage, myfamilybudget-domain-analysis, MyFamilyBudget | PROV-01 | PROV-04, PROV-07 | Fait |
 | PROV-04 | Bank-Pointage : nouveaux statuts de ligne pour les mois hors échéance d'une ligne périodique (`to_provision` / `provisioned`) ; `DefaultPointageCalculationService` : détection du mois d'échéance via `dueMonths`, calcul de l'attendu (montant par échéance ou 0) ; persistance de la case cochée (nouvelle table ou colonne, migration Liquibase propre au silo) ; endpoint de bascule coché/non coché | myfamilybudget-domain-bank-pointage | PROV-03 | PROV-05 | Fait |
-| PROV-05 | Intégrateur : exposition REST de la bascule de provision (DTO OpenAPI, câblage `BankPointageUseCase`/contrôleur) | MyFamilyBudget | PROV-04 | PROV-06 | À faire |
-| PROV-06 | Front, vue Pointage : case à cocher « mis de côté » sur les mois hors échéance d'une ligne périodique, visuel distinct (couleur/pastille) selon coché ou non ; mois d'échéance : pointage bancaire habituel avec le montant par échéance comme attendu | MyFamilyBudget | PROV-05 | — | À faire |
+| PROV-05 | Intégrateur : exposition REST de la bascule de provision (DTO OpenAPI, câblage `BankPointageUseCase`/contrôleur) | MyFamilyBudget | PROV-04 | PROV-06 | Fait |
+| PROV-06 | Front, vue Pointage : case à cocher « mis de côté » sur les mois hors échéance d'une ligne périodique, visuel distinct (couleur/pastille) selon coché ou non ; mois d'échéance : pointage bancaire habituel avec le montant par échéance comme attendu | MyFamilyBudget | PROV-05 | — | Fait |
 | PROV-07 | Analyse : nouveau calcul de solde de provision par ligne périodique (mois par mois : +1/12e si la case est cochée ce mois-là, −montant par échéance le mois de sortie, cumul) ; nécessite l'état coché/non coché de PROV-04 en entrée du contrat `AnalyseInput` | myfamilybudget-domain-analysis | PROV-03, PROV-04 | PROV-08 | Fait |
-| PROV-08 | Intégrateur + front : nouveau tableau dans la vue Analyse (mois par mois, somme à provisionner, cumul, mois de sortie réelle, visuel coché/non coché par ligne) ; contrat REST de la vue Analyse étendu en conséquence | MyFamilyBudget | PROV-07 | — | À faire |
+| PROV-08 | Intégrateur + front : nouveau tableau dans la vue Analyse (mois par mois, somme à provisionner, cumul, mois de sortie réelle, visuel coché/non coché par ligne) ; contrat REST de la vue Analyse étendu en conséquence | MyFamilyBudget | PROV-07 | — | Fait |
 | PROV-09 | Notifications : alerte avant un mois d'échéance d'une ligne périodique (M-1 ou M-2, seuil à discuter) ; pré-remplissage du montant par échéance dans les opérations à venir (porté par Bank-Pointage, `PendingOperationsServiceImpl`) | myfamilybudget-domain-notifications, myfamilybudget-domain-bank-pointage, MyFamilyBudget | PROV-04 | — | À faire (optionnel, peut suivre après PROV-08) |
 | PROV-10 | Vidéos de formation (`scripts/videos/`) : relire chaque script impacté par l'écran qu'il montre (au minimum `video-32-charges-recurrentes.js` — saisie des mois d'échéance, `video-26-pointage.js` — case « mis de côté » et attendu recalculé, `video-27-analyse.js` — nouveau tableau de provisions) et ajuster son scénario en conséquence. **Ne pas supprimer ni créer de script sans validation** : l'agent dresse la liste des scripts à ajuster, de ceux qui n'ont plus lieu d'être (à supprimer) et de ceux qui manquent pour un nouvel écran (à créer, avec l'entrée correspondante dans `run.js`), et la soumet à l'utilisateur avant d'agir | MyFamilyBudget | PROV-02, PROV-06, PROV-08 | — | À faire |
 
