@@ -438,7 +438,8 @@ public class OverviewMapper {
         if (dto == null)
             return null;
         return new ChargeModel(dto.getId(), dto.getLabel(), dto.getMonthly(), dto.getStart(), dto.getEnd(),
-                dto.getGrowthRate(), dto.getCategoryId(), dto.getNotes());
+                dto.getGrowthRate(), dto.getCategoryId(), dto.getNotes(),
+                dto.getDueMonths() != null ? new java.util.ArrayList<>(dto.getDueMonths()) : java.util.List.of());
     }
 
     private ChargeDto toChargeDto(ChargeModel m) {
@@ -453,6 +454,7 @@ public class OverviewMapper {
         dto.setGrowthRate(m.growthRate());
         dto.setCategoryId(m.categoryId());
         dto.setNotes(m.notes());
+        dto.setDueMonths(m.dueMonths() != null ? new java.util.ArrayList<>(m.dueMonths()) : null);
         return dto;
     }
 

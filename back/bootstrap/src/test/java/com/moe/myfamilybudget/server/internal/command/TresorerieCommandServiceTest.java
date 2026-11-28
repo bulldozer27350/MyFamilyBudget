@@ -115,10 +115,11 @@ class TresorerieCommandServiceTest {
         assertThat(TresorerieLineField.find("monthly")).contains(TresorerieLineField.MONTHLY);
         assertThat(TresorerieLineField.find("excludedFromRetirement")).contains(TresorerieLineField.EXCLUDED_FROM_RETIREMENT);
         assertThat(TresorerieLineField.find("pausePriority")).contains(TresorerieLineField.PAUSE_PRIORITY);
+        assertThat(TresorerieLineField.find("dueMonths")).contains(TresorerieLineField.DUE_MONTHS);
         assertThat(TresorerieLineField.find("Monthly")).isEmpty();
         assertThat(TresorerieLineField.find("inconnu")).isEmpty();
         assertThat(TresorerieLineField.find(null)).isEmpty();
-        assertThat(TresorerieLineField.values()).hasSize(30);
+        assertThat(TresorerieLineField.values()).hasSize(31);
     }
 
     // --- validation ---

@@ -6,6 +6,28 @@ Toutes les versions publiées de MyFamilyBudget et de ses silos respectent la sp
 
 ---
 
+## [0.2.0-SNAPSHOT] - En cours
+
+### Type de release
+**MINEURE (Développement en cours)** — Feature PROV : provisionnement des charges périodiques
+
+### Résumé
+Intégration du support multi-silos pour les charges périodiques (`dueMonths`) et les provisions mensuelles.
+
+### Changements par composant
+- **OpenAPI & DTO (`api`)** :
+  - `ChargeDto` : ajout du champ `dueMonths` (`List<Integer>`, 1 à 12).
+- **Application (`application-api`, `application`, `web`)** :
+  - `ChargeModel` applicatif étendu avec `dueMonths` et constructeur rétro-compatible.
+  - `OverviewMapper`, `TresorerieMapper`, `PointageMapper` : mapping bidirectionnel de `dueMonths`.
+  - `PointageInputFactory` & `AnalyseInputFactory` : propagation de `dueMonths` vers `BudgetLineProjection` et `AnalysisBudgetLine`.
+- **Intégration des silos satellites** :
+  - `domain-treasury:0.0.2-SNAPSHOT` (PROV-01)
+  - `domain-bank-pointage:0.1.1-SNAPSHOT` (PROV-03, PROV-04)
+  - `domain-analysis:0.0.2-SNAPSHOT` (PROV-05 à PROV-08)
+
+---
+
 ## [1.0.0] - 2026-10-31
 
 ### Type de release

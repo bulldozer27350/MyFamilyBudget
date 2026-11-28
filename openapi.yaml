@@ -393,6 +393,11 @@ components:
           type: string
         notes:
           type: string
+        dueMonths:
+          type: array
+          items:
+            type: integer
+          description: "Mois d'échéance (1 à 12). Vide = charge mensuelle."
 
     PlacementDto:
       type: object

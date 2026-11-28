@@ -86,7 +86,7 @@ public class AnalyseInputFactory {
             );
             monthlyBudgetLines.add(new MonthlyBudgetLines(monthISO, monthLines.stream()
                     .filter(l -> l != null)
-                    .map(l -> new AnalysisBudgetLine(l.id(), l.label(), l.kind(), l.monthly()))
+                    .map(l -> new AnalysisBudgetLine(l.id(), l.label(), l.kind(), l.monthly(), l.dueMonths()))
                     .toList()));
         }
 

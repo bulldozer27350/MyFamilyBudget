@@ -167,6 +167,7 @@ public class PointageMapper {
         map.put("growthRate", c.growthRate());
         map.put("categoryId", c.categoryId());
         map.put("notes", c.notes());
+        map.put("dueMonths", c.dueMonths() != null ? c.dueMonths() : java.util.List.of());
         return map;
     }
 

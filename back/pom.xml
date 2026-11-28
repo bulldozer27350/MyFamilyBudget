@@ -100,9 +100,9 @@
         <retirement.version>0.0.1</retirement.version>
         <tax.version>0.0.1</tax.version>
         <wealth.version>0.0.1</wealth.version>
-        <bank-pointage.version>0.1.0</bank-pointage.version>
-        <treasury.version>0.0.1</treasury.version>
-        <analysis.version>0.0.1</analysis.version>
+        <bank-pointage.version>0.1.1-SNAPSHOT</bank-pointage.version>
+        <treasury.version>0.0.2-SNAPSHOT</treasury.version>
+        <analysis.version>0.0.2-SNAPSHOT</analysis.version>
         <goals.version>0.0.1</goals.version>
         <settings.version>0.0.1</settings.version>
         <notifications.version>0.0.1</notifications.version>

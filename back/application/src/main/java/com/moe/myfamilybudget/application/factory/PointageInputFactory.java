@@ -110,7 +110,7 @@ public final class PointageInputFactory {
 
                 BigDecimal monthly = calculateChargeMonthly(c, year, effectiveInflationRate);
                 if (monthly.compareTo(BigDecimal.ZERO) > 0) {
-                    activeLines.add(new BudgetLineProjection(c.id(), c.label(), "charge", monthly, c.categoryId()));
+                    activeLines.add(new BudgetLineProjection(c.id(), c.label(), "charge", monthly, c.categoryId(), c.dueMonths()));
                 }
             }
         }
