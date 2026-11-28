@@ -648,6 +648,9 @@
     // apiData.driftRows (AnalyseDriftRowDto) : id/label/kind/budgeted/avg3m/avg12m/ecart/ecartPct/status/months,
     // structure identique aux lignes calculées en JS.
     const driftRows = serverDataValid ? apiData.driftRows : localDriftRows;
+    // apiData.periodicProvisions (PeriodicProvisionReportDto) : rapport de provision par ligne périodique (PROV-08).
+    // Disponible uniquement quand le serveur a calculé et retourné la donnée.
+    const periodicProvisions = serverDataValid && Array.isArray(apiData.periodicProvisions) ? apiData.periodicProvisions : [];
     // Diagnostic budgétaire (onglet "Diagnostic") : calcul 100% local, indépendant du sélecteur
     // de période et de l'API /api/v1/analyse — repose uniquement sur les données brutes déjà chargées.
     const diagnostic = useMemo(() => {
@@ -1000,6 +1003,9 @@
     }, {
       key: "fiscal",
       label: "💼 Fiscal & Prêts"
+    }, {
+      key: "provisions",
+      label: "📦 Provisions"
     }, {
       key: "custom",
       label: "🔎 Filtre Personnalisé"
@@ -1944,7 +1950,58 @@
         fallback: legacyLoansCard
       }) : legacyLoansCard;
     })());
-    })()), activeTab === "custom" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    })()), activeTab === "provisions" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: "'Newsreader', serif",
+        fontSize: 18,
+        fontWeight: 600,
+        color: C?.ink || "#232A2E",
+        marginBottom: 18
+      }
+    }, "📦 Provisions périodiques"), periodicProvisions.length === 0 ? /*#__PURE__*/React.createElement("div", {
+      style: {
+        color: C?.inkSoft || "#6B7278",
+        fontSize: 13,
+        padding: "16px 0"
+      }
+    }, "Aucune ligne périodique avec des mois d'échéance définis pour la période sélectionnée. Configurez les mois d'échéance dans la vue Trésorerie.") : periodicProvisions.map(function(pr) {
+      var balColor = pr.currentBalance >= 0 ? C?.pine || "#2F5D50" : C?.brick || "#A8503C";
+      var monthNames = ["", "Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
+      var dueLabel = (pr.dueMonths || []).map(function(m) { return monthNames[m] || m; }).join(", ") || "—";
+      var cellS = { padding: "7px 10px", borderBottom: "1px solid " + (C?.line || "#DED6C4"), fontSize: 12.5 };
+      var hCellS = { ...cellS, fontWeight: 600, color: C?.inkSoft || "#6B7278", fontSize: 11.5, textTransform: "uppercase", letterSpacing: 0.4, background: C?.surface || "#FAF8F4" };
+      return /*#__PURE__*/React.createElement(SectionCard, {
+        key: pr.lineId,
+        title: pr.label,
+        subtitle: "Mensualité : " + eur(pr.monthlyRate) + " · Montant par échéance : " + eur(pr.amountPerOccurrence) + " · Mois d'échéance : " + dueLabel
+      }, /*#__PURE__*/React.createElement("div", {
+        style: { display: "flex", justifyContent: "flex-end", marginBottom: 10 }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: { fontWeight: 600, color: balColor, fontSize: 13.5 }
+      }, "Solde provision : ", eur(pr.currentBalance))), /*#__PURE__*/React.createElement("div", {
+        style: { overflowX: "auto" }
+      }, /*#__PURE__*/React.createElement("table", {
+        style: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 }
+      }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null,
+        /*#__PURE__*/React.createElement("th", { style: hCellS }, "Mois"),
+        /*#__PURE__*/React.createElement("th", { style: { ...hCellS, textAlign: "right" } }, "Type"),
+        /*#__PURE__*/React.createElement("th", { style: { ...hCellS, textAlign: "right" } }, "Mis de côté"),
+        /*#__PURE__*/React.createElement("th", { style: { ...hCellS, textAlign: "right" } }, "Décaissé"),
+        /*#__PURE__*/React.createElement("th", { style: { ...hCellS, textAlign: "right" } }, "Cumul")
+      )), /*#__PURE__*/React.createElement("tbody", null, (pr.monthlyStatuses || []).map(function(ms) {
+        var isDue = ms.isDueMonth;
+        var rowBg = isDue ? (C?.surfaceAlt || "#F5F2EC") : "transparent";
+        var typeLabel = isDue ? "🗓 Échéance" : (ms.provisioned ? "✅ Mis de côté" : "⬜ Non provisionné");
+        var balC = ms.cumulativeBalance >= 0 ? C?.pine || "#2F5D50" : C?.brick || "#A8503C";
+        return /*#__PURE__*/React.createElement("tr", { key: ms.monthISO, style: { background: rowBg } },
+          /*#__PURE__*/React.createElement("td", { style: cellS }, ms.monthISO),
+          /*#__PURE__*/React.createElement("td", { style: { ...cellS, textAlign: "right", whiteSpace: "nowrap" } }, typeLabel),
+          /*#__PURE__*/React.createElement("td", { style: { ...cellS, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace" } }, isDue ? "—" : eur(ms.provisionAmount)),
+          /*#__PURE__*/React.createElement("td", { style: { ...cellS, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace", color: isDue ? (C?.brick || "#A8503C") : "inherit" } }, isDue ? eur(ms.expenseAmount) : "—"),
+          /*#__PURE__*/React.createElement("td", { style: { ...cellS, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600, color: balC } }, eur(ms.cumulativeBalance))
+        );
+      })))));
+    })), activeTab === "custom" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         justifyContent: "space-between",

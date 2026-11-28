@@ -132,6 +132,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AnalyseCategorySummaryDto'
+        periodicProvisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PeriodicProvisionReportDto'
         currentMonthISO:
           type: string
           description: Mois courant au format ISO (YYYY-MM)
@@ -405,3 +409,41 @@ components:
           $ref: '#/components/schemas/AnalysePretsParametresValuesDto'
         defaults:
           $ref: '#/components/schemas/AnalysePretsParametresValuesDto'
+
+    PeriodicProvisionReportDto:
+      type: object
+      properties:
+        lineId:
+          type: string
+        label:
+          type: string
+        monthlyRate:
+          type: number
+        amountPerOccurrence:
+          type: number
+        dueMonths:
+          type: array
+          items:
+            type: integer
+        monthlyStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyProvisionStatusDto'
+        currentBalance:
+          type: number
+
+    MonthlyProvisionStatusDto:
+      type: object
+      properties:
+        monthISO:
+          type: string
+        isDueMonth:
+          type: boolean
+        provisioned:
+          type: boolean
+        provisionAmount:
+          type: number
+        expenseAmount:
+          type: number
+        cumulativeBalance:
+          type: number

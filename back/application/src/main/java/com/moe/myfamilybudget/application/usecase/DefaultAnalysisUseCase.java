@@ -16,6 +16,8 @@ import com.moe.myfamilybudget.application.usecase.analysis.AnalyseLandingRowMode
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseMonthlyCompareModel;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseResultModel;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalysisUseCase;
+import com.moe.myfamilybudget.application.usecase.analysis.MonthlyProvisionStatusModel;
+import com.moe.myfamilybudget.application.usecase.analysis.PeriodicProvisionReportModel;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalyseCalculationService;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalyseInput;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
@@ -116,7 +118,8 @@ public class DefaultAnalysisUseCase implements AnalysisUseCase {
                 toMonthlyCompareData(model.monthlyCompareData()),
                 toCategorySummaries(model.categorySummaries()),
                 model.currentMonthISO(),
-                model.currentMonthLabel());
+                model.currentMonthLabel(),
+                toPeriodicProvisions(model.periodicProvisions()));
     }
 
     private static AnalyseKpiModel toKpi(com.moe.myfamilybudget.domain.analysis.model.AnalyseKpiModel kpi) {
@@ -177,6 +180,38 @@ public class DefaultAnalysisUseCase implements AnalysisUseCase {
         List<AnalyseCategorySummaryModel> result = new ArrayList<>(rows.size());
         for (com.moe.myfamilybudget.domain.analysis.model.AnalyseCategorySummaryModel r : rows) {
             result.add(r == null ? null : new AnalyseCategorySummaryModel(r.label(), r.amount(), r.color()));
+        }
+        return result;
+    }
+
+    private static List<PeriodicProvisionReportModel> toPeriodicProvisions(
+            List<com.moe.myfamilybudget.domain.analysis.model.PeriodicProvisionReportModel> rows) {
+        if (rows == null) {
+            return null;
+        }
+        List<PeriodicProvisionReportModel> result = new ArrayList<>(rows.size());
+        for (com.moe.myfamilybudget.domain.analysis.model.PeriodicProvisionReportModel r : rows) {
+            if (r == null) {
+                result.add(null);
+            } else {
+                result.add(new PeriodicProvisionReportModel(
+                        r.lineId(), r.label(), r.monthlyRate(), r.amountPerOccurrence(),
+                        r.dueMonths(), toMonthlyStatuses(r.monthlyStatuses()), r.currentBalance()));
+            }
+        }
+        return result;
+    }
+
+    private static List<MonthlyProvisionStatusModel> toMonthlyStatuses(
+            List<com.moe.myfamilybudget.domain.analysis.model.MonthlyProvisionStatusModel> rows) {
+        if (rows == null) {
+            return null;
+        }
+        List<MonthlyProvisionStatusModel> result = new ArrayList<>(rows.size());
+        for (com.moe.myfamilybudget.domain.analysis.model.MonthlyProvisionStatusModel r : rows) {
+            result.add(r == null ? null : new MonthlyProvisionStatusModel(
+                    r.monthISO(), r.isDueMonth(), r.provisioned(),
+                    r.provisionAmount(), r.expenseAmount(), r.cumulativeBalance()));
         }
         return result;
     }

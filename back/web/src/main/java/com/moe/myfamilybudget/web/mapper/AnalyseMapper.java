@@ -10,6 +10,8 @@ import com.moe.myfamilybudget.api.model.AnalyseKpiDto;
 import com.moe.myfamilybudget.api.model.AnalyseLandingRowDto;
 import com.moe.myfamilybudget.api.model.AnalyseMonthlyCompareDto;
 import com.moe.myfamilybudget.api.model.AnalyseResponseDto;
+import com.moe.myfamilybudget.api.model.MonthlyProvisionStatusDto;
+import com.moe.myfamilybudget.api.model.PeriodicProvisionReportDto;
 import com.moe.myfamilybudget.application.mapper.BudgetFacadeView;
 import com.moe.myfamilybudget.application.mapper.OverviewMapper;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseCategorySummaryModel;
@@ -18,6 +20,8 @@ import com.moe.myfamilybudget.application.usecase.analysis.AnalyseKpiModel;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseLandingRowModel;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseMonthlyCompareModel;
 import com.moe.myfamilybudget.application.usecase.analysis.AnalyseResultModel;
+import com.moe.myfamilybudget.application.usecase.analysis.MonthlyProvisionStatusModel;
+import com.moe.myfamilybudget.application.usecase.analysis.PeriodicProvisionReportModel;
 
 /**
  * Mapper assurant la conversion entre le Modèle Interne d'Analyse et les DTOs OpenAPI (R-90, SILO-320).
@@ -61,6 +65,10 @@ public class AnalyseMapper {
         dto.setCategorySummaries(model.categorySummaries().stream().map(this::toCategorySummaryDto).collect(Collectors.toList()));
         dto.setCurrentMonthISO(model.currentMonthISO());
         dto.setCurrentMonthLabel(model.currentMonthLabel());
+        if (model.periodicProvisions() != null && !model.periodicProvisions().isEmpty()) {
+            dto.setPeriodicProvisions(model.periodicProvisions().stream()
+                    .map(this::toPeriodicProvisionDto).collect(Collectors.toList()));
+        }
         return dto;
     }
 
@@ -123,6 +131,34 @@ public class AnalyseMapper {
         dto.setLabel(model.label());
         dto.setAmount(model.amount());
         dto.setColor(model.color());
+        return dto;
+    }
+
+    private PeriodicProvisionReportDto toPeriodicProvisionDto(PeriodicProvisionReportModel model) {
+        if (model == null) return null;
+        PeriodicProvisionReportDto dto = new PeriodicProvisionReportDto();
+        dto.setLineId(model.lineId());
+        dto.setLabel(model.label());
+        dto.setMonthlyRate(model.monthlyRate());
+        dto.setAmountPerOccurrence(model.amountPerOccurrence());
+        dto.setDueMonths(model.dueMonths());
+        dto.setCurrentBalance(model.currentBalance());
+        if (model.monthlyStatuses() != null) {
+            dto.setMonthlyStatuses(model.monthlyStatuses().stream()
+                    .map(this::toMonthlyProvisionStatusDto).collect(Collectors.toList()));
+        }
+        return dto;
+    }
+
+    private MonthlyProvisionStatusDto toMonthlyProvisionStatusDto(MonthlyProvisionStatusModel model) {
+        if (model == null) return null;
+        MonthlyProvisionStatusDto dto = new MonthlyProvisionStatusDto();
+        dto.setMonthISO(model.monthISO());
+        dto.setIsDueMonth(model.isDueMonth());
+        dto.setProvisioned(model.provisioned());
+        dto.setProvisionAmount(model.provisionAmount());
+        dto.setExpenseAmount(model.expenseAmount());
+        dto.setCumulativeBalance(model.cumulativeBalance());
         return dto;
     }
 }
