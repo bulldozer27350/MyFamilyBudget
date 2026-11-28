@@ -1,7 +1,10 @@
 package com.moe.myfamilybudget.application.command;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -60,6 +63,9 @@ public class TresorerieCommandService {
 
     public Map<String, Object> addTresorerieRow(TresorerieList list, Map<String, Object> body) {
         require(list, "La liste de tresorerie");
+        if (list == TresorerieList.CHARGES && body != null && body.containsKey("dueMonths")) {
+            validateDueMonths(body.get("dueMonths"));
+        }
         return transactionRunner.inTransaction(() -> {
             siloMutationLock.lockForCurrentTransaction(TREASURY_SILOS);
             return tresorerieWriter.addTresorerieRow(list, body);
@@ -70,11 +76,54 @@ public class TresorerieCommandService {
         require(list, "La liste de tresorerie");
         require(id, "L'identifiant de la ligne");
         require(field, "Le champ de la ligne");
+        if (field == TresorerieLineField.DUE_MONTHS && value != null) {
+            validateDueMonths(value);
+        }
         transactionRunner.inTransaction(() -> {
             siloMutationLock.lockForCurrentTransaction(TREASURY_SILOS);
             tresorerieWriter.updateTresorerieRow(list, id, field, value);
             return null;
         });
+    }
+
+    private static void validateDueMonths(Object value) {
+        if (value == null) {
+            return;
+        }
+        List<Integer> months = new ArrayList<>();
+        if (value instanceof List<?> list) {
+            for (Object item : list) {
+                if (item != null) {
+                    months.add(item instanceof Number n ? n.intValue() : Integer.parseInt(item.toString().trim()));
+                }
+            }
+        } else if (value instanceof String s) {
+            String trimmed = s.trim();
+            if (trimmed.isEmpty()) {
+                return;
+            }
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+                trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+            }
+            if (trimmed.isEmpty()) {
+                return;
+            }
+            String[] tokens = trimmed.split("[,\\s]+");
+            for (String token : tokens) {
+                if (!token.isBlank()) {
+                    months.add(Integer.parseInt(token.trim()));
+                }
+            }
+        }
+        Set<Integer> seen = new HashSet<>();
+        for (Integer m : months) {
+            if (m < 1 || m > 12) {
+                throw new IllegalArgumentException("Les mois d'échéance doivent être compris entre 1 et 12 (reçu : " + m + ")");
+            }
+            if (!seen.add(m)) {
+                throw new IllegalArgumentException("Les mois d'échéance ne doivent pas contenir de doublons (doublon : " + m + ")");
+            }
+        }
     }
 
     public void removeTresorerieRow(TresorerieList list, String id) {

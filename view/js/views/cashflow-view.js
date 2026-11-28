@@ -88,6 +88,18 @@
     const onApplyAdjustment = (lineId, kind, newMonthly) => {
       BudgetApi.applyTresorerieAjustement(lineId, kind, newMonthly);
     };
+    const chargesRows = (charges || []).map(ch => {
+      const dueMonthsStr = Array.isArray(ch.dueMonths) && ch.dueMonths.length > 0 ? ch.dueMonths.join(", ") : (typeof ch.dueMonths === "string" ? ch.dueMonths : "");
+      const count = Array.isArray(ch.dueMonths) && ch.dueMonths.length > 0 ? ch.dueMonths.length : (typeof ch.dueMonths === "string" && ch.dueMonths.trim() ? ch.dueMonths.split(/[,\s]+/).filter(Boolean).length : 12);
+      const isPeriodic = count > 0 && count < 12;
+      const occurrenceAmount = isPeriodic ? eur((Number(ch.monthly) || 0) * 12 / count) : eur(Number(ch.monthly) || 0);
+      return {
+        ...ch,
+        dueMonthsDisplay: dueMonthsStr,
+        amountPerOccurrence: occurrenceAmount
+      };
+    });
+
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(SectionCard, {
       title: /*#__PURE__*/React.createElement("span", null, "Évolution de la trésorerie (estimation simplifiée, sans virements automatiques)", openHelp && /*#__PURE__*/React.createElement(HelpBadge, {
         sectionKey: "cashflow",
@@ -396,6 +408,17 @@
         align: "right",
         placeholder: "infl."
       }, {
+        key: "dueMonthsDisplay",
+        label: "Mois d'échéance",
+        type: "text",
+        align: "center",
+        placeholder: "1-12 (tous)"
+      }, {
+        key: "amountPerOccurrence",
+        label: "€ / échéance",
+        type: "readonly",
+        align: "right"
+      }, {
         key: "start",
         label: "Début",
         type: "date"
@@ -413,8 +436,14 @@
         label: "Notes",
         type: "text"
       }],
-      rows: charges || [],
-      onCell: (id, field, value) => onUpdateCell("charges", id, field, value),
+      rows: chargesRows,
+      onCell: (id, field, value) => {
+        if (field === "dueMonthsDisplay") {
+          onUpdateCell("charges", id, "dueMonths", value);
+        } else {
+          onUpdateCell("charges", id, field, value);
+        }
+      },
       onRemove: id => onRemoveRow("charges", id),
       onAdd: () => onAddRow("charges")
     })), /*#__PURE__*/React.createElement(SectionCard, {

@@ -354,7 +354,15 @@
         style: {
           padding: "2px 6px"
         }
-      }, /*#__PURE__*/React.createElement(Field, {
+      }, c.type === "readonly" || c.readOnly ? /*#__PURE__*/React.createElement("div", {
+        style: {
+          textAlign: c.align || "left",
+          fontFamily: c.mono !== false ? "'IBM Plex Mono', monospace" : "inherit",
+          fontSize: 13,
+          padding: "6px 4px",
+          color: C.inkSoft || "#6B7278"
+        }
+      }, val ?? "") : /*#__PURE__*/React.createElement(Field, {
         type: c.type === "percent" ? "number" : c.type,
         value: val,
         onChange: onChange,

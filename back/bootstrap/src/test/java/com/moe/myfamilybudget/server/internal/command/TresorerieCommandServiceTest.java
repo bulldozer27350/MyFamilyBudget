@@ -74,6 +74,31 @@ class TresorerieCommandServiceTest {
         verify(writer).updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.END, null);
     }
 
+    @Test
+    @DisplayName("PROV-02 : validation des mois d'echeance (1-12, sans doublon)")
+    void validateDueMonths() {
+        // Succès
+        service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, java.util.List.of(3, 6, 9, 12));
+        service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, "3, 6, 9, 12");
+        service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, "");
+
+        // Mois invalide (< 1 ou > 12)
+        assertThatThrownBy(() -> service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, java.util.List.of(0, 6)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("entre 1 et 12");
+        assertThatThrownBy(() -> service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, "3, 13"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("entre 1 et 12");
+
+        // Doublon
+        assertThatThrownBy(() -> service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, java.util.List.of(3, 6, 3)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("doublon");
+        assertThatThrownBy(() -> service.updateTresorerieRow(TresorerieList.CHARGES, "chg_1", TresorerieLineField.DUE_MONTHS, "6, 6"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("doublon");
+    }
+
 
     // --- DB-050 : enums interpretes a la frontiere REST ---
 
