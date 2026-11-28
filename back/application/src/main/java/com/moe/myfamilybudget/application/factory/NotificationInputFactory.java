@@ -1,18 +1,21 @@
 package com.moe.myfamilybudget.application.factory;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.moe.myfamilybudget.domain.notifications.calculation.BalanceFloorInput;
 import com.moe.myfamilybudget.domain.notifications.calculation.DebitThresholdInput;
 import com.moe.myfamilybudget.domain.notifications.calculation.ObjectifReachableInput;
+import com.moe.myfamilybudget.domain.notifications.calculation.PeriodicExpenseDueInput;
 import com.moe.myfamilybudget.domain.notifications.calculation.PlacementBalanceSnapshot;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel.BankTransactionModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel.PendingOperationModel;
 import com.moe.myfamilybudget.domain.goals.model.ObjectifAllocationModel;
 import com.moe.myfamilybudget.domain.goals.model.ObjectifModel;
+import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
 import com.moe.myfamilybudget.domain.wealth.model.PlacementModel;
 
 /**
@@ -93,5 +96,23 @@ public final class NotificationInputFactory {
             balances.add(new PlacementBalanceSnapshot(placement.id(), placement.balance()));
         }
         return new ObjectifReachableInput(goals, balances);
+    }
+
+    /**
+     * @param charges     charges courantes ({@code null} accepté : aucune charge)
+     * @param monthsAhead nombre de mois d'anticipation (défaut 1 si <= 0)
+     */
+    public static PeriodicExpenseDueInput periodicExpenseDue(List<ChargeModel> charges, int monthsAhead) {
+        int currentMonth = LocalDate.now().getMonthValue();
+        List<PeriodicExpenseDueInput.PeriodicExpenseLine> lines = new ArrayList<>();
+        if (charges != null) {
+            for (ChargeModel c : charges) {
+                if (c.dueMonths() != null && !c.dueMonths().isEmpty()) {
+                    lines.add(new PeriodicExpenseDueInput.PeriodicExpenseLine(
+                            c.id(), c.label(), c.getAmountPerDueOccurrence(), c.dueMonths()));
+                }
+            }
+        }
+        return new PeriodicExpenseDueInput(lines, currentMonth, monthsAhead > 0 ? monthsAhead : 1);
     }
 }

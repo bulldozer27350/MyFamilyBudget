@@ -34,6 +34,7 @@ Intégration du support multi-silos pour les charges périodiques (`dueMonths`),
   - `domain-treasury:0.0.2-SNAPSHOT` (PROV-01)
   - `domain-bank-pointage:0.1.1-SNAPSHOT` (PROV-03, PROV-04)
   - `domain-analysis:0.0.2-SNAPSHOT` (PROV-05 à PROV-08)
+  - `domain-notifications:0.0.2-SNAPSHOT` (PROV-09)
 
 ---
 

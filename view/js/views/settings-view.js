@@ -853,6 +853,18 @@
       style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginLeft: 26, marginTop: 4 }
     }, "Prévient dès qu'un objectif devient entièrement couvert par ses comptes alloués.")),
 
+    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: !!notifSettings?.periodicExpenseDueEnabled,
+      onChange: e => saveNotifField({ periodicExpenseDueEnabled: e.target.checked })
+    }), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
+    }, "Échéance périodique à venir")), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginLeft: 26, marginTop: 4 }
+    }, "Alerte avant le mois d'échéance d'une dépense récurrente non mensuelle (assurance, impôts…).")),
+
     /*#__PURE__*/React.createElement("div", {
       style: { marginTop: 24, paddingTop: 18, borderTop: `1px solid ${C?.line || "#DED6C4"}` }
     }, /*#__PURE__*/React.createElement("div", {

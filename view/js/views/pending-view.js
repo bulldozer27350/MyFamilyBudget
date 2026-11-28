@@ -385,11 +385,20 @@
     const budgetPresets = useMemo(() => {
       const list = [];
       (sourceData.charges || []).forEach(c => {
+        const isPeriodic = Array.isArray(c.dueMonths) && c.dueMonths.length > 0;
+        const count = isPeriodic ? c.dueMonths.length : 12;
+        const monthlyNum = Number(c.monthly) || 0;
+        const amountPerOcc = isPeriodic
+          ? (c.amountPerOccurrence ? Number(c.amountPerOccurrence) : Math.round((monthlyNum * 12 / count) * 100) / 100)
+          : monthlyNum;
         list.push({
           key: `charge_${c.id}`,
-          label: `Charge : ${c.label} (${eur(c.monthly)}/m)`,
+          label: isPeriodic
+            ? `Charge : ${c.label} (${eur(amountPerOcc)}/échéance — prov: ${eur(c.monthly)}/m)`
+            : `Charge : ${c.label} (${eur(c.monthly)}/m)`,
           raw: c,
-          kind: "charge"
+          kind: "charge",
+          suggestedAmount: amountPerOcc
         });
       });
       (sourceData.incomes || []).forEach(i => {
@@ -416,11 +425,12 @@
       const preset = budgetPresets.find(p => p.key === key);
       if (!preset) return;
       if (preset.kind === "charge") {
+        const amt = preset.suggestedAmount !== undefined ? preset.suggestedAmount : Math.abs(Number(preset.raw.monthly) || 0);
         setModalData(prev => ({
           ...prev,
           label: preset.raw.label || "",
           categoryId: preset.raw.categoryId || prev.categoryId,
-          amount: String(Math.abs(Number(preset.raw.monthly) || 0)),
+          amount: String(amt),
           isDebit: true,
           type: "cb",
           budgetLineId: preset.raw.id || ""

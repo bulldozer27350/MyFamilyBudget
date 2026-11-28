@@ -344,6 +344,8 @@ public class StatementBankImportMapper {
         map.put("growthRate", c.growthRate());
         map.put("categoryId", c.categoryId());
         map.put("notes", c.notes());
+        map.put("dueMonths", c.dueMonths() != null ? c.dueMonths() : Collections.emptyList());
+        map.put("amountPerOccurrence", c.getAmountPerDueOccurrence());
         return map;
     }
 

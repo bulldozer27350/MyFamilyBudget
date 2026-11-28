@@ -24,5 +24,21 @@ public record NotificationParametersValuesModel(
         Boolean objectifReachableEnabled,
         Boolean quietHoursEnabled,
         String quietHoursStart,
-        String quietHoursEnd) {
+        String quietHoursEnd,
+        Boolean periodicExpenseDueEnabled,
+        Integer periodicExpenseDueMonthsAhead) {
+
+    public NotificationParametersValuesModel(
+            Boolean debitThresholdEnabled,
+            BigDecimal debitThresholdAmount,
+            Boolean balanceFloorEnabled,
+            BigDecimal balanceFloorAmount,
+            Boolean objectifReachableEnabled,
+            Boolean quietHoursEnabled,
+            String quietHoursStart,
+            String quietHoursEnd) {
+        this(debitThresholdEnabled, debitThresholdAmount, balanceFloorEnabled, balanceFloorAmount,
+                objectifReachableEnabled, quietHoursEnabled, quietHoursStart, quietHoursEnd,
+                false, 1);
+    }
 }

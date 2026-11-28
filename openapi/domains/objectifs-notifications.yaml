@@ -139,6 +139,12 @@ components:
         quietHoursEnd:
           type: string
           description: Fin de la plage silencieuse, format HH:mm (ex. "07:00"). Peut etre anterieure a quietHoursStart (plage chevauchant minuit)
+        periodicExpenseDueEnabled:
+          type: boolean
+          description: Active l'alerte avant echeance d'une depense periodique (PROV-09)
+        periodicExpenseDueMonthsAhead:
+          type: integer
+          description: Nombre de mois d'anticipation pour l'alerte d'echeance (1 ou 2, defaut 1)
 
     NotificationParametresDto:
       type: object

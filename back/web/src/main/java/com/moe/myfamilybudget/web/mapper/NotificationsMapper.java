@@ -49,6 +49,8 @@ public class NotificationsMapper {
         dto.setQuietHoursEnabled(p.quietHoursEnabled());
         dto.setQuietHoursStart(p.quietHoursStart());
         dto.setQuietHoursEnd(p.quietHoursEnd());
+        dto.setPeriodicExpenseDueEnabled(p.periodicExpenseDueEnabled());
+        dto.setPeriodicExpenseDueMonthsAhead(p.periodicExpenseDueMonthsAhead());
         return dto;
     }
 
@@ -62,6 +64,8 @@ public class NotificationsMapper {
         dto.setQuietHoursEnabled(p.quietHoursEnabled());
         dto.setQuietHoursStart(p.quietHoursStart());
         dto.setQuietHoursEnd(p.quietHoursEnd());
+        dto.setPeriodicExpenseDueEnabled(p.periodicExpenseDueEnabled());
+        dto.setPeriodicExpenseDueMonthsAhead(p.periodicExpenseDueMonthsAhead());
         return dto;
     }
 
@@ -81,7 +85,9 @@ public class NotificationsMapper {
                 Boolean.TRUE.equals(dto.getObjectifReachableEnabled()),
                 Boolean.TRUE.equals(dto.getQuietHoursEnabled()),
                 nonBlank(dto.getQuietHoursStart(), defaults.quietHoursStart()),
-                nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()));
+                nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()),
+                Boolean.TRUE.equals(dto.getPeriodicExpenseDueEnabled()),
+                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead());
     }
 
     /**
@@ -100,7 +106,9 @@ public class NotificationsMapper {
                 Boolean.TRUE.equals(dto.getObjectifReachableEnabled()),
                 Boolean.TRUE.equals(dto.getQuietHoursEnabled()),
                 nonBlank(dto.getQuietHoursStart(), defaults.quietHoursStart()),
-                nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()));
+                nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()),
+                Boolean.TRUE.equals(dto.getPeriodicExpenseDueEnabled()),
+                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead());
     }
 
     public NotificationVerificationResultDto toVerificationResultDto(NotificationVerificationResultModel model) {

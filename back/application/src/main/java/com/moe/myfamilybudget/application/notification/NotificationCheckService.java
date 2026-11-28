@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.application.notification;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 
 import org.springframework.stereotype.Service;
 
@@ -10,6 +11,7 @@ import com.moe.myfamilybudget.domain.goals.port.GoalReader;
 import com.moe.myfamilybudget.domain.notifications.calculation.NotificationDispatchService;
 import com.moe.myfamilybudget.domain.notifications.calculation.NotificationDispatchService.RuleInputs;
 import com.moe.myfamilybudget.domain.treasury.model.TresorerieSettingsModel;
+import com.moe.myfamilybudget.domain.treasury.port.BudgetReader;
 import com.moe.myfamilybudget.domain.treasury.port.TresorerieSettingsReader;
 import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
 
@@ -31,15 +33,23 @@ public class NotificationCheckService {
     private final TresorerieSettingsReader tresorerieSettingsReader;
     private final GoalReader goalReader;
     private final PatrimoineReader patrimoineReader;
+    private final BudgetReader budgetReader;
 
     public NotificationCheckService(NotificationDispatchService dispatchService, BankReader bankReader,
             TresorerieSettingsReader tresorerieSettingsReader, GoalReader goalReader,
             PatrimoineReader patrimoineReader) {
+        this(dispatchService, bankReader, tresorerieSettingsReader, goalReader, patrimoineReader, null);
+    }
+
+    public NotificationCheckService(NotificationDispatchService dispatchService, BankReader bankReader,
+            TresorerieSettingsReader tresorerieSettingsReader, GoalReader goalReader,
+            PatrimoineReader patrimoineReader, BudgetReader budgetReader) {
         this.dispatchService = dispatchService;
         this.bankReader = bankReader;
         this.tresorerieSettingsReader = tresorerieSettingsReader;
         this.goalReader = goalReader;
         this.patrimoineReader = patrimoineReader;
+        this.budgetReader = budgetReader;
     }
 
     /** Contrôle déclenché après une mutation du budget. Retourne le nombre d'alertes envoyées. */
@@ -59,7 +69,10 @@ public class NotificationCheckService {
                 settings -> NotificationInputFactory.balanceFloor(
                         bankReader.getBankImport(), openingBalance(), settings.balanceFloorAmount()),
                 settings -> NotificationInputFactory.objectifReachable(
-                        goalReader.getGoals(), patrimoineReader.getPlacements()));
+                        goalReader.getGoals(), patrimoineReader.getPlacements()),
+                settings -> NotificationInputFactory.periodicExpenseDue(
+                        budgetReader != null ? budgetReader.getCharges() : Collections.emptyList(),
+                        settings.periodicExpenseDueMonthsAhead() != null ? settings.periodicExpenseDueMonthsAhead() : 1));
     }
 
     /** Solde de départ des paramètres budgétaires ({@code null} traité comme zéro par la factory). */
