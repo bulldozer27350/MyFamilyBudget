@@ -150,7 +150,8 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
 
     @Override
     public void updateTresorerieLigne(String listKey, String id, String field, Object value) {
-        TresorerieLineField lineField = TresorerieLineField.find(field)
+        String effectiveField = "dueMonthsDisplay".equals(field) ? "dueMonths" : field;
+        TresorerieLineField lineField = TresorerieLineField.find(effectiveField)
                 .orElseThrow(() -> new UnknownTresorerieFieldException(listKey, field));
         tresorerieCommandService.updateTresorerieRow(TresorerieList.fromKey(listKey), id, lineField, value);
     }

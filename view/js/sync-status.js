@@ -184,6 +184,11 @@
     try {
       while (queue.auto.length > 0) {
         const entry = queue.auto[0];
+        // Migration rétrocompatible : si l'entrée cible "dueMonthsDisplay", corriger le nom du champ en "dueMonths"
+        if (entry && entry.body && entry.body.field === 'dueMonthsDisplay') {
+          entry.body.field = 'dueMonths';
+          saveQueue(queue);
+        }
         try {
           await sendMutation(entry);
           removeFromQueue('auto', entry.id);
@@ -347,11 +352,18 @@
     startPolling();
   }
 
+  function clearAutoQueue() {
+    queue.auto = [];
+    saveQueue(queue);
+    notify();
+  }
+
   exports.SyncStatus = {
     subscribe: subscribe,
     getState: getState,
     enqueue: enqueue,
     flushAutoQueue: flushAutoQueue,
+    clearAutoQueue: clearAutoQueue,
     getValidateQueue: getValidateQueue,
     resolveValidateItem: resolveValidateItem,
     discardValidateItem: discardValidateItem,

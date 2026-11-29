@@ -95,20 +95,37 @@
         }),
         React.createElement('span', null, message)
       ),
-      state.validateCount > 0 && React.createElement('button', {
-        type: 'button',
-        onClick: onOpenReview,
-        style: {
-          background: 'transparent',
-          border: `1px solid ${fg}`,
-          color: fg,
-          borderRadius: 6,
-          padding: '4px 12px',
-          fontSize: 12,
-          fontWeight: 700,
-          cursor: 'pointer'
-        }
-      }, 'Vérifier')
+      React.createElement('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+        state.autoCount > 0 && state.lastError && React.createElement('button', {
+          type: 'button',
+          onClick: () => { const s = getSyncStatus(); if (s && s.clearAutoQueue) s.clearAutoQueue(); },
+          title: "Vider les modifications automatiques en échec (par exemple requêtes invalides mémorisées)",
+          style: {
+            background: 'transparent',
+            border: `1px solid ${fg}`,
+            color: fg,
+            borderRadius: 6,
+            padding: '4px 10px',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: 'pointer'
+          }
+        }, 'Ignorer les erreurs'),
+        state.validateCount > 0 && React.createElement('button', {
+          type: 'button',
+          onClick: onOpenReview,
+          style: {
+            background: 'transparent',
+            border: `1px solid ${fg}`,
+            color: fg,
+            borderRadius: 6,
+            padding: '4px 12px',
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: 'pointer'
+          }
+        }, 'Vérifier')
+      )
     );
   }
 

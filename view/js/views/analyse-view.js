@@ -211,6 +211,261 @@
       }
     }, it.label))))));
   }
+
+  function PeriodicProvisionsMatrixSection({
+    periodicProvisions,
+    currentMonthISO
+  }) {
+    const [provWindowOffset, setProvWindowOffset] = useState(0);
+    const PROV_COLS = 12;
+
+    const provMonths = useMemo(() => {
+      const months = [];
+      const startOffset = -3 + provWindowOffset * PROV_COLS;
+      for (let i = 0; i < PROV_COLS; i++) {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + startOffset + i);
+        months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+      return months;
+    }, [provWindowOffset]);
+
+    const monthLabel = iso => {
+      const [y, m] = iso.split("-");
+      return new Date(Number(y), Number(m) - 1, 1)
+        .toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
+    };
+    const isCurrent = iso => iso === currentMonthISO;
+
+    const thBase = {
+      padding: "7px 8px",
+      fontSize: 11,
+      fontWeight: 700,
+      color: C?.inkSoft || "#6B7278",
+      background: C?.panelAlt || "#EFEAE0",
+      textAlign: "center",
+      whiteSpace: "nowrap",
+      borderBottom: `2px solid ${C?.line || "#DED6C4"}`,
+      borderRight: `1px solid ${C?.line || "#DED6C4"}`,
+      userSelect: "none"
+    };
+    const tdBase = {
+      padding: "6px 8px",
+      fontSize: 12,
+      textAlign: "center",
+      borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
+      borderRight: `1px solid ${C?.line || "#DED6C4"}`,
+      fontFamily: "'IBM Plex Mono', monospace",
+      verticalAlign: "middle"
+    };
+    const tdLabel = {
+      padding: "6px 10px",
+      fontSize: 12.5,
+      fontWeight: 600,
+      color: C?.ink || "#232A2E",
+      borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
+      whiteSpace: "nowrap",
+      maxWidth: 220,
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      position: "sticky",
+      left: 0,
+      background: C?.panel || "#FFFFFF",
+      zIndex: 2
+    };
+
+    const statusIndex = useMemo(() => {
+      const idx = {};
+      (periodicProvisions || []).forEach(pr => {
+        idx[pr.lineId] = {};
+        (pr.monthlyStatuses || []).forEach(ms => { idx[pr.lineId][ms.monthISO] = ms; });
+      });
+      return idx;
+    }, [periodicProvisions]);
+
+    const renderCell = (pr, monthISO) => {
+      const ms = statusIndex[pr.lineId]?.[monthISO];
+      if (!ms) {
+        return React.createElement("td", { key: monthISO, style: { ...tdBase, color: C?.inkSoft || "#6B7278" } }, "—");
+      }
+      const isDue = ms.isDueMonth;
+      const amount = isDue ? -Math.abs(ms.expenseAmount) : ms.provisionAmount;
+      const isProvisioned = ms.provisioned;
+      let dotColor, textColor, bgColor;
+      if (isDue) {
+        dotColor = "#DC2626";
+        textColor = "#DC2626";
+        bgColor = "#FEF2F2";
+      } else if (isProvisioned) {
+        dotColor = "#16A34A";
+        textColor = "#16A34A";
+        bgColor = "#F0FDF4";
+      } else {
+        dotColor = "#D97706";
+        textColor = "#D97706";
+        bgColor = "#FFFBEB";
+      }
+      const amtStr = (amount >= 0 ? "+" : "") + (eur ? eur(amount) : amount);
+      return React.createElement("td", {
+        key: monthISO,
+        style: { ...tdBase, background: bgColor }
+      },
+        React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } },
+          React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: dotColor, flexShrink: 0 } }),
+          React.createElement("span", { style: { fontWeight: 700, color: textColor, fontSize: 11.5 } }, amtStr),
+          React.createElement("span", { style: { fontSize: 10, color: C?.inkSoft || "#6B7278", fontFamily: "sans-serif" } },
+            isDue ? "échéance" : (isProvisioned ? "mis de côté" : "non prov.")
+          )
+        )
+      );
+    };
+
+    const renderCumulRow = () => {
+      return React.createElement("tr", { style: { background: C?.panelAlt || "#EFEAE0" } },
+        React.createElement("td", {
+          style: { ...tdLabel, background: C?.panelAlt || "#EFEAE0", fontWeight: 700, fontSize: 11, color: C?.inkSoft || "#6B7278", letterSpacing: 0.4, textTransform: "uppercase" }
+        }, "Cumul total (compte fictif)"),
+        provMonths.map(monthISO => {
+          let total = 0;
+          (periodicProvisions || []).forEach(pr => {
+            const ms = statusIndex[pr.lineId]?.[monthISO];
+            if (ms) total += Number(ms.cumulativeBalance) || 0;
+          });
+          const color = total >= 0 ? (C?.pine || "#2F5D50") : (C?.brick || "#A8503C");
+          return React.createElement("td", {
+            key: monthISO,
+            style: { ...tdBase, fontWeight: 700, color, background: C?.panelAlt || "#EFEAE0", fontSize: 12 }
+          }, (total >= 0 ? "+" : "") + (eur ? eur(total) : total));
+        })
+      );
+    };
+
+    return React.createElement(React.Fragment, null,
+      React.createElement("div", { style: { fontFamily: "'Newsreader', serif", fontSize: 18, fontWeight: 600, color: C?.ink || "#232A2E", marginBottom: 10 } },
+        "📦 Provisions périodiques"
+      ),
+      React.createElement("div", {
+        style: {
+          background: C?.surface || "#FAF8F4",
+          border: `1px solid ${C?.line || "#DED6C4"}`,
+          borderRadius: 10,
+          padding: "12px 16px",
+          marginBottom: 18,
+          fontSize: 12.5,
+          color: C?.inkSoft || "#6B7278",
+          lineHeight: 1.6
+        }
+      },
+        React.createElement("strong", { style: { color: C?.ink || "#232A2E" } }, "Comment lire ce tableau ?"),
+        React.createElement("br"),
+        "Chaque ligne représente une charge périodique pour laquelle vous provisionnez de l'argent chaque mois. ",
+        React.createElement("span", { style: { color: "#16A34A", fontWeight: 600 } }, "● En vert"), " : la mensualité a bien été mise de côté ce mois-ci (provision confirmée). ",
+        React.createElement("span", { style: { color: "#D97706", fontWeight: 600 } }, "● En orange"), " : la mensualité n'a pas encore été provisionnée. ",
+        React.createElement("span", { style: { color: "#DC2626", fontWeight: 600 } }, "● En rouge"), " : c'est un mois d'échéance — l'argent sort du compte fictif. ",
+        React.createElement("br"),
+        "Le montant affiché est ",
+        React.createElement("strong", null, "positif (+)"),
+        " quand de l'argent entre dans ce compte fictif (provision mensuelle) et ",
+        React.createElement("strong", null, "négatif (−)"),
+        " quand il en sort (paiement de l'échéance). ",
+        React.createElement("strong", null, "La ligne « Cumul total »"),
+        " indique la somme totale à avoir en réserve sur votre compte fictif pour couvrir toutes les prochaines échéances."
+      ),
+      (!periodicProvisions || periodicProvisions.length === 0)
+        ? React.createElement("div", { style: { color: C?.inkSoft || "#6B7278", fontSize: 13, padding: "16px 0" } },
+            "Aucune ligne périodique avec des mois d'échéance définis pour la période sélectionnée. Configurez les mois d'échéance dans la vue Trésorerie."
+          )
+        : React.createElement(React.Fragment, null,
+            React.createElement("div", {
+              style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }
+            },
+              React.createElement("button", {
+                type: "button",
+                onClick: () => setProvWindowOffset(o => o - 1),
+                style: {
+                  border: `1px solid ${C?.line || "#DED6C4"}`,
+                  background: C?.panel || "#FFFFFF",
+                  color: C?.ink || "#232A2E",
+                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
+                }
+              }, "◀ Précédent"),
+              React.createElement("button", {
+                type: "button",
+                onClick: () => setProvWindowOffset(0),
+                style: {
+                  border: `1px solid ${C?.line || "#DED6C4"}`,
+                  background: provWindowOffset === 0 ? (C?.pine || "#2F5D50") : (C?.panel || "#FFFFFF"),
+                  color: provWindowOffset === 0 ? "#fff" : (C?.ink || "#232A2E"),
+                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
+                }
+              }, "Aujourd'hui"),
+              React.createElement("button", {
+                type: "button",
+                onClick: () => setProvWindowOffset(o => o + 1),
+                style: {
+                  border: `1px solid ${C?.line || "#DED6C4"}`,
+                  background: C?.panel || "#FFFFFF",
+                  color: C?.ink || "#232A2E",
+                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
+                }
+              }, "Suivant ▶"),
+              React.createElement("span", { style: { fontSize: 12, color: C?.inkSoft || "#6B7278" } },
+                monthLabel(provMonths[0]), " – ", monthLabel(provMonths[provMonths.length - 1])
+              )
+            ),
+            React.createElement("div", { style: { overflowX: "auto", borderRadius: 10, border: `1px solid ${C?.line || "#DED6C4"}` } },
+              React.createElement("table", { style: { borderCollapse: "collapse", fontSize: 12.5, minWidth: 900 } },
+                React.createElement("thead", null,
+                  React.createElement("tr", null,
+                    React.createElement("th", {
+                      style: {
+                        ...thBase, textAlign: "left",
+                        position: "sticky", left: 0, zIndex: 3,
+                        background: C?.panelAlt || "#EFEAE0",
+                        minWidth: 180, maxWidth: 220
+                      }
+                    }, "Charge périodique"),
+                    provMonths.map(monthISO => {
+                      const isNow = isCurrent(monthISO);
+                      return React.createElement("th", {
+                        key: monthISO,
+                        style: {
+                          ...thBase,
+                          background: isNow ? (C?.pine || "#2F5D50") : (C?.panelAlt || "#EFEAE0"),
+                          color: isNow ? "#fff" : (C?.inkSoft || "#6B7278"),
+                          minWidth: 90,
+                          borderRadius: isNow ? "4px 4px 0 0" : 0
+                        }
+                      }, monthLabel(monthISO), isNow ? React.createElement("div", { style: { fontSize: 9, fontWeight: 400, opacity: 0.85 } }, "← ce mois") : null);
+                    })
+                  )
+                ),
+                React.createElement("tbody", null,
+                  periodicProvisions.map(pr =>
+                    React.createElement("tr", {
+                      key: pr.lineId,
+                      style: { background: C?.panel || "#FFFFFF" },
+                      onMouseEnter: e => { e.currentTarget.style.background = C?.surface || "#FAF8F4"; },
+                      onMouseLeave: e => { e.currentTarget.style.background = C?.panel || "#FFFFFF"; }
+                    },
+                      React.createElement("td", {
+                        style: tdLabel,
+                        title: pr.label + " — Mensualité : " + (eur ? eur(pr.monthlyRate) : pr.monthlyRate)
+                      }, pr.label),
+                      provMonths.map(monthISO => renderCell(pr, monthISO))
+                    )
+                  ),
+                  React.createElement("tr", null,
+                    React.createElement("td", { colSpan: 1 + provMonths.length, style: { padding: 0, background: C?.line || "#DED6C4", height: 2 } })
+                  ),
+                  renderCumulRow()
+                )
+              )
+            )
+          )
+    );
+  }
   function AnalyseView({
     data,
     openHelp
@@ -1950,280 +2205,10 @@
         fallback: legacyLoansCard
       }) : legacyLoansCard;
     })());
-    })()), activeTab === "provisions" && (() => {
-      // ── Navigation de la fenêtre de mois ──────────────────────────────────
-      // On utilise un état local initialisé au mois courant moins 3 mois pour
-      // que la fenêtre de 12 colonnes couvre -3 .. +8 par défaut, en mettant
-      // le mois courant bien en vue. L'utilisateur navigue librement.
-      const [provWindowOffset, setProvWindowOffset] = React.useState(0);
-      const PROV_COLS = 12; // nombre de mois affichés simultanément
-
-      // Génère la liste de PROV_COLS mois ISO à partir de (mois courant - 3 + offset)
-      const provMonths = React.useMemo(() => {
-        const months = [];
-        const startOffset = -3 + provWindowOffset * PROV_COLS;
-        for (let i = 0; i < PROV_COLS; i++) {
-          const d = new Date();
-          d.setDate(1);
-          d.setMonth(d.getMonth() + startOffset + i);
-          months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
-        }
-        return months;
-      }, [provWindowOffset]);
-
-      const monthLabel = iso => {
-        const [y, m] = iso.split("-");
-        return new Date(Number(y), Number(m) - 1, 1)
-          .toLocaleDateString("fr-FR", { month: "short", year: "2-digit" });
-      };
-      const isCurrent = iso => iso === currentMonthISO;
-
-      const thBase = {
-        padding: "7px 8px",
-        fontSize: 11,
-        fontWeight: 700,
-        color: C?.inkSoft || "#6B7278",
-        background: C?.panelAlt || "#EFEAE0",
-        textAlign: "center",
-        whiteSpace: "nowrap",
-        borderBottom: `2px solid ${C?.line || "#DED6C4"}`,
-        borderRight: `1px solid ${C?.line || "#DED6C4"}`,
-        userSelect: "none"
-      };
-      const tdBase = {
-        padding: "6px 8px",
-        fontSize: 12,
-        textAlign: "center",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRight: `1px solid ${C?.line || "#DED6C4"}`,
-        fontFamily: "'IBM Plex Mono', monospace",
-        verticalAlign: "middle"
-      };
-      const tdLabel = {
-        padding: "6px 10px",
-        fontSize: 12.5,
-        fontWeight: 600,
-        color: C?.ink || "#232A2E",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        whiteSpace: "nowrap",
-        maxWidth: 220,
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        position: "sticky",
-        left: 0,
-        background: C?.panel || "#FFFFFF",
-        zIndex: 2
-      };
-
-      // Construit un index rapide : lineId → monthISO → MonthlyProvisionStatus
-      const statusIndex = React.useMemo(() => {
-        const idx = {};
-        periodicProvisions.forEach(pr => {
-          idx[pr.lineId] = {};
-          (pr.monthlyStatuses || []).forEach(ms => { idx[pr.lineId][ms.monthISO] = ms; });
-        });
-        return idx;
-      }, [periodicProvisions]);
-
-      // Rendu d'une cellule montant
-      const renderCell = (pr, monthISO) => {
-        const ms = statusIndex[pr.lineId]?.[monthISO];
-        if (!ms) {
-          // Mois hors de la fenêtre calculée côté serveur → vide
-          return React.createElement("td", { key: monthISO, style: { ...tdBase, color: C?.inkSoft || "#6B7278" } }, "—");
-        }
-        const isDue = ms.isDueMonth;
-        // Montant affiché : positif = provision mise de côté, négatif = décaissement
-        const amount = isDue ? -Math.abs(ms.expenseAmount) : ms.provisionAmount;
-        const isProvisioned = ms.provisioned;
-        // Couleur : vert si provisionné, rouge si non provisionné (provision ou échéance)
-        let dotColor, textColor, bgColor;
-        if (isDue) {
-          // Mois d'échéance : toujours en rouge (sortie d'argent)
-          dotColor = "#DC2626";
-          textColor = "#DC2626";
-          bgColor = "#FEF2F2";
-        } else if (isProvisioned) {
-          dotColor = "#16A34A";
-          textColor = "#16A34A";
-          bgColor = "#F0FDF4";
-        } else {
-          dotColor = "#D97706";
-          textColor = "#D97706";
-          bgColor = "#FFFBEB";
-        }
-        const amtStr = (amount >= 0 ? "+" : "") + eur(amount);
-        return React.createElement("td", {
-          key: monthISO,
-          style: { ...tdBase, background: bgColor }
-        },
-          React.createElement("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 } },
-            React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: dotColor, flexShrink: 0 } }),
-            React.createElement("span", { style: { fontWeight: 700, color: textColor, fontSize: 11.5 } }, amtStr),
-            React.createElement("span", { style: { fontSize: 10, color: C?.inkSoft || "#6B7278", fontFamily: "sans-serif" } },
-              isDue ? "échéance" : (isProvisioned ? "mis de côté" : "non prov.")
-            )
-          )
-        );
-      };
-
-      // Ligne de cumul global sur tous les mois visibles
-      const renderCumulRow = () => {
-        // Cumul par mois : somme du cumulativeBalance de toutes les lignes pour ce mois
-        return React.createElement("tr", { style: { background: C?.panelAlt || "#EFEAE0" } },
-          React.createElement("td", {
-            style: { ...tdLabel, background: C?.panelAlt || "#EFEAE0", fontWeight: 700, fontSize: 11, color: C?.inkSoft || "#6B7278", letterSpacing: 0.4, textTransform: "uppercase" }
-          }, "Cumul total (compte fictif)"),
-          provMonths.map(monthISO => {
-            let total = 0;
-            periodicProvisions.forEach(pr => {
-              const ms = statusIndex[pr.lineId]?.[monthISO];
-              if (ms) total += Number(ms.cumulativeBalance) || 0;
-            });
-            const color = total >= 0 ? (C?.pine || "#2F5D50") : (C?.brick || "#A8503C");
-            return React.createElement("td", {
-              key: monthISO,
-              style: { ...tdBase, fontWeight: 700, color, background: C?.panelAlt || "#EFEAE0", fontSize: 12 }
-            }, total >= 0 ? "+" + eur(total) : eur(total));
-          })
-        );
-      };
-
-      return React.createElement(React.Fragment, null,
-        // ── En-tête + explication ──────────────────────────────────────────
-        React.createElement("div", { style: { fontFamily: "'Newsreader', serif", fontSize: 18, fontWeight: 600, color: C?.ink || "#232A2E", marginBottom: 10 } },
-          "📦 Provisions périodiques"
-        ),
-        React.createElement("div", {
-          style: {
-            background: C?.surface || "#FAF8F4",
-            border: `1px solid ${C?.line || "#DED6C4"}`,
-            borderRadius: 10,
-            padding: "12px 16px",
-            marginBottom: 18,
-            fontSize: 12.5,
-            color: C?.inkSoft || "#6B7278",
-            lineHeight: 1.6
-          }
-        },
-          React.createElement("strong", { style: { color: C?.ink || "#232A2E" } }, "Comment lire ce tableau ?"),
-          React.createElement("br"),
-          "Chaque ligne représente une charge périodique pour laquelle vous provisionnez de l'argent chaque mois. ",
-          React.createElement("span", { style: { color: "#16A34A", fontWeight: 600 } }, "● En vert"), " : la mensualité a bien été mise de côté ce mois-ci (provision confirmée). ",
-          React.createElement("span", { style: { color: "#D97706", fontWeight: 600 } }, "● En orange"), " : la mensualité n'a pas encore été provisionnée. ",
-          React.createElement("span", { style: { color: "#DC2626", fontWeight: 600 } }, "● En rouge"), " : c'est un mois d'échéance — l'argent sort du compte fictif. ",
-          React.createElement("br"),
-          "Le montant affiché est ",
-          React.createElement("strong", null, "positif (+)"),
-          " quand de l'argent entre dans ce compte fictif (provision mensuelle) et ",
-          React.createElement("strong", null, "négatif (−)"),
-          " quand il en sort (paiement de l'échéance). ",
-          React.createElement("strong", null, "La ligne « Cumul total »"),
-          " indique la somme totale à avoir en réserve sur votre compte fictif pour couvrir toutes les prochaines échéances."
-        ),
-
-        // ── Contrôles de navigation ────────────────────────────────────────
-        periodicProvisions.length === 0
-          ? React.createElement("div", { style: { color: C?.inkSoft || "#6B7278", fontSize: 13, padding: "16px 0" } },
-              "Aucune ligne périodique avec des mois d'échéance définis pour la période sélectionnée. Configurez les mois d'échéance dans la vue Trésorerie."
-            )
-          : React.createElement(React.Fragment, null,
-              React.createElement("div", {
-                style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }
-              },
-                React.createElement("button", {
-                  type: "button",
-                  onClick: () => setProvWindowOffset(o => o - 1),
-                  style: {
-                    border: `1px solid ${C?.line || "#DED6C4"}`,
-                    background: C?.panel || "#FFFFFF",
-                    color: C?.ink || "#232A2E",
-                    borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                  }
-                }, "◀ Précédent"),
-                React.createElement("button", {
-                  type: "button",
-                  onClick: () => setProvWindowOffset(0),
-                  style: {
-                    border: `1px solid ${C?.line || "#DED6C4"}`,
-                    background: provWindowOffset === 0 ? (C?.pine || "#2F5D50") : (C?.panel || "#FFFFFF"),
-                    color: provWindowOffset === 0 ? "#fff" : (C?.ink || "#232A2E"),
-                    borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                  }
-                }, "Aujourd'hui"),
-                React.createElement("button", {
-                  type: "button",
-                  onClick: () => setProvWindowOffset(o => o + 1),
-                  style: {
-                    border: `1px solid ${C?.line || "#DED6C4"}`,
-                    background: C?.panel || "#FFFFFF",
-                    color: C?.ink || "#232A2E",
-                    borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                  }
-                }, "Suivant ▶"),
-                React.createElement("span", { style: { fontSize: 12, color: C?.inkSoft || "#6B7278" } },
-                  monthLabel(provMonths[0]), " – ", monthLabel(provMonths[provMonths.length - 1])
-                )
-              ),
-
-              // ── Tableau matriciel ──────────────────────────────────────────
-              React.createElement("div", { style: { overflowX: "auto", borderRadius: 10, border: `1px solid ${C?.line || "#DED6C4"}` } },
-                React.createElement("table", { style: { borderCollapse: "collapse", fontSize: 12.5, minWidth: 900 } },
-                  // En-tête : Libellé + mois
-                  React.createElement("thead", null,
-                    React.createElement("tr", null,
-                      React.createElement("th", {
-                        style: {
-                          ...thBase, textAlign: "left",
-                          position: "sticky", left: 0, zIndex: 3,
-                          background: C?.panelAlt || "#EFEAE0",
-                          minWidth: 180, maxWidth: 220
-                        }
-                      }, "Charge périodique"),
-                      provMonths.map(monthISO => {
-                        const isNow = isCurrent(monthISO);
-                        return React.createElement("th", {
-                          key: monthISO,
-                          style: {
-                            ...thBase,
-                            background: isNow ? (C?.pine || "#2F5D50") : (C?.panelAlt || "#EFEAE0"),
-                            color: isNow ? "#fff" : (C?.inkSoft || "#6B7278"),
-                            minWidth: 90,
-                            borderRadius: isNow ? "4px 4px 0 0" : 0
-                          }
-                        }, monthLabel(monthISO), isNow ? React.createElement("div", { style: { fontSize: 9, fontWeight: 400, opacity: 0.85 } }, "← ce mois") : null);
-                      })
-                    )
-                  ),
-                  // Corps : une ligne par charge + ligne cumul
-                  React.createElement("tbody", null,
-                    periodicProvisions.map(pr =>
-                      React.createElement("tr", {
-                        key: pr.lineId,
-                        style: { background: C?.panel || "#FFFFFF" },
-                        onMouseEnter: e => { e.currentTarget.style.background = C?.surface || "#FAF8F4"; },
-                        onMouseLeave: e => { e.currentTarget.style.background = C?.panel || "#FFFFFF"; }
-                      },
-                        // Colonne libellé (sticky)
-                        React.createElement("td", {
-                          style: tdLabel,
-                          title: pr.label + " — Mensualité : " + eur(pr.monthlyRate) + " — Échéances : " + (pr.dueMonths || []).map(m => ["","Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"][m]).join(", ")
-                        }, pr.label),
-                        // Cellules mois
-                        provMonths.map(monthISO => renderCell(pr, monthISO))
-                      )
-                    ),
-                    // Ligne séparatrice + cumul
-                    React.createElement("tr", null,
-                      React.createElement("td", { colSpan: 1 + provMonths.length, style: { padding: 0, background: C?.line || "#DED6C4", height: 2 } })
-                    ),
-                    renderCumulRow()
-                  )
-                )
-              )
-            )
-      );
-    })(),
+    })()), activeTab === "provisions" && React.createElement(PeriodicProvisionsMatrixSection, {
+      periodicProvisions,
+      currentMonthISO
+    }),
     activeTab === "custom" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
