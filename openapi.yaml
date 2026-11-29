@@ -401,6 +401,9 @@ components:
           items:
             type: integer
           description: "Mois d'échéance (1 à 12). Vide = charge mensuelle."
+        certain:
+          type: boolean
+          description: "Éligibilité à l'import dans les opérations en cours (PROV-12). Défaut false."
 
     PlacementDto:
       type: object

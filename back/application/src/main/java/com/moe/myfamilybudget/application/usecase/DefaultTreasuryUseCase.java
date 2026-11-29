@@ -430,7 +430,7 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
         List<ChargeModel> result = new ArrayList<>(charges.size());
         for (com.moe.myfamilybudget.domain.treasury.model.ChargeModel c : charges) {
             result.add(c == null ? null : new ChargeModel(
-                    c.id(), c.label(), c.monthly(), c.start(), c.end(), c.growthRate(), c.categoryId(), c.notes(), c.dueMonths()));
+                    c.id(), c.label(), c.monthly(), c.start(), c.end(), c.growthRate(), c.categoryId(), c.notes(), c.dueMonths(), c.certain()));
         }
         return result;
     }

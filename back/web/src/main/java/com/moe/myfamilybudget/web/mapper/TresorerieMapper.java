@@ -145,6 +145,7 @@ public class TresorerieMapper {
         dto.setCategoryId(m.categoryId());
         dto.setNotes(m.notes());
         dto.setDueMonths(m.dueMonths() != null ? new java.util.ArrayList<>(m.dueMonths()) : null);
+        dto.setCertain(m.certain());
         return dto;
     }
 
