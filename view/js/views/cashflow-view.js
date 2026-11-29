@@ -419,6 +419,12 @@
         type: "readonly",
         align: "right"
       }, {
+        key: "certain",
+        label: "Certaine",
+        type: "checkbox",
+        align: "center",
+        title: "Charge certaine (montant et date connus à l'avance) : éligible à l'import direct dans les opérations en cours de Pointage, mois par mois."
+      }, {
         key: "start",
         label: "Début",
         type: "date"

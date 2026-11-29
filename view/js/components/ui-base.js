@@ -24,9 +24,9 @@
     mono,
     placeholder
   }) {
-    // Les champs "select" et "color" déclenchent un choix ponctuel (pas une frappe continue) :
-    // pas besoin de debounce, on répercute immédiatement.
-    const isDebounced = type !== "select" && type !== "color";
+    // Les champs "select", "color" et "checkbox" déclenchent un choix ponctuel (pas une frappe
+    // continue) : pas besoin de debounce, on répercute immédiatement.
+    const isDebounced = type !== "select" && type !== "color" && type !== "checkbox";
     const [localValue, setLocalValue] = useState(value ?? "");
     const debounceTimerRef = useRef(null);
     const isTypingRef = useRef(false);
@@ -121,6 +121,18 @@
           color: C.inkSoft || "#6B7278"
         }
       }, value || "#2F5D50"));
+    }
+    if (type === "checkbox") {
+      return /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start"
+        }
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        checked: !!value,
+        onChange: e => onChange(e.target.checked)
+      }));
     }
     // type "text" / "number" / "date" arrivent ici : saisie debouncée (voir handleDebouncedChange).
     return /*#__PURE__*/React.createElement("input", {
@@ -322,6 +334,7 @@
       }
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, columns.map(c => /*#__PURE__*/React.createElement("th", {
       key: c.key,
+      title: c.title,
       style: {
         textAlign: c.align || "left",
         fontSize: 11,
@@ -330,7 +343,8 @@
         color: C.inkSoft || "#6B7278",
         fontWeight: 600,
         padding: "0 6px 8px",
-        borderBottom: `1px solid ${C.line || "#DED6C4"}`
+        borderBottom: `1px solid ${C.line || "#DED6C4"}`,
+        cursor: c.title ? "help" : undefined
       }
     }, c.label)), /*#__PURE__*/React.createElement("th", {
       style: {
