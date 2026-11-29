@@ -439,6 +439,16 @@
       rows: chargesRows,
       onCell: (id, field, value) => {
         if (field === "dueMonthsDisplay") {
+          const trimmed = String(value ?? "").trim();
+          if (trimmed !== "") {
+            const tokens = trimmed.split(/[,\s]+/).filter(Boolean);
+            const nums = tokens.map(t => (/^\d+$/.test(t) ? Number(t) : NaN));
+            const allValid = nums.every(n => Number.isInteger(n) && n >= 1 && n <= 12);
+            const noDuplicates = new Set(nums).size === nums.length;
+            if (!allValid || !noDuplicates) {
+              return;
+            }
+          }
           onUpdateCell("charges", id, "dueMonths", value);
         } else {
           onUpdateCell("charges", id, field, value);

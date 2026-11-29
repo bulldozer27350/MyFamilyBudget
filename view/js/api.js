@@ -212,7 +212,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
+          } else if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
         } catch (e) {
           if (app().SyncStatus) {
             app().SyncStatus.enqueue({
@@ -807,7 +811,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
+          } else if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
         } catch (e) {
           console.error("Failed to update settings field on backend", e);
           if (app().SyncStatus) {
@@ -838,7 +846,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
+          } else if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
         } catch (e) {
           console.error("Failed to update asset category on backend", e);
           if (app().SyncStatus) {
@@ -869,7 +881,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
+          } else if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
         } catch (e) {
           console.error("Failed to add asset category on backend", e);
           if (app().SyncStatus) {
@@ -900,7 +916,11 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
+          } else if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
         } catch (e) {
           console.error("Failed to remove asset category on backend", e);
           if (app().SyncStatus) {

@@ -98,7 +98,20 @@
       React.createElement('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
         state.autoCount > 0 && state.lastError && React.createElement('button', {
           type: 'button',
-          onClick: () => { const s = getSyncStatus(); if (s && s.clearAutoQueue) s.clearAutoQueue(); },
+          onClick: () => {
+            const s = getSyncStatus();
+            if (s && s.clearAutoQueue) {
+              s.clearAutoQueue();
+            } else if (typeof localStorage !== 'undefined') {
+              try {
+                const raw = localStorage.getItem('budgetapp.syncQueue.v1');
+                const parsed = raw ? JSON.parse(raw) : {};
+                parsed.auto = [];
+                localStorage.setItem('budgetapp.syncQueue.v1', JSON.stringify(parsed));
+                window.location.reload();
+              } catch (e) {}
+            }
+          },
           title: "Vider les modifications automatiques en échec (par exemple requêtes invalides mémorisées)",
           style: {
             background: 'transparent',
