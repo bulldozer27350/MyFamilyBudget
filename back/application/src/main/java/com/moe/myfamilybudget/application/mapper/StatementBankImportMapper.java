@@ -206,6 +206,8 @@ public class StatementBankImportMapper {
         map.put("amount", model.amount());
         map.put("categoryId", model.categoryId());
         map.put("budgetLineId", model.budgetLineId());
+        // PROV-16 : expose en lecture seule, aucun endpoint de creation ne positionne encore "treasury-import".
+        map.put("origin", model.origin());
         map.put("status", model.status());
         map.put("linkedTxId", model.linkedTxId());
         map.put("clearedDate", model.clearedDate());

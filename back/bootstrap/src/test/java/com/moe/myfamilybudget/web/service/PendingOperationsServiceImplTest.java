@@ -168,6 +168,9 @@ class PendingOperationsServiceImplTest {
         Map<String, Object> opMap = opsList.get(0);
         assertThat(opMap.get("categoryId")).isEqualTo("cat_bricolage");
         assertThat(opMap.get("notes")).isEqualTo("Note mise à jour avec nouvelle ventilation");
+        // PROV-16 : exposition en lecture seule de l'origine ; forceImportPendingOperation ne positionne
+        // jamais "treasury-import" (reserve a l'import de previsions, PROV-19, hors perimetre ici).
+        assertThat(opMap.get("origin")).isEqualTo("manual");
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> splitsList = (List<Map<String, Object>>) opMap.get("splits");
         assertThat(splitsList).hasSize(2);

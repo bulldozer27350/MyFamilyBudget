@@ -832,7 +832,10 @@ public class OverviewMapper {
                         p.getType(), p.getRefNumber(), p.getLabel(), p.getAmount(), p.getCategoryId(),
                         p.getStatus(), p.getLinkedTxId(), p.getClearedDate(), p.getNotes(),
                         p.getSplits() != null ? p.getSplits().stream().map(s -> new BankImportModel.BankTransactionSplitModel(s.getId(), s.getCategoryId(), s.getAmount(), s.getLabel())).collect(Collectors.toList()) : List.of(),
-                        p.getBudgetLineId()
+                        p.getBudgetLineId(),
+                        // PROV-16 : absence du champ dans un export anterieur a PROV-15 traitee comme "manual"
+                        // (normalisation deja assuree par le constructeur canonique de PendingOperationModel).
+                        p.getOrigin()
                 ))
                 .collect(Collectors.toList()) : List.of();
         List<BankImportModel.BankImportRuleModel> rules = dto.getRules() != null ? dto.getRules().stream()
@@ -905,6 +908,7 @@ public class OverviewMapper {
             dto.setClearedDate(p.clearedDate());
             dto.setNotes(p.notes());
             dto.setBudgetLineId(p.budgetLineId());
+            dto.setOrigin(p.origin());
             if (p.splits() != null && !p.splits().isEmpty()) {
                 dto.setSplits(p.splits().stream().map(s -> {
                     BankTransactionSplitDto sdto = new BankTransactionSplitDto();

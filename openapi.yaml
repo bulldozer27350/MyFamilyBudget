@@ -795,6 +795,9 @@ components:
           type: string
         budgetLineId:
           type: string
+        origin:
+          type: string
+          description: "Origine de l'operation : 'manual' (creation manuelle ou import CB, defaut) ou 'treasury-import' (import depuis une charge de Tresorerie, PROV-19 ; aucun endpoint actuel ne produit cette valeur). Expose en lecture seule (PROV-16)."
         splits:
           type: array
           items:
