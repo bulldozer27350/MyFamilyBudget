@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.application.usecase;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,7 @@ import com.moe.myfamilybudget.application.usecase.analysis.PeriodicProvisionRepo
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalyseCalculationService;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalyseInput;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.settings.port.EconomicAssumptionsReader;
 import com.moe.myfamilybudget.domain.settings.port.SimulationSettingsReader;
@@ -49,6 +51,10 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
  * com.moe.myfamilybudget.application.mapper.BudgetFacadeView}) est partagée avec Overview (R-85)
  * et l'import/export ({@code GlobalBudgetSnapshotService}) : elle reste hors de ce cas d'usage et
  * portée par {@code AnalyseServiceImpl}, comme avant ce patch.
+ *
+ * <p>Correctif du {@code 2026-11-29} : {@link BankProvisionStore} est désormais transmis à
+ * {@link AnalyseInputFactory} pour que les provisions cochées dans Pointage soient prises en
+ * compte par le calcul de l'onglet Analyse &gt; Provisions (auparavant toujours vide).
  */
 @Service
 public class DefaultAnalysisUseCase implements AnalysisUseCase {
@@ -73,8 +79,10 @@ public class DefaultAnalysisUseCase implements AnalysisUseCase {
             EconomicAssumptionsReader economicAssumptionsReader,
             BudgetReader budgetReader,
             PatrimoineReader patrimoineReader,
-            BankReader bankReader) {
-        this.analyseInputFactory = new AnalyseInputFactory();
+            BankReader bankReader,
+            Optional<BankProvisionStore> bankProvisionStore) {
+        this.analyseInputFactory = new AnalyseInputFactory(
+                bankProvisionStore != null ? bankProvisionStore.orElse(null) : null);
         this.analyseCalculationService = analyseCalculationService;
         this.retirementSettingsReader = retirementSettingsReader;
         this.taxSettingsReader = taxSettingsReader;

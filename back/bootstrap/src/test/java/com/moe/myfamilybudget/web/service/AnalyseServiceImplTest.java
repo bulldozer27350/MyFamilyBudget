@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.Optional;
+
 import com.moe.myfamilybudget.api.model.AnalyseResponseDto;
 import com.moe.myfamilybudget.web.mapper.AnalyseMapper;
 import com.moe.myfamilybudget.application.usecase.DefaultAnalysisUseCase;
@@ -56,7 +58,8 @@ class AnalyseServiceImplTest {
                 appSettings,
                 treasuryStore,
                 patrimoineAdapter,
-                bankStore);
+                bankStore,
+                Optional.of(bankStore));
 
         service = new AnalyseServiceImpl(mapper,
                 new ObjectifsSettingsService(new InMemoryObjectifsSettingsStore()),

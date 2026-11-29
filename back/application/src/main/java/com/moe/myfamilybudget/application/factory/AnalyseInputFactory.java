@@ -14,11 +14,13 @@ import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisCategory;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisMatching;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisPendingOperation;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisPeriod;
+import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisProvision;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalysisTransaction;
 import com.moe.myfamilybudget.domain.analysis.calculation.BudgetLineKind;
 import com.moe.myfamilybudget.domain.analysis.calculation.MonthlyBudgetLines;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.BudgetLineProjection;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
 import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
 import com.moe.myfamilybudget.domain.treasury.model.IncomeModel;
 import com.moe.myfamilybudget.domain.wealth.model.PlacementModel;
@@ -37,9 +39,25 @@ import com.moe.myfamilybudget.domain.wealth.model.PlacementModel;
  *
  * <p>Isole {@link com.moe.myfamilybudget.domain.analysis.calculation.AnalyseCalculationService} de toute dependance
  * aux modeles de persistance et aux reglages du budget.
+ *
+ * <p>Correctif du {@code 2026-11-29} : les etats de provisionnement poses depuis la vue Pointage
+ * ({@link BankProvisionStore}) n'etaient jusqu'ici jamais lus ici, si bien que {@link AnalyseInput#provisions()}
+ * restait toujours vide et l'onglet Analyse &gt; Provisions affichait systematiquement "non provisionne"
+ * quel que soit l'etat reel coche dans Pointage. Cette factory lit desormais {@link BankProvisionStore#getAllProvisions()}
+ * pour peupler {@code provisions}.
  */
 @Component
 public class AnalyseInputFactory {
+
+    private final BankProvisionStore bankProvisionStore;
+
+    public AnalyseInputFactory() {
+        this(null);
+    }
+
+    public AnalyseInputFactory(BankProvisionStore bankProvisionStore) {
+        this.bankProvisionStore = bankProvisionStore;
+    }
 
     public AnalyseInput from(BankImportModel bankImport, PointageInputFactory.Sources data, Integer monthsBack) {
         return from(bankImport, data, monthsBack, LocalDate.now());
@@ -115,6 +133,8 @@ public class AnalyseInputFactory {
             }
         }
 
+        List<AnalysisProvision> provisions = toProvisions(bankProvisionStore);
+
         return new AnalyseInput(
                 period,
                 transactions,
@@ -122,8 +142,26 @@ public class AnalyseInputFactory {
                 matchings,
                 pendingOperations,
                 monthlyBudgetLines,
-                lineKinds
+                lineKinds,
+                provisions
         );
+    }
+
+    private static List<AnalysisProvision> toProvisions(BankProvisionStore store) {
+        if (store == null) {
+            return Collections.emptyList();
+        }
+        List<BankProvisionStore.BankProvisionItem> items = store.getAllProvisions();
+        if (items == null || items.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<AnalysisProvision> result = new ArrayList<>(items.size());
+        for (BankProvisionStore.BankProvisionItem item : items) {
+            if (item != null) {
+                result.add(new AnalysisProvision(item.monthISO(), item.budgetLineId(), item.provisioned()));
+            }
+        }
+        return result;
     }
 
     private static AnalysisTransaction toTransaction(BankImportModel.BankTransactionModel t) {
