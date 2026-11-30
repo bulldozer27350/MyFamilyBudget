@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.application.factory;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -107,5 +108,19 @@ class TreasuryImportEligibilityFactoryTest {
     void returnsEmptyListWhenNoChargesProvided() {
         assertThat(TreasuryImportEligibilityFactory.eligibleChargesForImport("2026-09", null, List.of())).isEmpty();
         assertThat(TreasuryImportEligibilityFactory.eligibleChargesForImport("2026-09", List.of(), null)).isEmpty();
+    }
+
+    @Test
+    void resolveImportDateUsesFirstDayOfTargetMonthWhenNotTheCurrentMonth() {
+        String date = TreasuryImportEligibilityFactory.resolveImportDate("2026-05", LocalDate.of(2026, 9, 15));
+
+        assertThat(date).isEqualTo("2026-05-01");
+    }
+
+    @Test
+    void resolveImportDateUsesTodayWhenTargetMonthIsTheCurrentMonth() {
+        String date = TreasuryImportEligibilityFactory.resolveImportDate("2026-09", LocalDate.of(2026, 9, 15));
+
+        assertThat(date).isEqualTo("2026-09-15");
     }
 }

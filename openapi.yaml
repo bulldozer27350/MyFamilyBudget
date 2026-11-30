@@ -206,6 +206,9 @@ paths:
   /pending-operations/import-preview/{monthISO}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1import-preview~1{monthISO}'
 
+  /pending-operations/import-treasury:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1import-treasury'
+
   /pointage:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage'
 

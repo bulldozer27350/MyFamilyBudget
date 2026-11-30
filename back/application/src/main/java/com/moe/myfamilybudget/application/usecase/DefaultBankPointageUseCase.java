@@ -1,11 +1,14 @@
 package com.moe.myfamilybudget.application.usecase;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -698,6 +701,50 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         List<ChargeModel> eligible = TreasuryImportEligibilityFactory.eligibleChargesForImport(
                 monthISO, budgetReader.getCharges(), bankReader.getBankImport().pendingOperations());
         return eligible.stream().map(bankImportMapper::toChargeMap).collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, Object> importTreasuryCharges(String monthISO, List<String> chargeIds) {
+        List<String> requested = chargeIds != null ? chargeIds : Collections.emptyList();
+
+        return bankImportCommandService.modifyBankImport(current -> {
+            Map<String, ChargeModel> eligibleById = TreasuryImportEligibilityFactory
+                    .eligibleChargesForImport(monthISO, budgetReader.getCharges(), current.pendingOperations())
+                    .stream().collect(Collectors.toMap(ChargeModel::id, c -> c));
+
+            String opDate = TreasuryImportEligibilityFactory.resolveImportDate(monthISO, LocalDate.now());
+            List<BankImportModel.PendingOperationModel> created = new ArrayList<>();
+            List<Map<String, Object>> imported = new ArrayList<>();
+            List<String> skipped = new ArrayList<>();
+            for (String chargeId : requested) {
+                ChargeModel charge = eligibleById.get(chargeId);
+                if (charge == null) {
+                    skipped.add(chargeId);
+                    continue;
+                }
+                BankImportModel.PendingOperationModel op = new BankImportModel.PendingOperationModel(
+                        UUID.randomUUID().toString(), opDate, opDate, "prelevement", "", charge.label(),
+                        charge.getAmountPerDueOccurrence().negate(), charge.categoryId(), "pending", null,
+                        null, "", Collections.emptyList(), charge.id(),
+                        TreasuryImportEligibilityFactory.TREASURY_IMPORT_ORIGIN);
+                created.add(op);
+                imported.add(bankImportMapper.toPendingOperationMap(op));
+            }
+
+            Map<String, Object> summary = new LinkedHashMap<>();
+            summary.put("imported", imported);
+            summary.put("skipped", skipped);
+
+            if (created.isEmpty()) {
+                return BankImportChange.unchanged(summary);
+            }
+            List<BankImportModel.PendingOperationModel> updatedOps = new ArrayList<>(current.pendingOperations());
+            updatedOps.addAll(created);
+            return BankImportChange.write(new BankImportModel(
+                    current.columnMapping(), current.categories(), current.rules(),
+                    current.transactions(), updatedOps, current.matchings()
+            ), summary);
+        });
     }
 
     // ---------------------------------------------------------------------------

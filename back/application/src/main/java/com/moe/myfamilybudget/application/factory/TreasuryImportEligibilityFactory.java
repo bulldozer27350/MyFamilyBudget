@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.application.factory;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,8 +17,8 @@ import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
  * {@link AnalyseInputFactory}/{@link PointageInputFactory} — cette composition croise des donnees de
  * deux silos (Tresorerie, Banque/Pointage) et vit donc exclusivement cote integrateur.
  *
- * <p>Pas encore cablee sur un port de lecture ni exposee en REST : PROV-18 (lecture) et PROV-19
- * (ecriture) s'appuieront sur {@link #eligibleChargesForImport}.
+ * <p>PROV-18 (lecture) s'appuie sur {@link #eligibleChargesForImport} ; PROV-19 (ecriture) s'appuie
+ * sur {@link #eligibleChargesForImport} et {@link #resolveImportDate}.
  *
  * <p>Ecart signale : ce calcul ne verifie pas la periode d'activite de la charge ({@code start}/
  * {@code end}), uniquement {@code certain}, {@code dueMonths} et l'absence de lien existant — le
@@ -26,7 +27,8 @@ import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
  */
 public final class TreasuryImportEligibilityFactory {
 
-    private static final String TREASURY_IMPORT_ORIGIN = "treasury-import";
+    /** Valeur {@code origin} posee sur une operation en cours creee par l'import de prevision (PROV-19). */
+    public static final String TREASURY_IMPORT_ORIGIN = "treasury-import";
 
     private TreasuryImportEligibilityFactory() {
     }
@@ -82,6 +84,20 @@ public final class TreasuryImportEligibilityFactory {
             }
         }
         return false;
+    }
+
+    /**
+     * PROV-19 : date posee sur l'operation en cours creee pour une charge importee pour
+     * {@code monthISO}. Le 1er jour du mois cible, sauf si ce mois est le mois courant (celui de
+     * {@code today}), auquel cas la date du jour est utilisee.
+     *
+     * @param monthISO mois cible au format {@code YYYY-MM}
+     * @param today    date du jour, fournie par l'appelant pour rester une fonction pure et testable
+     * @return la date au format {@code YYYY-MM-DD}
+     */
+    public static String resolveImportDate(String monthISO, LocalDate today) {
+        String currentMonthISO = today.toString().substring(0, 7);
+        return monthISO.equals(currentMonthISO) ? today.toString() : monthISO + "-01";
     }
 
     private static int parseMonth(String monthISO) {

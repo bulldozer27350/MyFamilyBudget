@@ -535,6 +535,54 @@ paths:
                     items:
                       type: object
 
+  /pending-operations/import-treasury:
+    post:
+      summary: >
+        Importe les charges de Tresorerie selectionnees (PROV-19 - voir
+        doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : cree une operation
+        en cours par charge selectionnee ("origin" = "treasury-import", "budgetLineId" = id de la
+        charge, montant/categorie copies depuis la charge a l'instant T, date = 1er jour du mois
+        cible ou date du jour si ce mois est le mois courant). Reutilise la meme logique
+        d'eligibilite que l'apercu (PROV-17, PROV-18) : toute charge non eligible (deja importee ce
+        mois-ci, non certaine, non due ce mois, identifiant inconnu) est renvoyee dans "skipped"
+        plutot qu'importee.
+      operationId: importTreasuryCharges
+      tags:
+        - Operations en cours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - monthISO
+                - chargeIds
+              properties:
+                monthISO:
+                  type: string
+                  example: "2026-05"
+                chargeIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Operations en cours creees pour les charges eligibles, et identifiants refuses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imported:
+                    type: array
+                    items:
+                      type: object
+                  skipped:
+                    type: array
+                    items:
+                      type: string
+
   # ---------------------------------------------------------------------------
   # POINTAGE (MATCHING)
   # ---------------------------------------------------------------------------

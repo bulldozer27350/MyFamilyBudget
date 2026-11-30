@@ -124,6 +124,23 @@ public class PendingOperationsServiceImpl implements OperationsEnCoursApi {
         return ResponseEntity.ok(response);
     }
 
+    @Override
+    public ResponseEntity<Object> importTreasuryCharges(Object body) {
+        Map<String, Object> map = toMap(body);
+        String monthISO = map.get("monthISO") != null ? String.valueOf(map.get("monthISO")) : null;
+
+        List<String> chargeIds = new ArrayList<>();
+        if (map.get("chargeIds") instanceof List<?> list) {
+            for (Object id : list) {
+                if (id != null) {
+                    chargeIds.add(id.toString());
+                }
+            }
+        }
+
+        return ResponseEntity.ok(bankPointageUseCase.importTreasuryCharges(monthISO, chargeIds));
+    }
+
     // --- Utility ---
 
     @SuppressWarnings("unchecked")

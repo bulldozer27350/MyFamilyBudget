@@ -144,6 +144,24 @@ public interface BankPointageUseCase {
      */
     List<Map<String, Object>> getTreasuryImportPreview(String monthISO);
 
+    /**
+     * PROV-19 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : importe,
+     * pour un mois donné, les charges de Trésorerie sélectionnées par leur identifiant en créant une
+     * opération en cours par charge ({@code origin = "treasury-import"}, {@code budgetLineId} = id de
+     * la charge, montant/catégorie copiés depuis la charge à l'instant T, date = 1er jour du mois
+     * ciblé ou date du jour si ce mois est le mois courant). Réutilise la même logique d'éligibilité
+     * que {@link #getTreasuryImportPreview(String)} (PROV-17) : toute charge non éligible (déjà
+     * importée ce mois-ci, non certaine, non due ce mois, ou identifiant inconnu) est renvoyée dans
+     * {@code skipped} plutôt qu'importée.
+     *
+     * @param monthISO  mois cible au format {@code YYYY-MM}
+     * @param chargeIds identifiants des charges sélectionnées pour l'import
+     * @return une map avec {@code "imported"} (les opérations créées, même forme que le fragment
+     *         {@code pendingOperations} de {@link #getPendingOperations()}) et {@code "skipped"}
+     *         (les identifiants refusés)
+     */
+    Map<String, Object> importTreasuryCharges(String monthISO, List<String> chargeIds);
+
     // --- Pointage (ex PointageApi) ---
 
     /**
