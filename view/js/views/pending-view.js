@@ -60,6 +60,53 @@
       border: "#E5E7EB"
     }
   };
+  // PROV-22 (doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : repères visuels
+  // pour les opérations issues de l'import des prévisions de Trésorerie (PROV-19/PROV-21). La valeur
+  // doit rester synchronisée avec TreasuryImportEligibilityFactory.TREASURY_IMPORT_ORIGIN (back/application).
+  const TREASURY_IMPORT_ORIGIN = "treasury-import";
+  // Pastille d'origine : couleur volontairement distincte des 5 couleurs de OP_TYPES ci-dessus, pour
+  // rester indépendante du type (cb/virement/prélèvement/autre) comme demandé par le backlog.
+  const TREASURY_IMPORT_BADGE_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 3,
+    padding: "2px 6px",
+    borderRadius: 6,
+    fontSize: 10.5,
+    fontWeight: 600,
+    background: "#EDE9FE",
+    color: "#6D28D9",
+    border: "1px solid #DDD6FE",
+    whiteSpace: "nowrap"
+  };
+  // Les deux indicateurs de PROV-20 (calculés à la volée côté backend) ont chacun une alerte visuelle
+  // distincte, pour ne pas les confondre entre eux ni avec la pastille d'origine ci-dessus.
+  const SOURCE_CHARGE_MODIFIED_BADGE_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 3,
+    padding: "2px 6px",
+    borderRadius: 6,
+    fontSize: 10.5,
+    fontWeight: 600,
+    background: "#FFFBEB",
+    color: "#B45309",
+    border: "1px solid #FDE68A",
+    whiteSpace: "nowrap"
+  };
+  const SOURCE_CHARGE_DELETED_BADGE_STYLE = {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 3,
+    padding: "2px 6px",
+    borderRadius: 6,
+    fontSize: 10.5,
+    fontWeight: 600,
+    background: "#FEF2F2",
+    color: "#B91C1C",
+    border: "1px solid #FECACA",
+    whiteSpace: "nowrap"
+  };
   const inputStyle = {
     border: `1px solid ${C?.line || "#DED6C4"}`,
     borderRadius: 7,
@@ -2168,7 +2215,9 @@
         style: {
           display: "flex",
           alignItems: "center",
-          gap: 5
+          gap: 5,
+          flexWrap: "wrap",
+          rowGap: 4
         }
       }, /*#__PURE__*/React.createElement("span", {
         style: {
@@ -2186,7 +2235,22 @@
           fontSize: 11,
           color: C?.inkSoft || "#6B7278"
         }
-      }, "#", op.refNumber))), /*#__PURE__*/React.createElement("td", {
+      }, "#", op.refNumber),
+      // PROV-22 : pastille d'origine, indépendante de tm (type cb/virement/prélèvement/autre).
+      op.origin === TREASURY_IMPORT_ORIGIN && /*#__PURE__*/React.createElement("span", {
+        style: TREASURY_IMPORT_BADGE_STYLE,
+        title: "Opération créée par l'import des prévisions de Trésorerie (PROV-19)"
+      }, "📋 Prévision importée"),
+      // PROV-22 : alertes des deux indicateurs de PROV-20, calculés à la volée côté backend
+      // uniquement pour les opérations origin = "treasury-import" (false sinon).
+      op.sourceChargeModified && /*#__PURE__*/React.createElement("span", {
+        style: SOURCE_CHARGE_MODIFIED_BADGE_STYLE,
+        title: "Le montant ou la catégorie de la charge de Trésorerie source a changé depuis l'import."
+      }, "⚠️ Charge source modifiée"),
+      op.sourceChargeDeleted && /*#__PURE__*/React.createElement("span", {
+        style: SOURCE_CHARGE_DELETED_BADGE_STYLE,
+        title: "La charge de Trésorerie source n'existe plus."
+      }, "🗑️ Charge source supprimée"))), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           fontWeight: 600,
