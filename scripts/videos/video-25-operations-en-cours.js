@@ -6,6 +6,9 @@
  *  - Différence entre Solde Banque (Relevé) et Solde Disponible Réel
  *  - Saisie manuelle d'un chèque émis non encore encaissé (150 €)
  *  - Impact immédiat sur la trésorerie disponible
+ *  - Import des prévisions de Trésorerie (charges « certaines » dues ce mois-ci,
+ *    bouton + aperçu + sélection — PROV-19/PROV-21) et repères visuels sur la
+ *    ligne importée (pastille d'origine, alertes charge modifiée/supprimée — PROV-22)
  *  - Présentation de l'import d'encours CB différé
  *
  * Usage : node scripts/videos/run.js 2.5
@@ -38,6 +41,41 @@ async function seedImport(page, baseUrl) {
   await importBtn.waitFor({ state: 'visible', timeout: 5000 });
   await importBtn.click();
   await page.locator('main :has-text("transaction(s) importée(s)")').first().waitFor({ state: 'visible', timeout: 5000 });
+}
+
+// PROV-23 : prépare une charge périodique « certaine » (PROV-14) dont l'échéance
+// tombe ce mois-ci, pour que l'aperçu d'import de prévisions (PROV-19/PROV-21)
+// ait une ligne à proposer quel que soit le mois d'exécution du script. Mise en
+// place silencieuse (pas de narration), comme seedImport ci-dessus.
+async function seedCertainCharge(page, baseUrl) {
+  await page.goto(`${baseUrl}/cashflow.html`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+
+  const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
+  const alreadySeeded = await sectionCharges.locator('tbody tr', { hasText: 'Assurance habitation' }).first()
+    .isVisible().catch(() => false);
+  if (alreadySeeded) return;
+
+  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une ligne")').first();
+  await btnAdd.waitFor({ state: 'visible', timeout: 8000 });
+  await btnAdd.click();
+  await page.waitForTimeout(300);
+
+  const row = sectionCharges.locator('table tbody tr').last();
+  // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
+  // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule), 5 certaine.
+  const labelInput = row.locator('td').nth(0).locator('input');
+  const monthlyInput = row.locator('td').nth(1).locator('input');
+  const dueMonthsInput = row.locator('td').nth(3).locator('input');
+  const certainCheckbox = row.locator('td').nth(5).locator('input[type="checkbox"]');
+
+  await labelInput.fill('Assurance habitation');
+  await monthlyInput.fill('18');
+  await dueMonthsInput.fill(String(new Date().getMonth() + 1));
+  await dueMonthsInput.blur();
+  await page.waitForTimeout(300);
+  await certainCheckbox.check();
+  await page.waitForTimeout(600);
 }
 
 async function runScenario(page, R) {
@@ -143,8 +181,69 @@ async function runScenario(page, R) {
   await R.clearHighlights();
   await R.pause(500);
 
-  // ── 5. Import encours CB différée & Clôture ────────────────────────────────
-  console.log('▶ [Étape 5] Encours CB & Clôture');
+  // ── 5. Import des prévisions de Trésorerie (PROV-19/PROV-21/PROV-22) ──────
+  console.log('▶ [Étape 5] Importer les prévisions de Trésorerie');
+  await R.subtitle(
+    'Une charge certaine dans Trésorerie (ex. une assurance) ? Pas besoin de la ressaisir :\n' +
+    'le bouton « Importer les prévisions » s\'en charge, mois par mois.',
+    5500,
+  );
+
+  const importPrevisionsBtn = page.locator('button:has-text("📋 Importer les prévisions")').first();
+  await R.moveTo(importPrevisionsBtn);
+  await R.highlight(importPrevisionsBtn);
+  await R.pause(500);
+  await R.clickOn(importPrevisionsBtn);
+  await R.clearHighlights();
+
+  const modalIntro = page.locator(':has-text("Charges périodiques certaines, dues en")').first();
+  const modalOpened = await modalIntro.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
+
+  if (modalOpened) {
+    await R.subtitle(
+      'L\'aperçu ne propose que les charges marquées « Certaine », dues ce mois-ci\n' +
+      'et pas encore importées — jamais rien d\'automatique.',
+      5500,
+    );
+
+    const chargeOption = page.locator('label:has-text("Assurance habitation")').first();
+    const hasCharge = await chargeOption.isVisible().catch(() => false);
+
+    if (hasCharge) {
+      await R.moveTo(chargeOption);
+      await R.highlight(chargeOption);
+      await R.clickOn(chargeOption);
+      await R.clearHighlights();
+      await R.pause(400);
+
+      const confirmBtn = page.locator('button', { hasText: /^Importer \(\d+\)$/ }).first();
+      await R.moveTo(confirmBtn);
+      await R.subtitle('On sélectionne la ligne, puis on valide l\'import.', 3500);
+      await R.clickOn(confirmBtn);
+      await R.pause(900);
+
+      // ── 5b. Repères visuels sur la ligne importée (PROV-22) ──────────────
+      const importedBadge = page.locator(':has-text("Prévision importée")').first();
+      const badgeVisible = await importedBadge.isVisible().catch(() => false);
+      if (badgeVisible) {
+        await R.moveTo(importedBadge);
+        await R.highlight(importedBadge);
+        await R.subtitle(
+          'La pastille « 📋 Prévision importée » distingue ces opérations des saisies\n' +
+          'manuelles, quel que soit leur type (CB, virement, prélèvement…).',
+          5500,
+        );
+        await R.clearHighlights();
+      }
+    } else {
+      const cancelBtn = page.locator('button:has-text("Annuler")').first();
+      await R.clickOn(cancelBtn).catch(() => {});
+    }
+  }
+  await R.pause(500);
+
+  // ── 6. Import encours CB différée & Clôture ────────────────────────────────
+  console.log('▶ [Étape 6] Encours CB & Clôture');
   const cbBtn = page.locator('button:has-text("Importer encours CB")');
   await R.moveTo(cbBtn);
   await R.highlight(cbBtn);
@@ -171,6 +270,7 @@ async function runScenario(page, R) {
 
   try {
     await seedImport(page, server.front);
+    await seedCertainCharge(page, server.front);
     await runScenario(page, recorder);
   } catch (err) {
     console.error('Erreur pendant le scénario :', err);

@@ -88,7 +88,7 @@ et renvoyer vers ce document pour le pré-remplissage.
 | PROV-20 | Intégrateur : calcul des deux indicateurs (« charge source modifiée » / « charge source supprimée ») pour les opérations `origin = treasury-import`, exposés en lecture seule dans la réponse REST existante des opérations en cours | MyFamilyBudget | PROV-12, PROV-16 | PROV-22 | Fait |
 | PROV-21 | Front, vue Opérations en cours : bouton « Importer les prévisions » (mois affiché) + modale d'aperçu avec sélection ligne par ligne ; appelle les endpoints de PROV-18 et PROV-19 | MyFamilyBudget | PROV-18, PROV-19 | — | À faire |
 | PROV-22 | Front, vue Opérations en cours : repères visuels — distinction des opérations `origin = treasury-import` (couleur/pastille dédiée, indépendante du `type` cb/virement/prélèvement/autre déjà existant) + alerte visuelle distincte pour les deux indicateurs de PROV-20 | MyFamilyBudget | PROV-20, PROV-21 | — | Fait |
-| PROV-23 | Vidéos de formation (`scripts/videos/`) impactées par la case « certain » (Trésorerie) et le nouveau bouton/modale (Opérations en cours) : lister les scripts à ajuster, ceux obsolètes et ceux manquants (avec entrée `run.js`), et soumettre la liste à l'utilisateur avant toute action (même consigne que PROV-10) | MyFamilyBudget | PROV-14, PROV-22 | — | À faire |
+| PROV-23 | Vidéos de formation (`scripts/videos/`) impactées par la case « certain » (Trésorerie) et le nouveau bouton/modale (Opérations en cours) : lister les scripts à ajuster, ceux obsolètes et ceux manquants (avec entrée `run.js`), et soumettre la liste à l'utilisateur avant toute action (même consigne que PROV-10) | MyFamilyBudget | PROV-14, PROV-22 | — | Fait |
 
 ## 4. Ordre conseillé
 

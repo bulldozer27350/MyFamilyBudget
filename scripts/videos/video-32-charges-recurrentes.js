@@ -2,6 +2,12 @@
 /**
  * Vidéo 3.2 — Saisir ses charges récurrentes
  *
+ * Ce que montre cette vidéo (entre autres) :
+ *  - Règle d'inflation par défaut vs charges figées (taux 0 %)
+ *  - Mois d'échéance des charges périodiques
+ *  - Case « Certaine » (PROV-14) : éligibilité à l'import direct dans les
+ *    Opérations en cours (voir vidéo 2.5)
+ *
  * Usage : node scripts/videos/run.js 3.2
  */
 
@@ -115,6 +121,7 @@ async function runScenario(page, R) {
     { label: 'Internet / Mobile', amount: '60', rate: '0' },
   ];
 
+  let rowAssurances = null;
   for (const c of chargesExtras) {
     await btnAdd.click();
     await page.waitForTimeout(150);
@@ -123,6 +130,7 @@ async function runScenario(page, R) {
     await inps.nth(0).fill(c.label);
     await inps.nth(1).fill(c.amount);
     if (c.rate) await inps.nth(2).fill(c.rate);
+    if (c.label === 'Assurances') rowAssurances = r;
   }
 
   await R.subtitle(
@@ -139,6 +147,27 @@ async function runScenario(page, R) {
     6000,
   );
   await R.pause(500);
+
+  // ── 4c. Charge « certaine » : éligibilité à l'import (PROV-14) ────────────
+  console.log('▶ [Étape 4c] Charge « certaine »');
+  if (rowAssurances) {
+    // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
+    // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule), 5 certaine.
+    const certainCheckbox = rowAssurances.locator('td').nth(5).locator('input[type="checkbox"]');
+    await scrollToCenter(page, certainCheckbox);
+    await R.moveTo(certainCheckbox);
+    await R.highlight(certainCheckbox);
+    await R.subtitle(
+      'Cochez « Certaine » quand le montant et la date d\'une charge sont connus à l\'avance\n' +
+      '(ex. une prime d\'assurance) : elle devient éligible à l\'import direct dans les\n' +
+      'Opérations en cours, mois par mois, sans ressaisie.',
+      6000,
+    );
+    await R.clickOn(certainCheckbox);
+    await R.pause(500);
+    await R.clearHighlights();
+  }
+  await R.pause(400);
 
   await R.zoomOut(500);
   await R.pause(400);

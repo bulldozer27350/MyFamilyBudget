@@ -62,25 +62,30 @@ async function runScenario(page, R) {
   await page.waitForTimeout(400);
 
   const rowCredit1 = sectionCharges.locator('table tbody tr').last();
-  const inps1 = rowCredit1.locator('input');
+  // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
+  // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule, pas d'input),
+  // 5 certaine (checkbox, PROV-14), 6 début, 7 fin, 8 catégorie (select), 9 notes.
+  // On cible par colonne plutôt que par index brut parmi les <input> de la ligne :
+  // un comptage global aurait de nouveau glissé avec l'ajout de la case « certaine ».
+  const td1 = (n) => rowCredit1.locator('td').nth(n).locator('input');
 
-  await R.moveTo(inps1.nth(0));
-  await R.fillField(inps1.nth(0), 'Crédit immobilier principal');
+  await R.moveTo(td1(0));
+  await R.fillField(td1(0), 'Crédit immobilier principal');
 
-  await R.moveTo(inps1.nth(1));
-  await R.fillField(inps1.nth(1), '820');
+  await R.moveTo(td1(1));
+  await R.fillField(td1(1), '820');
 
   // Croissance 0 %
-  await R.moveTo(inps1.nth(2));
-  await R.fillField(inps1.nth(2), '0');
+  await R.moveTo(td1(2));
+  await R.fillField(td1(2), '0');
 
   // Début
-  await R.moveTo(inps1.nth(3));
-  await R.fillField(inps1.nth(3), '2020-09-01');
+  await R.moveTo(td1(6));
+  await R.fillField(td1(6), '2020-09-01');
 
   // Fin
-  await R.moveTo(inps1.nth(4));
-  await R.fillField(inps1.nth(4), '2045-09-01');
+  await R.moveTo(td1(7));
+  await R.fillField(td1(7), '2045-09-01');
 
   await R.subtitle(
     'La date de fin indique à l\'application d\'arrêter automatiquement\ncette mensualité à l\'échéance du prêt.',
@@ -94,22 +99,22 @@ async function runScenario(page, R) {
   await page.waitForTimeout(400);
 
   const rowCredit2 = sectionCharges.locator('table tbody tr').last();
-  const inps2 = rowCredit2.locator('input');
+  const td2 = (n) => rowCredit2.locator('td').nth(n).locator('input');
 
-  await R.moveTo(inps2.nth(0));
-  await R.fillField(inps2.nth(0), 'Crédit agrandissement');
+  await R.moveTo(td2(0));
+  await R.fillField(td2(0), 'Crédit agrandissement');
 
-  await R.moveTo(inps2.nth(1));
-  await R.fillField(inps2.nth(1), '350');
+  await R.moveTo(td2(1));
+  await R.fillField(td2(1), '350');
 
-  await R.moveTo(inps2.nth(2));
-  await R.fillField(inps2.nth(2), '0');
+  await R.moveTo(td2(2));
+  await R.fillField(td2(2), '0');
 
-  await R.moveTo(inps2.nth(3));
-  await R.fillField(inps2.nth(3), '2022-03-01');
+  await R.moveTo(td2(6));
+  await R.fillField(td2(6), '2022-03-01');
 
-  await R.moveTo(inps2.nth(4));
-  await R.fillField(inps2.nth(4), '2029-03-01');
+  await R.moveTo(td2(7));
+  await R.fillField(td2(7), '2029-03-01');
 
   await R.subtitle(
     'Ce prêt se termine en mars 2029 : dès cette date,\nl\'application libérera automatiquement 350 € de trésorerie par mois.',
