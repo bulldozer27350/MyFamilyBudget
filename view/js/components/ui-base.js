@@ -33,12 +33,13 @@
 
     // Garde le champ synchronisé si la valeur change depuis l'extérieur (recalcul, undo, sync
     // multi-onglets...), sauf pendant que l'utilisateur est en train de taper : on ne veut pas
-    // écraser sa saisie en cours.
+    // écraser sa saisie en cours. La checkbox n'a pas de notion de frappe (isDebounced=false),
+    // mais a tout de même besoin de ce rattrapage pour rester en phase avec le serveur.
     useEffect(() => {
-      if (isDebounced && !isTypingRef.current) {
+      if ((isDebounced || type === "checkbox") && !isTypingRef.current) {
         setLocalValue(value ?? "");
       }
-    }, [value, isDebounced]);
+    }, [value, isDebounced, type]);
 
     useEffect(() => {
       return () => {
@@ -123,6 +124,12 @@
       }, value || "#2F5D50"));
     }
     if (type === "checkbox") {
+      // Contrôlé depuis `localValue` (et non `value` directement) : la case doit refléter le
+      // clic immédiatement, sans attendre l'aller-retour serveur qui ramène `value` à jour
+      // (voir onUpdateCell dans les vues appelantes, en particulier CashflowView qui ne relit
+      // son modèle que via un fetch asynchrone). Sans ce tampon local, React réaffiche l'état
+      // non coché le temps de la relecture et un clic programmatique (test e2e) voit la case
+      // revenir à son état précédent juste après le clic.
       return /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
@@ -130,8 +137,12 @@
         }
       }, /*#__PURE__*/React.createElement("input", {
         type: "checkbox",
-        checked: !!value,
-        onChange: e => onChange(e.target.checked)
+        checked: !!localValue,
+        onChange: e => {
+          const checked = e.target.checked;
+          setLocalValue(checked);
+          onChange(checked);
+        }
       }));
     }
     // type "text" / "number" / "date" arrivent ici : saisie debouncée (voir handleDebouncedChange).
