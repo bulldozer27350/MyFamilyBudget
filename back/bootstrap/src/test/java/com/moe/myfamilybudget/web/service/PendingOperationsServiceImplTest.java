@@ -270,4 +270,64 @@ class PendingOperationsServiceImplTest {
         assertThat(secondImported).isEmpty();
         assertThat(bankStore.getBankImport().pendingOperations()).hasSize(1);
     }
+
+    @Test
+    @DisplayName("getPendingOperations exposes source-charge-modified/deleted indicators for treasury-import operations (PROV-20)")
+    void testGetPendingOperationsExposesSourceChargeIndicators() {
+        ChargeModel unchangedCharge = new ChargeModel(
+                "chg_loyer", "Loyer", new BigDecimal("1200"), "2026-01-01", null,
+                null, "cat_logement", "", List.of(5), true);
+        ChargeModel modifiedCharge = new ChargeModel(
+                "chg_assurance", "Assurance", new BigDecimal("900"), "2026-01-01", null,
+                null, "cat_assurance", "", List.of(5), true);
+        treasuryStore.replace(
+                new TresorerieSettingsModel(null, "manual", BigDecimal.ZERO, null, null, null, null),
+                List.of(), List.of(unchangedCharge, modifiedCharge),
+                List.of(), List.of(), List.of(), List.of());
+
+        BankImportModel.PendingOperationModel unchangedOp = new BankImportModel.PendingOperationModel(
+                "op_loyer", "2026-05-01", "2026-05-01", "prelevement", "", "Loyer",
+                unchangedCharge.getAmountPerDueOccurrence().negate(), "cat_logement", "cleared", null,
+                "2026-05-01", "", List.of(), "chg_loyer", "treasury-import");
+        // Importee quand l'assurance valait 600 € (montant divergent de la charge actuelle, 900 €).
+        BankImportModel.PendingOperationModel modifiedOp = new BankImportModel.PendingOperationModel(
+                "op_assurance", "2026-05-01", "2026-05-01", "prelevement", "", "Assurance",
+                new BigDecimal("-600"), "cat_assurance", "cleared", null, "2026-05-01", "",
+                List.of(), "chg_assurance", "treasury-import");
+        // budgetLineId d'une charge supprimee depuis Tresorerie.
+        BankImportModel.PendingOperationModel deletedSourceOp = new BankImportModel.PendingOperationModel(
+                "op_impots", "2026-05-01", "2026-05-01", "prelevement", "", "Impots fonciers",
+                new BigDecimal("-900"), "cat_impots", "cleared", null, "2026-05-01", "",
+                List.of(), "chg_disparue", "treasury-import");
+        BankImportModel.PendingOperationModel manualOp = new BankImportModel.PendingOperationModel(
+                "op_manuelle", "2026-05-02", "2026-05-02", "cb", "", "Courses",
+                new BigDecimal("-50"), "cat_courses", "pending", null, null, "", List.of(), "", "manual");
+        bankStore.replace(new BankImportModel(
+                null, List.of(), List.of(), List.of(),
+                List.of(unchangedOp, modifiedOp, deletedSourceOp, manualOp), List.of()));
+
+        ResponseEntity<Object> response = service.getPendingOperations();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) response.getBody();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> opsList = (List<Map<String, Object>>) body.get("pendingOperations");
+        assertThat(opsList).hasSize(4);
+
+        Map<String, Map<String, Object>> byId = opsList.stream()
+                .collect(java.util.stream.Collectors.toMap(m -> (String) m.get("id"), m -> m));
+
+        assertThat(byId.get("op_loyer").get("sourceChargeModified")).isEqualTo(false);
+        assertThat(byId.get("op_loyer").get("sourceChargeDeleted")).isEqualTo(false);
+
+        assertThat(byId.get("op_assurance").get("sourceChargeModified")).isEqualTo(true);
+        assertThat(byId.get("op_assurance").get("sourceChargeDeleted")).isEqualTo(false);
+
+        assertThat(byId.get("op_impots").get("sourceChargeModified")).isEqualTo(false);
+        assertThat(byId.get("op_impots").get("sourceChargeDeleted")).isEqualTo(true);
+
+        // Opération manuelle : les indicateurs ne sont pas pertinents, toujours à false.
+        assertThat(byId.get("op_manuelle").get("sourceChargeModified")).isEqualTo(false);
+        assertThat(byId.get("op_manuelle").get("sourceChargeDeleted")).isEqualTo(false);
+    }
 }

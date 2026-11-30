@@ -123,4 +123,69 @@ class TreasuryImportEligibilityFactoryTest {
 
         assertThat(date).isEqualTo("2026-09-15");
     }
+
+    // ------------------------------------------------------------------
+    // PROV-20 : isSourceChargeModified / isSourceChargeDeleted
+    // ------------------------------------------------------------------
+
+    @Test
+    void sourceChargeIndicatorsAreFalseWhenChargeStillMatchesTheImportedOperation() {
+        ChargeModel charge = charge("chg_1", true, List.of(9));
+        PendingOperationModel op = new PendingOperationModel(
+                "op_1", "2026-09-01", "2026-09-01", "prelevement", "", "Charge 1",
+                charge.getAmountPerDueOccurrence().negate(), "cat_1", "pending", null, null, "",
+                Collections.emptyList(), "chg_1", "treasury-import");
+
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(op, List.of(charge))).isFalse();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(op, List.of(charge))).isFalse();
+    }
+
+    @Test
+    void sourceChargeIsModifiedWhenAmountDiffersFromTheImportedOperation() {
+        ChargeModel charge = new ChargeModel(
+                "chg_1", "Charge 1", new BigDecimal("1500"), null, null, null, "cat_1", "", List.of(9), true);
+        PendingOperationModel op = pendingOp("chg_1", "2026-09-01", "treasury-import");
+
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(op, List.of(charge))).isTrue();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(op, List.of(charge))).isFalse();
+    }
+
+    @Test
+    void sourceChargeIsModifiedWhenCategoryDiffersFromTheImportedOperation() {
+        ChargeModel charge = charge("chg_1", true, List.of(9));
+        PendingOperationModel op = new PendingOperationModel(
+                "op_1", "2026-09-01", "2026-09-01", "prelevement", "", "Charge 1",
+                charge.getAmountPerDueOccurrence().negate(), "cat_autre", "pending", null, null, "",
+                Collections.emptyList(), "chg_1", "treasury-import");
+
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(op, List.of(charge))).isTrue();
+    }
+
+    @Test
+    void sourceChargeIsDeletedWhenNoChargeMatchesTheBudgetLineIdAnymore() {
+        PendingOperationModel op = pendingOp("chg_disparue", "2026-09-01", "treasury-import");
+
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(op, List.of())).isTrue();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(op, List.of())).isFalse();
+    }
+
+    @Test
+    void sourceChargeIndicatorsAreFalseForOperationsNotOriginatingFromATreasuryImport() {
+        ChargeModel charge = new ChargeModel(
+                "chg_1", "Charge 1", new BigDecimal("1500"), null, null, null, "cat_autre", "", List.of(9), true);
+        PendingOperationModel manualOp = pendingOp("chg_1", "2026-09-01", "manual");
+
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(manualOp, List.of(charge))).isFalse();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(manualOp, List.of(charge))).isFalse();
+    }
+
+    @Test
+    void sourceChargeIndicatorsAreFalseWhenOperationOrChargesAreNull() {
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(null, List.of())).isFalse();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(null, List.of())).isFalse();
+
+        PendingOperationModel op = pendingOp("chg_1", "2026-09-01", "treasury-import");
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeModified(op, null)).isFalse();
+        assertThat(TreasuryImportEligibilityFactory.isSourceChargeDeleted(op, null)).isTrue();
+    }
 }

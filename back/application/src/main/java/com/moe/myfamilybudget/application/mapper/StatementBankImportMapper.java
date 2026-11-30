@@ -21,6 +21,7 @@ import com.moe.myfamilybudget.domain.treasury.model.IncomeModel;
 import com.moe.myfamilybudget.domain.treasury.model.OneOffExpenseModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
 import com.moe.myfamilybudget.domain.retirement.model.RetirementModel;
+import com.moe.myfamilybudget.application.factory.TreasuryImportEligibilityFactory;
 import com.moe.myfamilybudget.application.settings.SettingsView;
 
 /**
@@ -195,6 +196,25 @@ public class StatementBankImportMapper {
     }
 
     public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model) {
+        return toPendingOperationMap(model, null);
+    }
+
+    /**
+     * PROV-20 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : variante
+     * de {@link #toPendingOperationMap(BankImportModel.PendingOperationModel)} exposant, en plus, les
+     * deux indicateurs calcules a la volee pour une operation {@code origin = "treasury-import"}
+     * ({@code sourceChargeModified}, {@code sourceChargeDeleted} — voir
+     * {@link TreasuryImportEligibilityFactory#isSourceChargeModified} et
+     * {@link TreasuryImportEligibilityFactory#isSourceChargeDeleted}).
+     *
+     * <p>{@code charges} est l'etat courant des charges de Tresorerie. Passer {@code null} (comme le
+     * fait {@link #toPendingOperationMap(BankImportModel.PendingOperationModel)}) omet les deux
+     * champs : c'est le cas des appelants qui ne disposent pas de ce contexte (resume d'import
+     * PROV-19, candidats de doublon PROV CB) et pour lesquels l'indicateur n'aurait pas de sens.
+     * Seule la reponse REST existante des operations en cours ({@code GET /pending-operations}, voir
+     * {@link #toPendingOperationsResponseMap}) passe effectivement la liste des charges.
+     */
+    public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model, List<ChargeModel> charges) {
         if (model == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
         map.put("id", model.id());
@@ -206,7 +226,7 @@ public class StatementBankImportMapper {
         map.put("amount", model.amount());
         map.put("categoryId", model.categoryId());
         map.put("budgetLineId", model.budgetLineId());
-        // PROV-16 : expose en lecture seule, aucun endpoint de creation ne positionne encore "treasury-import".
+        // PROV-16 : expose en lecture seule (PROV-19 est le seul endpoint a positionner "treasury-import").
         map.put("origin", model.origin());
         map.put("status", model.status());
         map.put("linkedTxId", model.linkedTxId());
@@ -216,6 +236,10 @@ public class StatementBankImportMapper {
             map.put("splits", model.splits().stream().map(this::toSplitMap).collect(Collectors.toList()));
         } else {
             map.put("splits", Collections.emptyList());
+        }
+        if (charges != null) {
+            map.put("sourceChargeModified", TreasuryImportEligibilityFactory.isSourceChargeModified(model, charges));
+            map.put("sourceChargeDeleted", TreasuryImportEligibilityFactory.isSourceChargeDeleted(model, charges));
         }
         return map;
     }
@@ -302,8 +326,14 @@ public class StatementBankImportMapper {
         if (bankImport == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
 
+        // PROV-20 : charges passees ici (jamais null, meme vide) pour exposer sourceChargeModified/
+        // sourceChargeDeleted sur les operations origin = "treasury-import" (voir
+        // toPendingOperationMap(model, charges) : null y signifie "contexte absent", pas "aucune charge").
+        List<ChargeModel> chargesForIndicators = charges != null ? charges : Collections.emptyList();
         map.put("pendingOperations", bankImport.pendingOperations() != null
-                ? bankImport.pendingOperations().stream().map(this::toPendingOperationMap).collect(Collectors.toList())
+                ? bankImport.pendingOperations().stream()
+                        .map(op -> toPendingOperationMap(op, chargesForIndicators))
+                        .collect(Collectors.toList())
                 : Collections.emptyList());
 
         map.put("transactions", bankImport.transactions() != null

@@ -1,8 +1,10 @@
 package com.moe.myfamilybudget.application.factory;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel.PendingOperationModel;
 import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
@@ -18,7 +20,10 @@ import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
  * deux silos (Tresorerie, Banque/Pointage) et vit donc exclusivement cote integrateur.
  *
  * <p>PROV-18 (lecture) s'appuie sur {@link #eligibleChargesForImport} ; PROV-19 (ecriture) s'appuie
- * sur {@link #eligibleChargesForImport} et {@link #resolveImportDate}.
+ * sur {@link #eligibleChargesForImport} et {@link #resolveImportDate}. PROV-20 ajoute
+ * {@link #isSourceChargeModified} et {@link #isSourceChargeDeleted} : deux indicateurs calcules a la
+ * volee (jamais stockes, voir principes du backlog 29) pour une operation en cours
+ * {@code origin = "treasury-import"}.
  *
  * <p>Ecart signale : ce calcul ne verifie pas la periode d'activite de la charge ({@code start}/
  * {@code end}), uniquement {@code certain}, {@code dueMonths} et l'absence de lien existant — le
@@ -109,5 +114,57 @@ public final class TreasuryImportEligibilityFactory {
         } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    /**
+     * PROV-20 : indique si la charge de Tresorerie a l'origine de cette operation importee
+     * (retrouvee via {@code budgetLineId}) a change de montant ou de categorie depuis l'import.
+     * Calcule a la volee, jamais stocke (principe du backlog 29). Retourne toujours {@code false}
+     * pour une operation qui n'est pas {@code origin = "treasury-import"}, ou si la charge source
+     * n'existe plus (voir {@link #isSourceChargeDeleted} pour ce cas).
+     *
+     * @param op      operation en cours a verifier ({@code null} accepte : retourne {@code false})
+     * @param charges charges de Tresorerie courantes ({@code null} accepte : aucune charge)
+     */
+    public static boolean isSourceChargeModified(PendingOperationModel op, List<ChargeModel> charges) {
+        if (op == null || !TREASURY_IMPORT_ORIGIN.equals(op.origin())) {
+            return false;
+        }
+        ChargeModel charge = findChargeById(op.budgetLineId(), charges);
+        if (charge == null) {
+            return false;
+        }
+        BigDecimal expectedAmount = charge.getAmountPerDueOccurrence().negate();
+        boolean amountChanged = op.amount() == null || expectedAmount.compareTo(op.amount()) != 0;
+        boolean categoryChanged = !Objects.equals(charge.categoryId(), op.categoryId());
+        return amountChanged || categoryChanged;
+    }
+
+    /**
+     * PROV-20 : indique si la charge de Tresorerie a l'origine de cette operation importee
+     * (retrouvee via {@code budgetLineId}) n'existe plus du tout dans Tresorerie. Calcule a la
+     * volee, jamais stocke (principe du backlog 29). Retourne toujours {@code false} pour une
+     * operation qui n'est pas {@code origin = "treasury-import"}.
+     *
+     * @param op      operation en cours a verifier ({@code null} accepte : retourne {@code false})
+     * @param charges charges de Tresorerie courantes ({@code null} accepte : aucune charge)
+     */
+    public static boolean isSourceChargeDeleted(PendingOperationModel op, List<ChargeModel> charges) {
+        if (op == null || !TREASURY_IMPORT_ORIGIN.equals(op.origin())) {
+            return false;
+        }
+        return findChargeById(op.budgetLineId(), charges) == null;
+    }
+
+    private static ChargeModel findChargeById(String chargeId, List<ChargeModel> charges) {
+        if (chargeId == null || chargeId.isBlank() || charges == null) {
+            return null;
+        }
+        for (ChargeModel charge : charges) {
+            if (charge != null && chargeId.equals(charge.id())) {
+                return charge;
+            }
+        }
+        return null;
     }
 }

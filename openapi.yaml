@@ -803,7 +803,15 @@ components:
           type: string
         origin:
           type: string
-          description: "Origine de l'operation : 'manual' (creation manuelle ou import CB, defaut) ou 'treasury-import' (import depuis une charge de Tresorerie, PROV-19 ; aucun endpoint actuel ne produit cette valeur). Expose en lecture seule (PROV-16)."
+          description: "Origine de l'operation : 'manual' (creation manuelle ou import CB, defaut) ou 'treasury-import' (import depuis une charge de Tresorerie, PROV-19). Expose en lecture seule (PROV-16)."
+        sourceChargeModified:
+          type: boolean
+          readOnly: true
+          description: "PROV-20 : uniquement pertinent quand 'origin' vaut 'treasury-import'. Indique si la charge de Tresorerie source (retrouvee via 'budgetLineId') a change de montant ou de categorie depuis l'import. Calcule a la volee a chaque lecture, jamais stocke. Toujours 'false' pour une operation qui n'est pas issue d'un import de prevision."
+        sourceChargeDeleted:
+          type: boolean
+          readOnly: true
+          description: "PROV-20 : uniquement pertinent quand 'origin' vaut 'treasury-import'. Indique si la charge de Tresorerie source (retrouvee via 'budgetLineId') n'existe plus du tout dans Tresorerie. Calcule a la volee a chaque lecture, jamais stocke. Toujours 'false' pour une operation qui n'est pas issue d'un import de prevision."
         splits:
           type: array
           items:
