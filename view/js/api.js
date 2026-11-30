@@ -216,6 +216,8 @@
             console.warn('[BudgetApi] Requête rejetée par le serveur (HTTP ' + res.status + '), non mise en file d\'attente :', url, body);
           } else if (!res.ok) {
             throw new Error('HTTP ' + res.status);
+          } else {
+            notifyServerSynced();
           }
         } catch (e) {
           if (app().SyncStatus) {
@@ -248,6 +250,7 @@
             body: JSON.stringify(body)
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          notifyServerSynced();
         } catch (e) {
           if (app().SyncStatus) {
             app().SyncStatus.enqueue({
@@ -274,6 +277,7 @@
         try {
           const res = await fetch(url, { method: 'DELETE' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          notifyServerSynced();
         } catch (e) {
           if (app().SyncStatus) {
             app().SyncStatus.enqueue({
@@ -304,6 +308,7 @@
             body: JSON.stringify(body)
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          notifyServerSynced();
         } catch (e) {
           if (app().SyncStatus) {
             app().SyncStatus.enqueue({
