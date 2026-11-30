@@ -144,7 +144,9 @@ class TresorerieCommandServiceTest {
         assertThat(TresorerieLineField.find("Monthly")).isEmpty();
         assertThat(TresorerieLineField.find("inconnu")).isEmpty();
         assertThat(TresorerieLineField.find(null)).isEmpty();
-        assertThat(TresorerieLineField.values()).hasSize(31);
+        // 32 depuis l'ajout de CERTAIN (PROV-14, voir
+        // doc/architecture/29-backlog-import-previsions-operations-en-cours.md).
+        assertThat(TresorerieLineField.values()).hasSize(32);
     }
 
     // --- validation ---
