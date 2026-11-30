@@ -1670,6 +1670,38 @@
     },
 
     /**
+     * PROV-18 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) :
+     * aperçu, pour un mois donné, des charges de Trésorerie éligibles à l'import dans les
+     * opérations en cours (certaines, dues ce mois-ci, pas déjà importées). Fonctionnalité
+     * backend uniquement : TreasuryImportEligibilityFactory (PROV-17) vit exclusivement côté
+     * intégrateur, il n'existe donc aucun équivalent JS local vers lequel replier en cas d'échec.
+     * @param {string} monthISO Mois cible au format YYYY-MM
+     * @returns {Promise<{monthISO: string, eligibleCharges: Array}|null>} null si le backend est injoignable
+     */
+    async getTreasuryImportPreview(monthISO) {
+      return fetchJsonOrNull('/pending-operations/import-preview/' + encodeURIComponent(monthISO));
+    },
+
+    /**
+     * PROV-19 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) :
+     * importe, pour un mois donné, les charges de Trésorerie sélectionnées par leur identifiant
+     * (crée une opération en cours par charge, origin = "treasury-import"). Comme pour l'aperçu
+     * ci-dessus, aucun repli JS local : un échec renvoie null, à l'appelant de gérer l'absence de
+     * réponse plutôt que de recréer silencieusement les opérations plus tard (l'import de
+     * prévisions est une action explicite, jamais rejouée automatiquement).
+     * @param {string} monthISO Mois cible au format YYYY-MM
+     * @param {Array<string>} chargeIds Identifiants des charges sélectionnées pour l'import
+     * @returns {Promise<{imported: Array, skipped: Array<string>}|null>} null si le backend est injoignable
+     */
+    async importTreasuryCharges(monthISO, chargeIds) {
+      return fetchJsonOrNull('/pending-operations/import-treasury', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthISO, chargeIds })
+      });
+    },
+
+    /**
      * Récupère les données de Pointage.
      * @returns {Promise<Object>}
      */

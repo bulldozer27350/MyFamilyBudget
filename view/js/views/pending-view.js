@@ -166,6 +166,14 @@
     const [importSummary, setImportSummary] = useState(null);
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+
+    // États spécifiques à l'import des prévisions de Trésorerie (PROV-21, voir
+    // doc/architecture/29-backlog-import-previsions-operations-en-cours.md)
+    const [showTreasuryImportModal, setShowTreasuryImportModal] = useState(false);
+    const [treasuryImportPreview, setTreasuryImportPreview] = useState(null);
+    const [treasuryImportSelectedIds, setTreasuryImportSelectedIds] = useState([]);
+    const [treasuryImportLoading, setTreasuryImportLoading] = useState(false);
+    const [treasuryImportError, setTreasuryImportError] = useState(null);
     const [isImportConverting, setIsImportConverting] = useState(false);
     const [importConvertError, setImportConvertError] = useState(null);
 
@@ -325,6 +333,84 @@
       });
       setTimeout(() => setToast(null), 6000);
     };
+
+    // PROV-21 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) :
+    // bouton « Importer les prévisions » + modale d'aperçu avec sélection ligne par ligne,
+    // câblés sur les endpoints PROV-18 (aperçu, lecture seule) et PROV-19 (import effectif).
+    const openTreasuryImportModal = async () => {
+      setShowTreasuryImportModal(true);
+      setTreasuryImportError(null);
+      setTreasuryImportPreview(null);
+      setTreasuryImportSelectedIds([]);
+      setTreasuryImportLoading(true);
+      const apiInstance = getApi();
+      if (!apiInstance || !apiInstance.getTreasuryImportPreview) {
+        setTreasuryImportError("Fonctionnalité non disponible dans cet environnement.");
+        setTreasuryImportPreview([]);
+        setTreasuryImportLoading(false);
+        return;
+      }
+      try {
+        const res = await apiInstance.getTreasuryImportPreview(monthISO);
+        if (!res) {
+          setTreasuryImportError("Impossible de récupérer l'aperçu des prévisions importables (backend injoignable).");
+          setTreasuryImportPreview([]);
+        } else {
+          const eligible = Array.isArray(res.eligibleCharges) ? res.eligibleCharges : [];
+          setTreasuryImportPreview(eligible);
+          setTreasuryImportSelectedIds(eligible.map(c => c.id));
+        }
+      } catch (err) {
+        console.error("Erreur lors de l'aperçu d'import des prévisions:", err);
+        setTreasuryImportError("Impossible de récupérer l'aperçu des prévisions importables.");
+        setTreasuryImportPreview([]);
+      }
+      setTreasuryImportLoading(false);
+    };
+
+    const closeTreasuryImportModal = () => {
+      setShowTreasuryImportModal(false);
+      setTreasuryImportPreview(null);
+      setTreasuryImportSelectedIds([]);
+      setTreasuryImportError(null);
+    };
+
+    const toggleTreasuryImportSelection = chargeId => {
+      setTreasuryImportSelectedIds(prev => prev.includes(chargeId) ? prev.filter(id => id !== chargeId) : [...prev, chargeId]);
+    };
+
+    const toggleTreasuryImportSelectAll = () => {
+      const allIds = (treasuryImportPreview || []).map(c => c.id);
+      setTreasuryImportSelectedIds(prev => prev.length === allIds.length ? [] : allIds);
+    };
+
+    const confirmTreasuryImport = async () => {
+      const apiInstance = getApi();
+      if (!apiInstance || !apiInstance.importTreasuryCharges || treasuryImportSelectedIds.length === 0) return;
+      setTreasuryImportLoading(true);
+      try {
+        const result = await apiInstance.importTreasuryCharges(monthISO, treasuryImportSelectedIds);
+        if (!result) {
+          setTreasuryImportError("Impossible d'importer les prévisions sélectionnées (backend injoignable).");
+          setTreasuryImportLoading(false);
+          return;
+        }
+        await loadDataFromApi();
+        const importedCount = Array.isArray(result.imported) ? result.imported.length : 0;
+        const skippedCount = Array.isArray(result.skipped) ? result.skipped.length : 0;
+        closeTreasuryImportModal();
+        if (importedCount > 0) {
+          showToast(`📋 ${importedCount} prévision(s) importée(s) en opération(s) en cours.${skippedCount > 0 ? ` ${skippedCount} ignorée(s) (déjà importée(s) entre-temps).` : ""}`);
+        } else {
+          showToast("Aucune prévision importée : toutes les lignes sélectionnées ont déjà été importées entre-temps.");
+        }
+      } catch (err) {
+        console.error("Erreur lors de l'import des prévisions:", err);
+        setTreasuryImportError("Impossible d'importer les prévisions sélectionnées.");
+        setTreasuryImportLoading(false);
+      }
+    };
+
     const startBalance = Number(sourceData?.settings?.startBalance) || 0;
     const cumulTxsMonth = useMemo(() => {
       return transactions.filter(t => t.date && t.date.slice(0, 7) <= monthISO).reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -1886,6 +1972,23 @@
       },
       title: "Rapproche automatiquement les chèques et montants évidents"
     }, "⚡ Rapprochement auto"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: openTreasuryImportModal,
+      style: {
+        padding: "8px 14px",
+        borderRadius: 8,
+        fontSize: 12,
+        fontWeight: 700,
+        background: C?.panelAlt || "#EFEAE0",
+        color: C?.navy || "#28394A",
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        gap: 6
+      },
+      title: "Importe les charges périodiques de Trésorerie marquées « certain » et dues ce mois-ci"
+    }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => setShowImportModal(true),
       style: {
@@ -3493,7 +3596,179 @@
         color: C?.inkSoft || "#6B7278",
         cursor: "pointer"
       }
-    }, "Fermer")))), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement("div", {
+    }, "Fermer")))), showTreasuryImportModal && (() => {
+      const previewList = treasuryImportPreview || [];
+      const allSelected = previewList.length > 0 && treasuryImportSelectedIds.length === previewList.length;
+      return /*#__PURE__*/React.createElement("div", {
+        style: {
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: "rgba(0,0,0,0.5)",
+          backdropFilter: "blur(3px)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1100,
+          padding: 16
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          background: C?.panel || "#FFFFFF",
+          border: `1px solid ${C?.line || "#DED6C4"}`,
+          borderRadius: 14,
+          width: "100%",
+          maxWidth: 620,
+          maxHeight: "90vh",
+          display: "flex",
+          flexDirection: "column",
+          boxShadow: "0 12px 36px rgba(0,0,0,0.25)",
+          overflow: "hidden"
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          padding: "16px 20px",
+          borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
+          background: C?.pineSoft || "#E3ECE8",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }
+      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontWeight: 700,
+          fontSize: 16,
+          color: C?.pine || "#2F5D50"
+        }
+      }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 12,
+          color: C?.inkSoft || "#6B7278",
+          marginTop: 2
+        }
+      }, "Charges périodiques certaines, dues en ", monthLabel, ", pas encore importées ce mois-ci.")), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        onClick: closeTreasuryImportModal,
+        style: {
+          background: "none",
+          border: "none",
+          fontSize: 20,
+          cursor: "pointer",
+          color: C?.inkSoft || "#6B7278"
+        }
+      }, "✕")), /*#__PURE__*/React.createElement("div", {
+        style: {
+          padding: 20,
+          overflowY: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          minHeight: 80
+        }
+      }, treasuryImportLoading && !treasuryImportPreview && /*#__PURE__*/React.createElement("div", {
+        style: { textAlign: "center", color: C?.inkSoft || "#6B7278", fontSize: 13, padding: "20px 0" }
+      }, "Chargement de l'aperçu…"), treasuryImportError && /*#__PURE__*/React.createElement("div", {
+        style: {
+          background: C?.brickSoft || "#F4E4DF",
+          border: `1px solid ${C?.brick || "#A8503C"}`,
+          color: C?.brick || "#A8503C",
+          borderRadius: 8,
+          padding: "8px 12px",
+          fontSize: 12.5
+        }
+      }, treasuryImportError), !treasuryImportLoading && !treasuryImportError && treasuryImportPreview && previewList.length === 0 && /*#__PURE__*/React.createElement("div", {
+        style: { textAlign: "center", color: C?.inkSoft || "#6B7278", fontSize: 13, padding: "20px 0" }
+      }, "Aucune charge éligible pour ce mois : les charges « certaines » dues ce mois-ci sont déjà toutes importées, ou aucune charge n'est marquée « certain »."), previewList.length > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("label", {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          cursor: "pointer",
+          fontSize: 12.5,
+          fontWeight: 600,
+          color: C?.ink || "#232A2E",
+          paddingBottom: 6,
+          borderBottom: `1px solid ${C?.line || "#DED6C4"}`
+        }
+      }, /*#__PURE__*/React.createElement("input", {
+        type: "checkbox",
+        checked: allSelected,
+        onChange: toggleTreasuryImportSelectAll
+      }), "Tout sélectionner (", previewList.length, ")"), previewList.map(charge => {
+        const cat = categories.find(c => c.id === charge.categoryId);
+        const isSelected = treasuryImportSelectedIds.includes(charge.id);
+        return /*#__PURE__*/React.createElement("label", {
+          key: charge.id,
+          style: {
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            cursor: "pointer",
+            padding: "8px 10px",
+            borderRadius: 8,
+            background: isSelected ? (C?.panelAlt || "#EFEAE0") : "transparent",
+            border: `1px solid ${C?.line || "#DED6C4"}`
+          }
+        }, /*#__PURE__*/React.createElement("input", {
+          type: "checkbox",
+          checked: isSelected,
+          onChange: () => toggleTreasuryImportSelection(charge.id)
+        }), /*#__PURE__*/React.createElement("div", {
+          style: { flex: 1, minWidth: 0 }
+        }, /*#__PURE__*/React.createElement("div", {
+          style: {
+            fontSize: 13,
+            fontWeight: 600,
+            color: C?.ink || "#232A2E",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis"
+          }
+        }, charge.label), /*#__PURE__*/React.createElement("div", {
+          style: { fontSize: 11, color: C?.inkSoft || "#6B7278" }
+        }, cat ? cat.label : "Non catégorisé")), /*#__PURE__*/React.createElement("div", {
+          style: { fontSize: 13, fontWeight: 700, color: C?.brick || "#A8503C", whiteSpace: "nowrap" }
+        }, "-", Number(charge.amountPerOccurrence || 0).toFixed(2), " €"));
+      }))), /*#__PURE__*/React.createElement("div", {
+        style: {
+          padding: "12px 20px",
+          borderTop: `1px solid ${C?.line || "#DED6C4"}`,
+          background: C?.panelAlt || "#EFEAE0",
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: 10
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        onClick: closeTreasuryImportModal,
+        style: {
+          padding: "8px 18px",
+          borderRadius: 8,
+          fontSize: 13,
+          fontWeight: 600,
+          background: C?.panel || "#FFFFFF",
+          border: `1px solid ${C?.line || "#DED6C4"}`,
+          color: C?.inkSoft || "#6B7278",
+          cursor: "pointer"
+        }
+      }, "Annuler"), /*#__PURE__*/React.createElement("button", {
+        type: "button",
+        disabled: treasuryImportLoading || treasuryImportSelectedIds.length === 0,
+        onClick: confirmTreasuryImport,
+        style: {
+          padding: "8px 18px",
+          borderRadius: 8,
+          fontSize: 13,
+          fontWeight: 700,
+          background: treasuryImportLoading || treasuryImportSelectedIds.length === 0 ? (C?.line || "#DED6C4") : (C?.pine || "#2F5D50"),
+          border: "none",
+          color: "#fff",
+          cursor: treasuryImportLoading || treasuryImportSelectedIds.length === 0 ? "default" : "pointer"
+        }
+      }, treasuryImportLoading ? "Import en cours…" : `Importer (${treasuryImportSelectedIds.length})`))));
+    })(), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement("div", {
       style: {
         position: "fixed",
         top: 0,
