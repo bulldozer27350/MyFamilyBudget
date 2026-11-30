@@ -525,15 +525,15 @@ paths:
           description: Charges eligibles a l'import pour ce mois
           content:
             application/json:
+              # Forme libre (Map), comme les autres endpoints "Operations en cours" de ce fichier
+              # (voir PendingOperationsServiceImpl, gabarit R-83/R-82/SILO-314) :
+              # { monthISO: string, eligibleCharges: object[] }.
+              # Ne PAS ajouter de "properties" ici : un schema type:object avec des proprietes
+              # declarees genere une classe Java typee (ex. ReconcilePendingOperations200Response
+              # pour /pending-operations/reconcile) que l'implementation actuelle, volontairement
+              # basee sur Map/Object, n'implemente pas -> echec de compilation (cf. Fix CI PROV-23b).
               schema:
                 type: object
-                properties:
-                  monthISO:
-                    type: string
-                  eligibleCharges:
-                    type: array
-                    items:
-                      type: object
 
   /pending-operations/import-treasury:
     post:
@@ -553,35 +553,20 @@ paths:
         required: true
         content:
           application/json:
+            # Forme libre (Map) : { monthISO: string (ex. "2026-05"), chargeIds: string[] }.
+            # Volontairement sans "properties" declarees : voir le commentaire equivalent sur la
+            # reponse de /pending-operations/import-preview/{monthISO} ci-dessus (Fix CI PROV-23b).
             schema:
               type: object
-              required:
-                - monthISO
-                - chargeIds
-              properties:
-                monthISO:
-                  type: string
-                  example: "2026-05"
-                chargeIds:
-                  type: array
-                  items:
-                    type: string
       responses:
         '200':
           description: Operations en cours creees pour les charges eligibles, et identifiants refuses
           content:
             application/json:
+              # Forme libre (Map) : { imported: object[], skipped: string[] }. Sans "properties"
+              # declarees, pour la meme raison (Fix CI PROV-23b).
               schema:
                 type: object
-                properties:
-                  imported:
-                    type: array
-                    items:
-                      type: object
-                  skipped:
-                    type: array
-                    items:
-                      type: string
 
   # ---------------------------------------------------------------------------
   # POINTAGE (MATCHING)
