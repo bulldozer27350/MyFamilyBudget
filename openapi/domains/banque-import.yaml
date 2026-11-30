@@ -497,6 +497,44 @@ paths:
         '200':
           description: Operation importee de force
 
+
+  /pending-operations/import-preview/{monthISO}:
+    get:
+      summary: >
+        Apercu, pour le mois donne, des charges de Tresorerie eligibles a l'import dans les
+        operations en cours (PROV-17, PROV-18 - voir
+        doc/architecture/29-backlog-import-previsions-operations-en-cours.md). Une charge est
+        eligible si elle est marquee "certain", si ce mois fait partie de ses echeances
+        (dueMonths), et si elle n'est pas deja liee a une operation en cours
+        "origin = treasury-import" pour ce couple (charge, mois). Lecture seule : ne cree, ne
+        modifie ni ne supprime aucune operation en cours (voir le futur endpoint d'import
+        effectif, PROV-19).
+      operationId: getTreasuryImportPreview
+      tags:
+        - Operations en cours
+      parameters:
+        - name: monthISO
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "2026-05"
+          description: Mois cible au format YYYY-MM.
+      responses:
+        '200':
+          description: Charges eligibles a l'import pour ce mois
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  monthISO:
+                    type: string
+                  eligibleCharges:
+                    type: array
+                    items:
+                      type: object
+
   # ---------------------------------------------------------------------------
   # POINTAGE (MATCHING)
   # ---------------------------------------------------------------------------

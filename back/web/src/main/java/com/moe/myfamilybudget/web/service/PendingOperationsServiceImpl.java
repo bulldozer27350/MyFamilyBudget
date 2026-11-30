@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.web.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -113,6 +114,14 @@ public class PendingOperationsServiceImpl implements OperationsEnCoursApi {
     public ResponseEntity<Void> forceImportPendingOperation(Object body) {
         bankPointageUseCase.forceImportPendingOperation(toMap(body));
         return ResponseEntity.ok().build();
+    }
+
+    @Override
+    public ResponseEntity<Object> getTreasuryImportPreview(String monthISO) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("monthISO", monthISO);
+        response.put("eligibleCharges", bankPointageUseCase.getTreasuryImportPreview(monthISO));
+        return ResponseEntity.ok(response);
     }
 
     // --- Utility ---

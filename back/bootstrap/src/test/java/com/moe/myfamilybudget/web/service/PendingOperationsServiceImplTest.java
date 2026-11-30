@@ -2,6 +2,7 @@ package com.moe.myfamilybudget.web.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +16,8 @@ import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculatio
 import com.moe.myfamilybudget.application.mapper.PointageMapper;
 import com.moe.myfamilybudget.application.mapper.StatementBankImportMapper;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
+import com.moe.myfamilybudget.domain.treasury.model.TresorerieSettingsModel;
 import com.moe.myfamilybudget.application.command.BankImportCommandService;
 import com.moe.myfamilybudget.application.usecase.DefaultBankPointageUseCase;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankPointageUseCase;
@@ -31,6 +34,7 @@ import com.moe.myfamilybudget.server.internal.testsupport.RecordingTransactionRu
 class PendingOperationsServiceImplTest {
 
     private final InMemoryBankStore bankStore = new InMemoryBankStore();
+    private InMemoryTreasuryStore treasuryStore;
 
     private PendingOperationsServiceImpl service;
 
@@ -40,7 +44,7 @@ class PendingOperationsServiceImplTest {
         // BankPointageUseCase (implémenté par DefaultBankPointageUseCase) ; ce test ne vérifie que la
         // traduction HTTP du contrôleur.
         CacheBackedAppSettings appSettings = new CacheBackedAppSettings();
-        InMemoryTreasuryStore treasuryStore = new InMemoryTreasuryStore();
+        treasuryStore = new InMemoryTreasuryStore();
         BankPointageUseCase bankPointageUseCase = new DefaultBankPointageUseCase(
                 bankStore, bankStore, treasuryStore,
                 new PatrimoinePersistenceAdapter(new InMemoryWealthStore().getDelegate(), treasuryStore.getDelegate()),
@@ -175,5 +179,46 @@ class PendingOperationsServiceImplTest {
         List<Map<String, Object>> splitsList = (List<Map<String, Object>>) opMap.get("splits");
         assertThat(splitsList).hasSize(2);
         assertThat(splitsList.get(0).get("label")).isEqualTo("Tubulure");
+    }
+
+    @Test
+    @DisplayName("getTreasuryImportPreview returns only certain charges due this month, excluding already-imported ones (PROV-18)")
+    void testGetTreasuryImportPreview() {
+        ChargeModel eligibleCharge = new ChargeModel(
+                "chg_loyer", "Loyer", new BigDecimal("1200"), "2026-01-01", null,
+                null, "cat_logement", "", List.of(5), true);
+        ChargeModel notCertainCharge = new ChargeModel(
+                "chg_incertain", "Prime non certaine", new BigDecimal("300"), "2026-01-01", null,
+                null, "cat_divers", "", List.of(5), false);
+        ChargeModel notDueCharge = new ChargeModel(
+                "chg_hors_mois", "Assurance", new BigDecimal("600"), "2026-01-01", null,
+                null, "cat_assurance", "", List.of(9), true);
+        ChargeModel alreadyImportedCharge = new ChargeModel(
+                "chg_deja_importee", "Impots fonciers", new BigDecimal("900"), "2026-01-01", null,
+                null, "cat_impots", "", List.of(5), true);
+        treasuryStore.replace(
+                new TresorerieSettingsModel(null, "manual", BigDecimal.ZERO, null, null, null, null),
+                List.of(), List.of(eligibleCharge, notCertainCharge, notDueCharge, alreadyImportedCharge),
+                List.of(), List.of(), List.of(), List.of());
+
+        // Seedee directement via le silo Banque (et non via forceImportPendingOperation) : PROV-16
+        // n'ouvre que la lecture de "origin", aucun endpoint de creation ne le positionne encore a
+        // "treasury-import" (reserve a l'import effectif, PROV-19).
+        BankImportModel.PendingOperationModel alreadyImportedOp = new BankImportModel.PendingOperationModel(
+                "op_deja_importee", "2026-05-01", "2026-05-01", "prelevement", "", "Impots fonciers",
+                new BigDecimal("-900"), "cat_impots", "cleared", null, "2026-05-01", "",
+                List.of(), "chg_deja_importee", "treasury-import");
+        bankStore.replace(new BankImportModel(null, List.of(), List.of(), List.of(), List.of(alreadyImportedOp), List.of()));
+
+        ResponseEntity<Object> response = service.getTreasuryImportPreview("2026-05");
+
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) response.getBody();
+        assertThat(body.get("monthISO")).isEqualTo("2026-05");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> eligibleCharges = (List<Map<String, Object>>) body.get("eligibleCharges");
+        assertThat(eligibleCharges).hasSize(1);
+        assertThat(eligibleCharges.get(0).get("id")).isEqualTo("chg_loyer");
     }
 }

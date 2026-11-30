@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.moe.myfamilybudget.application.command.BankImportCommandService;
+import com.moe.myfamilybudget.application.factory.TreasuryImportEligibilityFactory;
 import com.moe.myfamilybudget.application.mapper.PointageMapper;
 import com.moe.myfamilybudget.application.mapper.StatementBankImportMapper;
 import com.moe.myfamilybudget.application.model.PointageModel;
@@ -33,6 +34,7 @@ import com.moe.myfamilybudget.domain.retirement.port.RetirementSettingsReader;
 import com.moe.myfamilybudget.domain.settings.port.EconomicAssumptionsReader;
 import com.moe.myfamilybudget.domain.settings.port.SimulationSettingsReader;
 import com.moe.myfamilybudget.domain.tax.port.TaxSettingsReader;
+import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
 import com.moe.myfamilybudget.domain.treasury.port.BudgetReader;
 import com.moe.myfamilybudget.domain.treasury.port.TresorerieSettingsReader;
 import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
@@ -689,6 +691,13 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                     current.transactions(), updatedList, current.matchings()
             ), null);
         });
+    }
+
+    @Override
+    public List<Map<String, Object>> getTreasuryImportPreview(String monthISO) {
+        List<ChargeModel> eligible = TreasuryImportEligibilityFactory.eligibleChargesForImport(
+                monthISO, budgetReader.getCharges(), bankReader.getBankImport().pendingOperations());
+        return eligible.stream().map(bankImportMapper::toChargeMap).collect(Collectors.toList());
     }
 
     // ---------------------------------------------------------------------------

@@ -132,6 +132,18 @@ public interface BankPointageUseCase {
     /** Force l'ajout d'une opération en attente, catégorisée par les règles courantes si besoin. */
     void forceImportPendingOperation(Map<String, Object> operation);
 
+    /**
+     * PROV-18 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : calcule,
+     * pour un mois donné, les charges de Trésorerie éligibles à l'import dans les opérations en cours
+     * (délègue à {@code TreasuryImportEligibilityFactory}, PROV-17). Lecture seule : ne crée, ne
+     * modifie ni ne supprime aucune opération en cours.
+     *
+     * @param monthISO mois cible au format {@code YYYY-MM}
+     * @return les charges éligibles, dans la même forme que le fragment {@code charges} de
+     *         {@link #getPendingOperations()}
+     */
+    List<Map<String, Object>> getTreasuryImportPreview(String monthISO);
+
     // --- Pointage (ex PointageApi) ---
 
     /**
