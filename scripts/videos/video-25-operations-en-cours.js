@@ -275,7 +275,6 @@ async function runScenario(page, R) {
     if (hasCharge) {
       await R.moveTo(chargeOption);
       await R.highlight(chargeOption);
-      await R.clickOn(chargeOption);
       await R.clearHighlights();
       await R.pause(400);
 
