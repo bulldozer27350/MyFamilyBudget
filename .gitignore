@@ -26,6 +26,11 @@ Thumbs.db
 
 data/
 
+# Sortie brute du generateur de videos de formation (scripts/videos/run.js) : recreee
+# automatiquement au besoin (recorder.js), et redondante avec view/videos, le seul
+# dossier reellement servi par l'application (voir help-modal.js / help-content.js).
+scripts/videos/output/
+
 # Environment variables (secrets locaux, ne jamais committer)
 .env
 
