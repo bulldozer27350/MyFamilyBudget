@@ -6,10 +6,11 @@
  *  - Différence entre Solde Banque (Relevé) et Solde Disponible Réel
  *  - Saisie manuelle d'un chèque émis non encore encaissé (150 €)
  *  - Impact immédiat sur la trésorerie disponible
- *  - Marquage en direct d'une charge Trésorerie comme « certaine » (PROV-14),
- *    puis import des prévisions correspondantes dans les Opérations en cours
- *    (bouton + aperçu + sélection — PROV-19/PROV-21) et repères visuels sur la
- *    ligne importée (pastille d'origine, alertes charge modifiée/supprimée — PROV-22)
+ *  - Détour par Trésorerie pour marquer en direct une charge comme « certaine »
+ *    (PROV-14), puis import des prévisions correspondantes dans les Opérations
+ *    en cours (bouton + aperçu + sélection — PROV-19/PROV-21) et repères
+ *    visuels sur la ligne importée (pastille d'origine, alertes charge
+ *    modifiée/supprimée — PROV-22)
  *  - Présentation de l'import d'encours CB différé
  *
  * Usage : node scripts/videos/run.js 2.5
@@ -45,39 +46,38 @@ async function seedImport(page, baseUrl) {
   await page.locator('main :has-text("transaction(s) importée(s)")').first().waitFor({ state: 'visible', timeout: 5000 });
 }
 
-// PROV-23 : prépare une charge périodique nommée CERTAIN_CHARGE_LABEL, dont
-// l'échéance tombe ce mois-ci, pour que l'aperçu d'import de prévisions
-// (PROV-19/PROV-21) ait une ligne à proposer quel que soit le mois d'exécution
-// du script. Mise en place silencieuse (pas de narration), comme seedImport
-// ci-dessus — la case « certaine » est volontairement laissée décochée ici :
-// elle est cochée en direct, à l'écran, dans la partie narrée du scénario
-// (voir presentCertainCharge).
+// Trouve, sur la vue Trésorerie déjà affichée, la ligne de la charge récurrente
+// CERTAIN_CHARGE_LABEL à utiliser pour la démonstration de l'import de
+// prévisions (PROV-14/PROV-19/PROV-21), en préférant toujours réutiliser une
+// ligne déjà existante plutôt que d'en créer une nouvelle.
 //
-// Nettoyage défensif en préalable : si une ou plusieurs lignes du même libellé
-// traînent d'une exécution précédente du script (l'app n'étant pas
-// réinitialisée entre deux lancements, ou une tentative interrompue avant
-// correctif), l'aperçu d'import les propose toutes, pré-cochées par défaut —
-// cliquer sur la première les désélectionne alors et seule une autre finit
-// importée (voire aucune, selon le nombre de doublons). On repart donc
-// toujours d'un état propre : purge totale puis recréation d'une unique ligne.
-async function prepareCertainChargeFixture(page, baseUrl) {
-  await page.goto(`${baseUrl}/cashflow.html`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(600);
-
-  const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
-
+// Nettoyage défensif en ouverture (sans narration, action immédiate) : si
+// plusieurs lignes du même libellé coexistent — ex. une tentative interrompue
+// lors d'une exécution précédente du script, l'app n'étant pas réinitialisée
+// entre deux lancements — l'aperçu d'import les propose toutes, pré-cochées
+// par défaut ; cliquer sur la première les désélectionne alors au lieu de la
+// sélectionner, et c'est une autre ligne qui finit importée (voire aucune).
+// On n'en garde donc jamais plus d'une.
+async function getOrCreateCertainChargeRow(page, R, sectionCharges) {
   let duplicates = sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL });
-  let remaining = await duplicates.count();
-  while (remaining > 0) {
-    await duplicates.first().locator('button[title="Supprimer la ligne"]').click();
-    await page.waitForTimeout(300);
+  let extra = (await duplicates.count()) - 1;
+  while (extra > 0) {
+    await duplicates.last().locator('button[title="Supprimer la ligne"]').click();
+    await page.waitForTimeout(250);
     duplicates = sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL });
-    remaining = await duplicates.count();
+    extra = (await duplicates.count()) - 1;
+  }
+
+  const existingCount = await sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).count();
+  if (existingCount > 0) {
+    return sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).first();
   }
 
   const btnAdd = sectionCharges.locator('button:has-text("Ajouter une ligne")').first();
-  await btnAdd.waitFor({ state: 'visible', timeout: 8000 });
-  await btnAdd.click();
+  await R.moveTo(btnAdd);
+  await R.highlight(btnAdd);
+  await R.clickOn(btnAdd);
+  await R.clearHighlights();
   await page.waitForTimeout(300);
 
   const row = sectionCharges.locator('table tbody tr').last();
@@ -87,46 +87,17 @@ async function prepareCertainChargeFixture(page, baseUrl) {
   const monthlyInput = row.locator('td').nth(1).locator('input');
   const dueMonthsInput = row.locator('td').nth(3).locator('input');
 
-  await labelInput.fill(CERTAIN_CHARGE_LABEL);
-  await monthlyInput.fill('18');
-  await dueMonthsInput.fill(String(new Date().getMonth() + 1));
-  await dueMonthsInput.blur();
-  await page.waitForTimeout(400);
-}
+  await R.fillField(labelInput, CERTAIN_CHARGE_LABEL);
+  await R.fillField(monthlyInput, '18');
+  await R.fillField(dueMonthsInput, String(new Date().getMonth() + 1), { blur: true });
+  await page.waitForTimeout(300);
 
-// Partie narrée : bascule sur la vue Trésorerie, explique ce qu'est une charge
-// « certaine » puis coche la case en direct sur la ligne préparée par
-// prepareCertainChargeFixture, avant de revenir sur Opérations en cours.
-async function presentCertainCharge(page, R) {
-  await R.navigate('cashflow.html');
-  await R.subtitle(
-    'Dans Trésorerie, une charge dont le montant et la date sont connus à l\'avance\n' +
-    '(ex. une assurance) peut être marquée « certaine ».',
-    5000,
-  );
-
-  const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
-  const row = sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).first();
-  await row.scrollIntoViewIfNeeded().catch(() => {});
-
-  const certainCheckbox = row.locator('td').nth(5).locator('input[type="checkbox"]');
-  await R.moveTo(certainCheckbox);
-  await R.highlight(certainCheckbox);
-  await R.subtitle(
-    'Une charge certaine devient éligible à l\'import direct dans les\n' +
-    'Opérations en cours, mois par mois.',
-    5000,
-  );
-  await R.clickOn(certainCheckbox);
-  await R.clearHighlights();
-  await R.pause(500);
-
-  await R.navigate('pending.html');
+  return row;
 }
 
 async function runScenario(page, R) {
 
-  // ── 1. Ouverture directe sur Opérations en cours ───────────────────────────
+  // ── 1. Opérations en cours ─────────────────────────────────────────────────
   console.log('▶ [Étape 1] Opérations en cours');
   await R.navigate('pending.html');
   await R.subtitle(
@@ -216,12 +187,65 @@ async function runScenario(page, R) {
   await R.clearHighlights();
   await R.pause(500);
 
-  // ── 5. Charge certaine (Trésorerie) puis import des prévisions ────────────
-  //      (PROV-14/PROV-19/PROV-21/PROV-22)
-  console.log('▶ [Étape 5a] Marquer une charge « certaine » (Trésorerie)');
-  await presentCertainCharge(page, R);
+  // ── 5a. Détour par Trésorerie : marquer une charge « certaine » ───────────
+  console.log('▶ [Étape 5a] Vers Trésorerie — marquer une charge « certaine »');
+  await R.subtitle(
+    'Dans Trésorerie, une charge dont le montant et la date sont connus à l\'avance\n' +
+    '(ex. une assurance) peut être marquée « certaine ».',
+    5000,
+  );
 
-  console.log('▶ [Étape 5b] Importer les prévisions de Trésorerie');
+  const tresorerieNavLink = page.locator('a[href="cashflow.html"]').first();
+  await R.moveTo(tresorerieNavLink);
+  await R.highlight(tresorerieNavLink);
+  await R.pause(600);
+  await R.clickOn(tresorerieNavLink);
+  await R.clearHighlights();
+  await page.waitForURL('**/cashflow.html', { timeout: 5000 }).catch(() => {});
+  await page.waitForLoadState('domcontentloaded');
+  await R.pause(500);
+
+  const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
+  const certainRow = await getOrCreateCertainChargeRow(page, R, sectionCharges);
+  await certainRow.scrollIntoViewIfNeeded().catch(() => {});
+
+  const certainCheckbox = certainRow.locator('td').nth(5).locator('input[type="checkbox"]');
+  await R.moveTo(certainCheckbox);
+  await R.highlight(certainCheckbox);
+  // On attend la confirmation serveur (PUT /tresorerie/charges/{id}) avant de
+  // quitter la page : la case reflète le clic immédiatement à l'écran (voir
+  // le composant Field), mais sans cette attente, naviguer trop tôt vers
+  // pending.html peut interrompre l'écriture encore en vol et laisser la
+  // charge non marquée « certaine » côté serveur — l'aperçu d'import
+  // n'aurait alors rien à proposer.
+  await Promise.all([
+    page.waitForResponse(
+      resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
+      { timeout: 5000 },
+    ).catch(() => null),
+    R.clickOn(certainCheckbox),
+  ]);
+  await R.clearHighlights();
+
+  await R.subtitle(
+    'Une charge certaine devient éligible à l\'import direct dans les\n' +
+    'Opérations en cours, mois par mois.',
+    5000,
+  );
+
+  // ── 5b. Retour sur Opérations en cours : import des prévisions ────────────
+  //      (PROV-19/PROV-21/PROV-22)
+  console.log('▶ [Étape 5b] Retour sur Opérations en cours — import des prévisions');
+  const pendingNavLink = page.locator('a[href="pending.html"]').first();
+  await R.moveTo(pendingNavLink);
+  await R.highlight(pendingNavLink);
+  await R.pause(500);
+  await R.clickOn(pendingNavLink);
+  await R.clearHighlights();
+  await page.waitForURL('**/pending.html', { timeout: 5000 }).catch(() => {});
+  await page.waitForLoadState('domcontentloaded');
+  await R.pause(500);
+
   await R.subtitle(
     'Pas besoin de la ressaisir ici : le bouton « Importer les prévisions »\n' +
     's\'en charge, mois par mois.',
@@ -309,7 +333,6 @@ async function runScenario(page, R) {
 
   try {
     await seedImport(page, server.front);
-    await prepareCertainChargeFixture(page, server.front);
     await runScenario(page, recorder);
   } catch (err) {
     console.error('Erreur pendant le scénario :', err);
