@@ -960,21 +960,28 @@
     },
 
     /**
-     * Étape 4 — Liste paginée des transactions bancaires, filtrée par état de catégorisation.
-     * Appelle GET /bank-import/transactions?page=&size=&categorized= (endpoint relationnel).
+     * Étape 4 — Liste paginée des transactions bancaires, filtrée par état de catégorisation et par
+     * recherche sur le libellé (appliquée avant la pagination : les résultats d'une recherche ne sont
+     * jamais répartis sur plusieurs pages distinctes de celles que cet appel retourne lui-même).
+     * Appelle GET /bank-import/transactions?page=&size=&categorized=&search= (endpoint relationnel).
      * En mode hors-ligne (pas de fetch disponible) ou si le backend est indisponible,
      * retourne une page synthétisée depuis le modèle local complet.
      *
      * @param {boolean|null} categorized  true : catégorisées seulement ; false : non catégorisées ; null/undefined : toutes.
      * @param {number}       page         Numéro de page, 0-based (défaut 0).
      * @param {number}       size         Taille de page (défaut 100, max 500).
+     * @param {string|null}  [search]     Filtre texte sur le libellé (insensible à la casse, sous-chaîne) ; null/undefined/vide : pas de filtre.
      * @returns {Promise<{transactions: Array, page: number, size: number, totalElements: number, totalPages: number}>}
      */
-    async findBankTransactions(categorized, page = 0, size = 100) {
+    async findBankTransactions(categorized, page = 0, size = 100, search = null) {
+      const trimmedSearch = (search || '').trim();
       if (typeof fetch !== 'undefined') {
         const params = new URLSearchParams({ page: String(page), size: String(size) });
         if (categorized !== null && categorized !== undefined) {
           params.set('categorized', String(categorized));
+        }
+        if (trimmedSearch) {
+          params.set('search', trimmedSearch);
         }
         try {
           const res = await safeFetch(API_BASE_URL + '/bank-import/transactions?' + params.toString());
@@ -983,11 +990,15 @@
           console.warn('findBankTransactions: appel backend échoué, fallback local', e);
         }
       }
-      // Fallback local : pagination simulée depuis le modèle complet
+      // Fallback local : filtrage + pagination simulés depuis le modèle complet
       const full = await app().BankImportService.buildBankImport();
       let txs = full.transactions || [];
       if (categorized === true)       txs = txs.filter(t => !!(t.categoryId || (t.splits && t.splits.length > 0)));
       else if (categorized === false) txs = txs.filter(t => !t.categoryId && !(t.splits && t.splits.length > 0));
+      if (trimmedSearch) {
+        const needle = trimmedSearch.toLowerCase();
+        txs = txs.filter(t => (t.label || '').toLowerCase().includes(needle));
+      }
       const totalElements = txs.length;
       const totalPages = Math.max(1, Math.ceil(totalElements / size));
       const safePage = Math.min(page, totalPages - 1);

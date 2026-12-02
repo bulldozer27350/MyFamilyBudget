@@ -83,7 +83,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(categorisee, nonCategorisee), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false);
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         @SuppressWarnings("unchecked")
@@ -93,6 +93,42 @@ class StatementBankImportServiceImplTest {
         java.util.List<Map<String, Object>> transactions = (java.util.List<Map<String, Object>>) body.get("transactions");
         assertThat(transactions).extracting(t -> t.get("id")).containsExactly("tx_non_cat");
         assertThat(body.get("totalElements")).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("findBankTransactions (étape 4) applique la recherche sur le libellé avant la pagination")
+    void testFindBankTransactionsSearchIsAppliedBeforePagination() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionModel virementLoyer = new BankImportModel.BankTransactionModel(
+                "tx_1", "2026-02-01", "Virement Loyer", "", new java.math.BigDecimal("-800.00"), "cat_loyer");
+        BankImportModel.BankTransactionModel supermarche = new BankImportModel.BankTransactionModel(
+                "tx_2", "2026-02-02", "Supermarché Leclerc", "", new java.math.BigDecimal("-80.00"), null);
+        BankImportModel.BankTransactionModel virementSalaire = new BankImportModel.BankTransactionModel(
+                "tx_3", "2026-02-03", "Virement Salaire", "", new java.math.BigDecimal("1500.00"), null);
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(virementLoyer, supermarche, virementSalaire),
+                current.pendingOperations(), current.matchings()));
+
+        // Taille de page de 1 : avant le correctif, "tx_1" et "tx_3" (qui matchent "virement") auraient été
+        // réparties sur deux pages distinctes du jeu non filtré, chacune filtrée après coup côté client.
+        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> firstPage = (Map<String, Object>) firstPageResponse.getBody();
+        assertThat(firstPage.get("totalElements")).isEqualTo(2L);
+        assertThat(firstPage.get("totalPages")).isEqualTo(2);
+
+        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> secondPage = (Map<String, Object>) secondPageResponse.getBody();
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> firstPageTx = (java.util.List<Map<String, Object>>) firstPage.get("transactions");
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> secondPageTx = (java.util.List<Map<String, Object>>) secondPage.get("transactions");
+        assertThat(firstPageTx).extracting(t -> t.get("id")).doesNotContainAnyElementsOf(
+                secondPageTx.stream().map(t -> t.get("id")).toList());
+        assertThat(java.util.List.of(firstPageTx.get(0).get("id"), secondPageTx.get(0).get("id")))
+                .containsExactlyInAnyOrder("tx_1", "tx_3");
     }
 
     @Test

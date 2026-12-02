@@ -174,8 +174,8 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
 
     /** Étape 4 de la migration relationnelle de l'import bancaire : page filtrée, pour la catégorisation. */
     @Override
-    public Map<String, Object> findBankTransactions(Boolean categorized, int page, int size) {
-        BankTransactionPage result = bankTransactionPageReader.findTransactions(categorized, page, size);
+    public Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search) {
+        BankTransactionPage result = bankTransactionPageReader.findTransactions(categorized, search, page, size);
         Map<String, Object> response = new HashMap<>();
         response.put("transactions", result.transactions().stream()
                 .map(bankImportMapper::toTransactionMap)

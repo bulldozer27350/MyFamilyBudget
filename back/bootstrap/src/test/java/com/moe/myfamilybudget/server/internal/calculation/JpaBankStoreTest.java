@@ -174,7 +174,7 @@ class JpaBankStoreTest {
     void findTransactionsFiltersAndPaginatesWithSplits() {
         bankStore().updateBankImport(BANK_IMPORT);
 
-        BankTransactionPage uncategorized = bankStore().findTransactions(false, 0, 10);
+        BankTransactionPage uncategorized = bankStore().findTransactions(false, null, 0, 10);
         assertThat(uncategorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_2");
         assertThat(uncategorized.transactions().get(0).splits())
@@ -182,14 +182,61 @@ class JpaBankStoreTest {
                 .containsExactly("split_1");
         assertThat(uncategorized.totalElements()).isEqualTo(1);
 
-        BankTransactionPage categorized = bankStore().findTransactions(true, 0, 10);
+        BankTransactionPage categorized = bankStore().findTransactions(true, null, 0, 10);
         assertThat(categorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_1");
 
-        BankTransactionPage firstOfOne = bankStore().findTransactions(null, 0, 1);
+        BankTransactionPage firstOfOne = bankStore().findTransactions(null, null, 0, 1);
         assertThat(firstOfOne.transactions()).hasSize(1);
         assertThat(firstOfOne.totalElements()).isEqualTo(2);
         assertThat(firstOfOne.totalPages()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("étape 4 -- la recherche par libellé est appliquée par la requête, avant la pagination")
+    void findTransactionsSearchIsAppliedBeforePagination() {
+        BankImportModel threeTransactions = new BankImportModel(
+                List.of(
+                        new BankImportModel.BankTransactionModel("tx_1", "2026-05-01", "Virement Loyer", "",
+                                new BigDecimal("-800"), "cat_loyer", List.of()),
+                        new BankImportModel.BankTransactionModel("tx_2", "2026-05-02", "Supermarché Leclerc", "",
+                                new BigDecimal("-80"), null, List.of()),
+                        new BankImportModel.BankTransactionModel("tx_3", "2026-05-03", "Virement Salaire", "",
+                                new BigDecimal("1500"), "cat_salaire", List.of())),
+                List.of(
+                        new BankImportModel.CategoryModel("cat_loyer", "Logement", "Depense", "Non"),
+                        new BankImportModel.CategoryModel("cat_salaire", "Revenu", "Revenu", "Non")),
+                List.of());
+        bankStore().updateBankImport(threeTransactions);
+
+        // Taille de page de 1 : avant le correctif, "tx_1" et "tx_3" (qui matchent "virement") auraient été
+        // réparties sur deux pages serveur distinctes, chacune ensuite filtrée après coup côté appelant —
+        // exactement le bug reproduit ici : les deux résultats d'une même recherche doivent apparaître sur
+        // les pages que cette méthode retourne elle-même, pas sur des pages distinctes d'un jeu non filtré.
+        BankTransactionPage firstPage = bankStore().findTransactions(null, "virement", 0, 1);
+        assertThat(firstPage.totalElements()).isEqualTo(2);
+        assertThat(firstPage.totalPages()).isEqualTo(2);
+        assertThat(firstPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_3"); // tri par date desc : 03/05 avant 01/05
+
+        BankTransactionPage secondPage = bankStore().findTransactions(null, "virement", 1, 1);
+        assertThat(secondPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1");
+
+        // La recherche se combine avec le filtre de categorisation existant.
+        BankTransactionPage searchAndCategorized = bankStore().findTransactions(true, "virement", 0, 10);
+        assertThat(searchAndCategorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactlyInAnyOrder("tx_1", "tx_3");
+
+        // Insensible a la casse.
+        BankTransactionPage caseInsensitive = bankStore().findTransactions(null, "LECLERC", 0, 10);
+        assertThat(caseInsensitive.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_2");
+
+        // Recherche sans resultat : page vide, pas une erreur.
+        BankTransactionPage noMatch = bankStore().findTransactions(null, "inexistant", 0, 10);
+        assertThat(noMatch.transactions()).isEmpty();
+        assertThat(noMatch.totalElements()).isZero();
     }
 
     private JpaBankStore bankStore() {

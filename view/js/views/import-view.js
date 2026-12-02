@@ -71,16 +71,25 @@
       key: null,
       dir: "desc"
     },
-    pageSize = 150
+    pageSize = 150,
+    // Filtre géré par le parent (ex. recherche côté serveur, appliquée avant la pagination) pour
+    // une colonne donnée : { key, value, onChange, loading }. Cette colonne n'est alors pas refiltrée
+    // localement (les `rows` reçues sont déjà le résultat filtré), seul l'affichage de son champ est
+    // délégué à `value`/`onChange` au lieu de l'état de filtre local.
+    externalFilter = null
   }) {
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [filters, setFilters] = useState({});
     const [visibleCount, setVisibleCount] = useState(pageSize);
-    const activeFilterCount = Object.values(filters).filter(v => v && String(v).trim() !== "").length;
+    const externalFilterActive = !!(externalFilter && String(externalFilter.value || "").trim() !== "");
+    const activeFilterCount = Object.values(filters).filter(v => v && String(v).trim() !== "").length
+      + (externalFilterActive ? 1 : 0);
     const filteredSorted = useMemo(() => {
       let result = rows || [];
-      if (activeFilterCount > 0) {
-        result = result.filter(r => columns.every(col => {
+      const localFilterColumns = externalFilter ? columns.filter(c => c.key !== externalFilter.key) : columns;
+      const hasActiveLocalFilter = Object.values(filters).some(v => v && String(v).trim() !== "");
+      if (hasActiveLocalFilter) {
+        result = result.filter(r => localFilterColumns.every(col => {
           const term = (filters[col.key] || "").trim().toLowerCase();
           if (!term) return true;
           if (col.filterValue) {
@@ -103,7 +112,7 @@
         });
       }
       return result;
-    }, [rows, columns, filters, activeFilterCount, sortConfig]);
+    }, [rows, columns, filters, externalFilter, sortConfig]);
     const handleSort = key => setSortConfig(prev => prev.key === key ? {
       key,
       dir: prev.dir === "asc" ? "desc" : "asc"
@@ -141,7 +150,10 @@
         color: C?.ink || "#232A2E"
       }
     }, hasMore ? `${visibleRows.length} / ${filteredSorted.length}` : filteredSorted.length), activeFilterCount > 0 ? ` sur ${(rows || []).length}` : ""), activeFilterCount > 0 && /*#__PURE__*/React.createElement("button", {
-      onClick: () => setFilters({}),
+      onClick: () => {
+        setFilters({});
+        if (externalFilter) externalFilter.onChange("");
+      },
       style: btnSmStyle
     }, "✕ Réinitialiser les filtres")), (rows || []).length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
@@ -213,12 +225,19 @@
       value: o.value
     }, o.label))) : /*#__PURE__*/React.createElement("input", {
       type: "text",
-      value: filters[col.key] || "",
-      onChange: e => setFilters(f => ({
-        ...f,
-        [col.key]: e.target.value
-      })),
-      placeholder: "Filtrer…",
+      value: (externalFilter && externalFilter.key === col.key) ? externalFilter.value : (filters[col.key] || ""),
+      onChange: e => {
+        if (externalFilter && externalFilter.key === col.key) {
+          externalFilter.onChange(e.target.value);
+        } else {
+          setFilters(f => ({
+            ...f,
+            [col.key]: e.target.value
+          }));
+        }
+      },
+      placeholder: (externalFilter && externalFilter.key === col.key && externalFilter.loading)
+        ? "Recherche…" : "Filtrer…",
       style: {
         width: "100%",
         fontSize: 11,
@@ -725,6 +744,18 @@
     const [txLoading, setTxLoading] = useState(false);
     const [txRefreshToken, setTxRefreshToken] = useState(0);
     const refreshTxPage = useCallback(() => setTxRefreshToken(t => t + 1), []);
+    // Recherche sur le libellé : appliquée côté serveur, avant la pagination (voir findBankTransactions),
+    // pour que deux résultats d'une même recherche n'apparaissent jamais sur deux pages distinctes.
+    // Différée (debounce) pour éviter un appel réseau à chaque frappe.
+    const [txSearch, setTxSearch] = useState("");
+    const [txSearchDebounced, setTxSearchDebounced] = useState("");
+    useEffect(() => {
+      const handle = setTimeout(() => {
+        setTxSearchDebounced(txSearch.trim());
+        setTxPage(0);
+      }, 300);
+      return () => clearTimeout(handle);
+    }, [txSearch]);
 
     // Charger les métadonnées (mapping, catégories, règles) via getBankImport — sans les transactions
     useEffect(() => {
@@ -768,7 +799,7 @@
       const loadTxPage = async () => {
         setTxLoading(true);
         try {
-          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE);
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
           if (!cancelled) setTxPageData(result);
         } catch (error) {
           console.error("Erreur lors du chargement des transactions paginées:", error);
@@ -778,7 +809,7 @@
       };
       loadTxPage();
       return () => { cancelled = true; };
-    }, [txPage, txCategorizedFilter, txRefreshToken]);
+    }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced]);
 
     const mapping = bankImportData?.columnMapping || {};
     const categories = bankImportData?.categories || [];
@@ -977,7 +1008,7 @@
         console.error("Erreur lors de la mise à jour de la catégorie:", error);
         // En cas d'échec de la mise à jour serveur, on resynchronise la page courante.
         try {
-          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE);
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
           setTxPageData(result);
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
@@ -1586,6 +1617,15 @@
         dir: "desc"
       },
       emptyLabel: txLoading ? "Chargement en cours…" : "Aucune transaction pour ce filtre.",
+      // Le filtre "Libellé" est délégué au serveur (voir findBankTransactions) : il porte sur
+      // l'ensemble des transactions, pas seulement sur la page actuellement affichée — corrige le
+      // cas où deux résultats d'une même recherche se retrouvaient sur deux pages distinctes.
+      externalFilter: {
+        key: "label",
+        value: txSearch,
+        onChange: setTxSearch,
+        loading: txLoading
+      },
       columns: [{
         key: "date",
         label: "Date",
@@ -1775,7 +1815,7 @@
       onSave: async (txId, splits) => {
         await BudgetApi.updateBankTransactionSplits(txId, splits);
         setSplitModalTx(null);
-        const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE);
+        const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)

@@ -37,10 +37,12 @@ public interface BankPointageUseCase {
      *                    catégorisées uniquement ; {@code null} : toutes, sans filtre.
      * @param page        numéro de page, 0-based.
      * @param size        taille de page (nombre de transactions par page).
+     * @param search      filtre texte sur le libellé (recherche insensible à la casse, sous-chaîne),
+     *                    appliqué avant la pagination ; {@code null} ou vide : pas de filtre de recherche.
      * @return une réponse avec les clés {@code transactions}, {@code page}, {@code size},
      *         {@code totalElements}, {@code totalPages}
      */
-    Map<String, Object> findBankTransactions(Boolean categorized, int page, int size);
+    Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search);
 
     /** Remplace le mapping de colonnes de l'import bancaire. */
     void updateBankImportMapping(Map<String, Object> mapping);

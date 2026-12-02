@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -61,11 +62,18 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         events.add(new BankImportMutatedEvent("reset"));
     }
 
-    /** Etape 4/5 : filtre/trie/pagine la liste en memoire, comme le fait le vrai silo cote SQL. */
+    /**
+     * Etape 4/5 : filtre/trie/pagine la liste en memoire, comme le fait le vrai silo cote SQL. Le filtre
+     * {@code search} (libelle, insensible a la casse, sous-chaine) est applique ici avant la pagination,
+     * exactement comme la requete JPQL cote {@code JpaBankStore} : une recherche ne doit jamais repartir ses
+     * resultats sur plusieurs pages distinctes de celles que cette methode retourne elle-meme.
+     */
     @Override
-    public BankTransactionPage findTransactions(Boolean categorized, int page, int size) {
+    public BankTransactionPage findTransactions(Boolean categorized, String search, int page, int size) {
+        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase(Locale.ROOT);
         List<BankImportModel.BankTransactionModel> filtered = bankImport.transactions().stream()
                 .filter(tx -> categorized == null || categorized == !tx.categoryId().isBlank())
+                .filter(tx -> normalizedSearch == null || tx.label().toLowerCase(Locale.ROOT).contains(normalizedSearch))
                 .sorted(Comparator.comparing(BankImportModel.BankTransactionModel::date).reversed())
                 .toList();
 

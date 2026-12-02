@@ -61,6 +61,14 @@ paths:
             minimum: 1
             maximum: 500
           description: Taille de page (nombre de transactions par page), 500 au maximum.
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre texte sur le libelle (recherche insensible a la casse, sous-chaine), applique avant la
+            pagination ; absent ou vide : pas de filtre de recherche.
       responses:
         '200':
           description: Page de transactions
