@@ -26,7 +26,7 @@ COPY back/bootstrap/pom.xml back/bootstrap/pom.xml
 # Cette etape necessite donc elle aussi une authentification sur chaque domain-<nom>-packages.
 RUN --mount=type=cache,target=/root/.m2 \
     --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml,required=true \
-    mvn -f back/pom.xml -q -pl bootstrap -am dependency:go-offline -DexcludeGroupIds=com.moe.myfamilybudget
+    mvn -f back/pom.xml -ntp -pl bootstrap -am dependency:go-offline -DexcludeGroupIds=com.moe.myfamilybudget
 
 # Copie du reste du projet
 # Les *-api/*-core des 10 silos extraits (credit, retirement, tax, wealth, bank-pointage, treasury,
@@ -53,7 +53,7 @@ COPY back/bootstrap back/bootstrap
 # sa fourniture en CI/local.
 RUN --mount=type=cache,target=/root/.m2 \
     --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml,required=true \
-    mvn -f back/pom.xml -q -pl bootstrap -am clean package -DskipTests -Dassembly.skipAssembly=true
+    mvn -f back/pom.xml -ntp -pl bootstrap -am clean package -DskipTests -Dassembly.skipAssembly=true
 
 # =============================================================================
 # Etape 2 : Runtime - image finale, legere, sans outils de build
