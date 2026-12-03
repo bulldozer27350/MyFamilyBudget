@@ -69,6 +69,33 @@ paths:
           description: >
             Filtre texte sur le libelle (recherche insensible a la casse, sous-chaine), applique avant la
             pagination ; absent ou vide : pas de filtre de recherche.
+        - name: dateFilter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre texte sur la date affichee (format JJ/MM/AAAA, sous-chaine, insensible a la casse),
+            applique avant la pagination, comme pour le libelle ; absent ou vide : pas de filtre.
+        - name: amountFilter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre texte sur le montant (sous-chaine de sa representation decimale, virgule ou point admis
+            comme separateur decimal), applique avant la pagination, comme pour le libelle ; absent ou vide :
+            pas de filtre.
+        - name: categoryFilter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre sur la categorie, applique avant la pagination, comme pour le libelle : un identifiant de
+            categorie (correspond aussi aux transactions ventilees portant cette categorie), ou l'un des
+            jetons reserves "__none__" (non categorisee, sans ventilation) et "__split__" (ventilee, quelle
+            que soit la categorie des parts) ; absent ou vide : pas de filtre.
       responses:
         '200':
           description: Page de transactions

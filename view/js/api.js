@@ -960,21 +960,30 @@
     },
 
     /**
-     * Étape 4 — Liste paginée des transactions bancaires, filtrée par état de catégorisation et par
-     * recherche sur le libellé (appliquée avant la pagination : les résultats d'une recherche ne sont
-     * jamais répartis sur plusieurs pages distinctes de celles que cet appel retourne lui-même).
-     * Appelle GET /bank-import/transactions?page=&size=&categorized=&search= (endpoint relationnel).
-     * En mode hors-ligne (pas de fetch disponible) ou si le backend est indisponible,
+     * Étape 4 — Liste paginée des transactions bancaires, filtrée par état de catégorisation et par les
+     * 4 filtres de colonne (libellé, date, montant, catégorie), tous appliqués avant la pagination : les
+     * résultats d'un filtre, quelle que soit la colonne visée, ne sont jamais répartis sur plusieurs pages
+     * distinctes de celles que cet appel retourne lui-même.
+     * Appelle GET /bank-import/transactions?page=&size=&categorized=&search=&dateFilter=&amountFilter=&categoryFilter=
+     * (endpoint relationnel). En mode hors-ligne (pas de fetch disponible) ou si le backend est indisponible,
      * retourne une page synthétisée depuis le modèle local complet.
      *
-     * @param {boolean|null} categorized  true : catégorisées seulement ; false : non catégorisées ; null/undefined : toutes.
-     * @param {number}       page         Numéro de page, 0-based (défaut 0).
-     * @param {number}       size         Taille de page (défaut 100, max 500).
-     * @param {string|null}  [search]     Filtre texte sur le libellé (insensible à la casse, sous-chaîne) ; null/undefined/vide : pas de filtre.
+     * @param {boolean|null} categorized     true : catégorisées seulement ; false : non catégorisées ; null/undefined : toutes.
+     * @param {number}       page            Numéro de page, 0-based (défaut 0).
+     * @param {number}       size            Taille de page (défaut 100, max 500).
+     * @param {string|null}  [search]        Filtre texte sur le libellé (insensible à la casse, sous-chaîne) ; null/undefined/vide : pas de filtre.
+     * @param {string|null}  [dateFilter]    Filtre texte sur la date affichée (format JJ/MM/AAAA, sous-chaîne) ; null/undefined/vide : pas de filtre.
+     * @param {string|null}  [amountFilter]  Filtre texte sur le montant (sous-chaîne de sa représentation décimale) ; null/undefined/vide : pas de filtre.
+     * @param {string|null}  [categoryFilter] Filtre sur la catégorie (identifiant de catégorie, ou jeton réservé
+     *                                        "__none__"/"__split__") ; null/undefined/vide : pas de filtre.
      * @returns {Promise<{transactions: Array, page: number, size: number, totalElements: number, totalPages: number}>}
      */
-    async findBankTransactions(categorized, page = 0, size = 100, search = null) {
+    async findBankTransactions(categorized, page = 0, size = 100, search = null, dateFilter = null,
+        amountFilter = null, categoryFilter = null) {
       const trimmedSearch = (search || '').trim();
+      const trimmedDateFilter = (dateFilter || '').trim();
+      const trimmedAmountFilter = (amountFilter || '').trim();
+      const trimmedCategoryFilter = (categoryFilter || '').trim();
       if (typeof fetch !== 'undefined') {
         const params = new URLSearchParams({ page: String(page), size: String(size) });
         if (categorized !== null && categorized !== undefined) {
@@ -982,6 +991,15 @@
         }
         if (trimmedSearch) {
           params.set('search', trimmedSearch);
+        }
+        if (trimmedDateFilter) {
+          params.set('dateFilter', trimmedDateFilter);
+        }
+        if (trimmedAmountFilter) {
+          params.set('amountFilter', trimmedAmountFilter);
+        }
+        if (trimmedCategoryFilter) {
+          params.set('categoryFilter', trimmedCategoryFilter);
         }
         try {
           const res = await safeFetch(API_BASE_URL + '/bank-import/transactions?' + params.toString());
@@ -998,6 +1016,25 @@
       if (trimmedSearch) {
         const needle = trimmedSearch.toLowerCase();
         txs = txs.filter(t => (t.label || '').toLowerCase().includes(needle));
+      }
+      if (trimmedDateFilter) {
+        const needle = trimmedDateFilter.toLowerCase();
+        txs = txs.filter(t => (t.date || '').split('-').reverse().join('/').toLowerCase().includes(needle));
+      }
+      if (trimmedAmountFilter) {
+        const needle = trimmedAmountFilter.replace(',', '.').replace(/[\s€]/g, '');
+        txs = txs.filter(t => String(t.amount).includes(needle));
+      }
+      if (trimmedCategoryFilter) {
+        const hasSplits = t => Array.isArray(t.splits) && t.splits.length > 0;
+        if (trimmedCategoryFilter === '__none__') {
+          txs = txs.filter(t => !t.categoryId && !hasSplits(t));
+        } else if (trimmedCategoryFilter === '__split__') {
+          txs = txs.filter(t => hasSplits(t));
+        } else {
+          txs = txs.filter(t => t.categoryId === trimmedCategoryFilter
+            || (hasSplits(t) && t.splits.some(s => s.categoryId === trimmedCategoryFilter)));
+        }
       }
       const totalElements = txs.length;
       const totalPages = Math.max(1, Math.ceil(totalElements / size));

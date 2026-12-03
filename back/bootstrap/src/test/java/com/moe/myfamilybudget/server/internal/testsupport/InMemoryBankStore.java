@@ -63,17 +63,30 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
     }
 
     /**
-     * Etape 4/5 : filtre/trie/pagine la liste en memoire, comme le fait le vrai silo cote SQL. Le filtre
-     * {@code search} (libelle, insensible a la casse, sous-chaine) est applique ici avant la pagination,
-     * exactement comme la requete JPQL cote {@code JpaBankStore} : une recherche ne doit jamais repartir ses
-     * resultats sur plusieurs pages distinctes de celles que cette methode retourne elle-meme.
+     * Etape 4/5 : filtre/trie/pagine la liste en memoire, comme le fait le vrai silo cote SQL. Les 4 filtres
+     * de colonne (libelle, date, montant, categorie) sont tous appliques ici avant la pagination, exactement
+     * comme la requete JPQL cote {@code JpaBankStore} : un filtre, quelle que soit la colonne visee, ne doit
+     * jamais repartir ses resultats sur plusieurs pages distinctes de celles que cette methode retourne
+     * elle-meme.
      */
     @Override
-    public BankTransactionPage findTransactions(Boolean categorized, String search, int page, int size) {
+    public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
+            String amountFilter, String categoryFilter, int page, int size) {
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase(Locale.ROOT);
+        String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank())
+                ? null : dateFilter.trim().toLowerCase(Locale.ROOT);
+        String normalizedAmountFilter = (amountFilter == null || amountFilter.isBlank())
+                ? null : amountFilter.trim().replace(",", ".").replaceAll("[\\s€]", "");
+        String normalizedCategoryFilter = (categoryFilter == null || categoryFilter.isBlank())
+                ? null : categoryFilter.trim();
         List<BankImportModel.BankTransactionModel> filtered = bankImport.transactions().stream()
                 .filter(tx -> categorized == null || categorized == !tx.categoryId().isBlank())
                 .filter(tx -> normalizedSearch == null || tx.label().toLowerCase(Locale.ROOT).contains(normalizedSearch))
+                .filter(tx -> normalizedDateFilter == null
+                        || displayDate(tx.date()).toLowerCase(Locale.ROOT).contains(normalizedDateFilter))
+                .filter(tx -> normalizedAmountFilter == null
+                        || tx.amount().toPlainString().contains(normalizedAmountFilter))
+                .filter(tx -> matchesCategoryFilter(tx, normalizedCategoryFilter))
                 .sorted(Comparator.comparing(BankImportModel.BankTransactionModel::date).reversed())
                 .toList();
 
@@ -83,6 +96,34 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
 
         return new BankTransactionPage(filtered.subList(fromIndex, toIndex), page, size, filtered.size(),
                 totalPages);
+    }
+
+    /** Reconstruit la date affichee (JJ/MM/AAAA) a partir de la date ISO stockee, comme la vue cote client. */
+    private static String displayDate(String isoDate) {
+        String[] parts = isoDate.split("-");
+        return parts.length == 3 ? parts[2] + "/" + parts[1] + "/" + parts[0] : isoDate;
+    }
+
+    /**
+     * {@code categoryFilter} reconnait, outre un identifiant de categorie (compare a la transaction elle-meme
+     * ou a l'une de ses ventilations), les jetons reserves {@code "__none__"} (aucune categorie, aucune
+     * ventilation) et {@code "__split__"} (au moins une ventilation, quelle que soit sa categorie) — meme
+     * logique que {@code BankTransactionRepository#search} cote reel.
+     */
+    private static boolean matchesCategoryFilter(BankImportModel.BankTransactionModel tx, String categoryFilter) {
+        if (categoryFilter == null) {
+            return true;
+        }
+        boolean hasSplits = tx.splits() != null && !tx.splits().isEmpty();
+        if (categoryFilter.equals("__none__")) {
+            return tx.categoryId().isBlank() && !hasSplits;
+        }
+        if (categoryFilter.equals("__split__")) {
+            return hasSplits;
+        }
+        return categoryFilter.equals(tx.categoryId())
+                || (hasSplits && tx.splits().stream()
+                        .anyMatch(s -> categoryFilter.equals(s.categoryId())));
     }
 
     /** Évènements {@link BankImportMutatedEvent} publiés depuis la création du silo, dans l'ordre. */

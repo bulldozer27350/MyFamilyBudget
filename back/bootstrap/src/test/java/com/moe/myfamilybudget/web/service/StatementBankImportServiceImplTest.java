@@ -83,7 +83,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(categorisee, nonCategorisee), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null);
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null, null, null, null);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         @SuppressWarnings("unchecked")
@@ -112,13 +112,15 @@ class StatementBankImportServiceImplTest {
 
         // Taille de page de 1 : avant le correctif, "tx_1" et "tx_3" (qui matchent "virement") auraient été
         // réparties sur deux pages distinctes du jeu non filtré, chacune filtrée après coup côté client.
-        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement");
+        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement", null, null,
+                null);
         @SuppressWarnings("unchecked")
         Map<String, Object> firstPage = (Map<String, Object>) firstPageResponse.getBody();
         assertThat(firstPage.get("totalElements")).isEqualTo(2L);
         assertThat(firstPage.get("totalPages")).isEqualTo(2);
 
-        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement");
+        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement", null, null,
+                null);
         @SuppressWarnings("unchecked")
         Map<String, Object> secondPage = (Map<String, Object>) secondPageResponse.getBody();
         @SuppressWarnings("unchecked")
@@ -129,6 +131,28 @@ class StatementBankImportServiceImplTest {
                 secondPageTx.stream().map(t -> t.get("id")).toList());
         assertThat(java.util.List.of(firstPageTx.get(0).get("id"), secondPageTx.get(0).get("id")))
                 .containsExactlyInAnyOrder("tx_1", "tx_3");
+    }
+
+    @Test
+    @DisplayName("findBankTransactions (étape 4) applique le filtre de catégorie avant la pagination")
+    void testFindBankTransactionsCategoryFilterIsAppliedBeforePagination() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionModel loyer = new BankImportModel.BankTransactionModel(
+                "tx_1", "2026-02-01", "Loyer", "", new java.math.BigDecimal("-800.00"), "cat_loyer");
+        BankImportModel.BankTransactionModel supermarche = new BankImportModel.BankTransactionModel(
+                "tx_2", "2026-02-02", "Supermarché", "", new java.math.BigDecimal("-80.00"), "cat_courses");
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(loyer, supermarche), current.pendingOperations(), current.matchings()));
+
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, null, null, null, null, "cat_loyer");
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) response.getBody();
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> transactions = (java.util.List<Map<String, Object>>) body.get("transactions");
+        assertThat(transactions).extracting(t -> t.get("id")).containsExactly("tx_1");
+        assertThat(body.get("totalElements")).isEqualTo(1L);
     }
 
     @Test

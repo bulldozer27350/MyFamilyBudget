@@ -72,21 +72,24 @@
       dir: "desc"
     },
     pageSize = 150,
-    // Filtre géré par le parent (ex. recherche côté serveur, appliquée avant la pagination) pour
-    // une colonne donnée : { key, value, onChange, loading }. Cette colonne n'est alors pas refiltrée
-    // localement (les `rows` reçues sont déjà le résultat filtré), seul l'affichage de son champ est
-    // délégué à `value`/`onChange` au lieu de l'état de filtre local.
-    externalFilter = null
+    // Filtres gérés par le parent (ex. recherche côté serveur, appliquée avant la pagination), un par
+    // colonne concernée : [{ key, value, onChange, loading, options? }]. Chacune de ces colonnes n'est
+    // alors pas refiltrée localement (les `rows` reçues sont déjà le résultat filtré) : seul l'affichage
+    // de son champ est délégué à `value`/`onChange` au lieu de l'état de filtre local. `options`, quand
+    // présent, fait afficher un <select> (comme `col.filterOptions` pour un filtre local) plutôt qu'un
+    // champ texte.
+    externalFilters = []
   }) {
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [filters, setFilters] = useState({});
     const [visibleCount, setVisibleCount] = useState(pageSize);
-    const externalFilterActive = !!(externalFilter && String(externalFilter.value || "").trim() !== "");
+    const externalFilterKeys = externalFilters.map(ef => ef.key);
+    const activeExternalFilterCount = externalFilters.filter(ef => String(ef.value || "").trim() !== "").length;
     const activeFilterCount = Object.values(filters).filter(v => v && String(v).trim() !== "").length
-      + (externalFilterActive ? 1 : 0);
+      + activeExternalFilterCount;
     const filteredSorted = useMemo(() => {
       let result = rows || [];
-      const localFilterColumns = externalFilter ? columns.filter(c => c.key !== externalFilter.key) : columns;
+      const localFilterColumns = columns.filter(c => !externalFilterKeys.includes(c.key));
       const hasActiveLocalFilter = Object.values(filters).some(v => v && String(v).trim() !== "");
       if (hasActiveLocalFilter) {
         result = result.filter(r => localFilterColumns.every(col => {
@@ -112,7 +115,7 @@
         });
       }
       return result;
-    }, [rows, columns, filters, externalFilter, sortConfig]);
+    }, [rows, columns, filters, externalFilterKeys, sortConfig]);
     const handleSort = key => setSortConfig(prev => prev.key === key ? {
       key,
       dir: prev.dir === "asc" ? "desc" : "asc"
@@ -132,6 +135,51 @@
     useEffect(() => {
       setVisibleCount(pageSize);
     }, [filters, sortConfig, pageSize]);
+    // Rendu de la cellule de filtre d'une colonne : un <select> si un filtre externe (serveur) déclare
+    // des `options`, ou si la colonne déclare des `filterOptions` (filtre local) ; un champ texte sinon.
+    // Extrait du rendu principal (plutôt qu'un ternaire/IIFE en ligne) pour rester lisible.
+    const renderFilterCell = col => {
+      const ext = externalFilters.find(ef => ef.key === col.key);
+      const selectOptions = (ext && ext.options) || col.filterOptions;
+      const commonStyle = {
+        width: "100%",
+        fontSize: 11,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: 4,
+        background: C?.panel || "#FFFFFF"
+      };
+      if (selectOptions) {
+        return /*#__PURE__*/React.createElement("select", {
+          value: ext ? ext.value : (filters[col.key] || ""),
+          onChange: e => {
+            if (ext) {
+              ext.onChange(e.target.value);
+            } else {
+              setFilters(f => ({ ...f, [col.key]: e.target.value }));
+            }
+          },
+          style: { ...commonStyle, padding: "3px 4px" }
+        }, /*#__PURE__*/React.createElement("option", {
+          value: ""
+        }, "Tous"), selectOptions.map(o => /*#__PURE__*/React.createElement("option", {
+          key: o.value,
+          value: o.value
+        }, o.label)));
+      }
+      return /*#__PURE__*/React.createElement("input", {
+        type: "text",
+        value: ext ? ext.value : (filters[col.key] || ""),
+        onChange: e => {
+          if (ext) {
+            ext.onChange(e.target.value);
+          } else {
+            setFilters(f => ({ ...f, [col.key]: e.target.value }));
+          }
+        },
+        placeholder: (ext && ext.loading) ? "Recherche…" : "Filtrer…",
+        style: { ...commonStyle, padding: "3px 6px", textAlign: col.align, boxSizing: "border-box" }
+      });
+    };
     const visibleRows = filteredSorted.slice(0, visibleCount);
     const hasMore = filteredSorted.length > visibleRows.length;
 
@@ -152,7 +200,7 @@
     }, hasMore ? `${visibleRows.length} / ${filteredSorted.length}` : filteredSorted.length), activeFilterCount > 0 ? ` sur ${(rows || []).length}` : ""), activeFilterCount > 0 && /*#__PURE__*/React.createElement("button", {
       onClick: () => {
         setFilters({});
-        if (externalFilter) externalFilter.onChange("");
+        externalFilters.forEach(ef => ef.onChange(""));
       },
       style: btnSmStyle
     }, "✕ Réinitialiser les filtres")), (rows || []).length === 0 ? /*#__PURE__*/React.createElement("div", {
@@ -204,51 +252,7 @@
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
         background: C?.panelAlt || "#EFEAE0"
       }
-    }, col.filterOptions ? /*#__PURE__*/React.createElement("select", {
-      value: filters[col.key] || "",
-      onChange: e => setFilters(f => ({
-        ...f,
-        [col.key]: e.target.value
-      })),
-      style: {
-        width: "100%",
-        fontSize: 11,
-        padding: "3px 4px",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 4,
-        background: C?.panel || "#FFFFFF"
-      }
-    }, /*#__PURE__*/React.createElement("option", {
-      value: ""
-    }, "Tous"), col.filterOptions.map(o => /*#__PURE__*/React.createElement("option", {
-      key: o.value,
-      value: o.value
-    }, o.label))) : /*#__PURE__*/React.createElement("input", {
-      type: "text",
-      value: (externalFilter && externalFilter.key === col.key) ? externalFilter.value : (filters[col.key] || ""),
-      onChange: e => {
-        if (externalFilter && externalFilter.key === col.key) {
-          externalFilter.onChange(e.target.value);
-        } else {
-          setFilters(f => ({
-            ...f,
-            [col.key]: e.target.value
-          }));
-        }
-      },
-      placeholder: (externalFilter && externalFilter.key === col.key && externalFilter.loading)
-        ? "Recherche…" : "Filtrer…",
-      style: {
-        width: "100%",
-        fontSize: 11,
-        padding: "3px 6px",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 4,
-        background: C?.panel || "#FFFFFF",
-        textAlign: col.align,
-        boxSizing: "border-box"
-      }
-    }))))), /*#__PURE__*/React.createElement("tbody", null, filteredSorted.length === 0 ? /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+    }, renderFilterCell(col))))), /*#__PURE__*/React.createElement("tbody", null, filteredSorted.length === 0 ? /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
       colSpan: columns.length,
       style: {
         padding: "16px 7px",
@@ -744,18 +748,33 @@
     const [txLoading, setTxLoading] = useState(false);
     const [txRefreshToken, setTxRefreshToken] = useState(0);
     const refreshTxPage = useCallback(() => setTxRefreshToken(t => t + 1), []);
-    // Recherche sur le libellé : appliquée côté serveur, avant la pagination (voir findBankTransactions),
-    // pour que deux résultats d'une même recherche n'apparaissent jamais sur deux pages distinctes.
-    // Différée (debounce) pour éviter un appel réseau à chaque frappe.
+    // Filtres de colonne (libellé, date, montant) : tous appliqués côté serveur, avant la pagination (voir
+    // findBankTransactions), pour que deux résultats d'un même filtre n'apparaissent jamais sur deux pages
+    // distinctes — quelle que soit la colonne filtrée. Différés (debounce) pour éviter un appel réseau à
+    // chaque frappe. Le filtre Catégorie (sélection, pas de frappe) n'a pas besoin de ce différé : voir
+    // setTxCategoryFilter plus bas.
     const [txSearch, setTxSearch] = useState("");
+    const [txDateFilter, setTxDateFilter] = useState("");
+    const [txAmountFilter, setTxAmountFilter] = useState("");
+    const [txCategoryFilter, setTxCategoryFilter] = useState("");
     const [txSearchDebounced, setTxSearchDebounced] = useState("");
+    const [txDateFilterDebounced, setTxDateFilterDebounced] = useState("");
+    const [txAmountFilterDebounced, setTxAmountFilterDebounced] = useState("");
     useEffect(() => {
       const handle = setTimeout(() => {
         setTxSearchDebounced(txSearch.trim());
+        setTxDateFilterDebounced(txDateFilter.trim());
+        setTxAmountFilterDebounced(txAmountFilter.trim());
         setTxPage(0);
       }, 300);
       return () => clearTimeout(handle);
-    }, [txSearch]);
+    }, [txSearch, txDateFilter, txAmountFilter]);
+    // Changement de catégorie : filtre par sélection (pas de frappe à différer), applique immédiatement
+    // et revient en page 0 comme les autres filtres.
+    const setTxCategoryFilterAndResetPage = value => {
+      setTxCategoryFilter(value);
+      setTxPage(0);
+    };
 
     // Charger les métadonnées (mapping, catégories, règles) via getBankImport — sans les transactions
     useEffect(() => {
@@ -799,7 +818,8 @@
       const loadTxPage = async () => {
         setTxLoading(true);
         try {
-          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
           if (!cancelled) setTxPageData(result);
         } catch (error) {
           console.error("Erreur lors du chargement des transactions paginées:", error);
@@ -809,7 +829,8 @@
       };
       loadTxPage();
       return () => { cancelled = true; };
-    }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced]);
+    }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced, txDateFilterDebounced,
+        txAmountFilterDebounced, txCategoryFilter]);
 
     const mapping = bankImportData?.columnMapping || {};
     const categories = bankImportData?.categories || [];
@@ -1008,7 +1029,8 @@
         console.error("Erreur lors de la mise à jour de la catégorie:", error);
         // En cas d'échec de la mise à jour serveur, on resynchronise la page courante.
         try {
-          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
           setTxPageData(result);
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
@@ -1617,15 +1639,41 @@
         dir: "desc"
       },
       emptyLabel: txLoading ? "Chargement en cours…" : "Aucune transaction pour ce filtre.",
-      // Le filtre "Libellé" est délégué au serveur (voir findBankTransactions) : il porte sur
-      // l'ensemble des transactions, pas seulement sur la page actuellement affichée — corrige le
-      // cas où deux résultats d'une même recherche se retrouvaient sur deux pages distinctes.
-      externalFilter: {
+      // Les 4 filtres de colonne (Date, Libellé, Montant, Catégorie) sont tous délégués au serveur (voir
+      // findBankTransactions) : chacun porte sur l'ensemble des transactions, pas seulement sur la page
+      // actuellement affichée — corrige le cas où les résultats d'un même filtre, quelle que soit la
+      // colonne, se retrouvaient répartis sur plusieurs pages distinctes.
+      externalFilters: [{
+        key: "date",
+        value: txDateFilter,
+        onChange: setTxDateFilter,
+        loading: txLoading
+      }, {
         key: "label",
         value: txSearch,
         onChange: setTxSearch,
         loading: txLoading
-      },
+      }, {
+        key: "amount",
+        value: txAmountFilter,
+        onChange: setTxAmountFilter,
+        loading: txLoading
+      }, {
+        key: "categoryId",
+        value: txCategoryFilter,
+        onChange: setTxCategoryFilterAndResetPage,
+        loading: txLoading,
+        options: [{
+          value: "__none__",
+          label: "Non catégorisé"
+        }, {
+          value: "__split__",
+          label: "✂ Ventilées"
+        }, ...sortedCategories.map(c => ({
+          value: c.id,
+          label: c.label
+        }))]
+      }],
       columns: [{
         key: "date",
         label: "Date",
@@ -1651,24 +1699,7 @@
         align: "left",
         value: t => t.splits && t.splits.length > 0
           ? `Ventilée (${t.splits.length})`
-          : (categories.find(c => c.id === t.categoryId)?.label || ""),
-        filterOptions: [{
-          value: "__none__",
-          label: "Non catégorisé"
-        }, {
-          value: "__split__",
-          label: "✂ Ventilées"
-        }, ...sortedCategories.map(c => ({
-          value: c.label,
-          label: c.label
-        }))],
-        filterValue: t => {
-          if (t.splits && t.splits.length > 0) {
-            const splitCatLabels = t.splits.map(s => categories.find(c => c.id === s.categoryId)?.label).filter(Boolean);
-            return ["__split__", ...splitCatLabels];
-          }
-          return t.categoryId ? categories.find(c => c.id === t.categoryId)?.label || "" : "__none__";
-        }
+          : (categories.find(c => c.id === t.categoryId)?.label || "")
       }],
       renderRow: t => {
         const hasSplits = Array.isArray(t.splits) && t.splits.length > 0;
@@ -1815,7 +1846,8 @@
       onSave: async (txId, splits) => {
         await BudgetApi.updateBankTransactionSplits(txId, splits);
         setSplitModalTx(null);
-        const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE, txSearchDebounced);
+        const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
+          txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)

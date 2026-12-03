@@ -33,16 +33,24 @@ public interface BankPointageUseCase {
      * page de transactions filtrée par état de catégorisation, pour l'écran de catégorisation (évite de
      * charger l'intégralité des transactions importées, contrairement à {@link #getBankImport()}).
      *
-     * @param categorized {@code true} : transactions déjà catégorisées uniquement ; {@code false} : non
-     *                    catégorisées uniquement ; {@code null} : toutes, sans filtre.
-     * @param page        numéro de page, 0-based.
-     * @param size        taille de page (nombre de transactions par page).
-     * @param search      filtre texte sur le libellé (recherche insensible à la casse, sous-chaîne),
-     *                    appliqué avant la pagination ; {@code null} ou vide : pas de filtre de recherche.
+     * @param categorized    {@code true} : transactions déjà catégorisées uniquement ; {@code false} : non
+     *                       catégorisées uniquement ; {@code null} : toutes, sans filtre.
+     * @param page           numéro de page, 0-based.
+     * @param size           taille de page (nombre de transactions par page).
+     * @param search         filtre texte sur le libellé (recherche insensible à la casse, sous-chaîne),
+     *                       appliqué avant la pagination ; {@code null} ou vide : pas de filtre de recherche.
+     * @param dateFilter     filtre texte sur la date affichée (format JJ/MM/AAAA, sous-chaîne), appliqué avant
+     *                       la pagination comme {@code search} ; {@code null} ou vide : pas de filtre.
+     * @param amountFilter   filtre texte sur le montant (sous-chaîne de sa représentation décimale), appliqué
+     *                       avant la pagination comme {@code search} ; {@code null} ou vide : pas de filtre.
+     * @param categoryFilter filtre sur la catégorie (identifiant de catégorie, ou jeton réservé
+     *                       {@code "__none__"}/{@code "__split__"}), appliqué avant la pagination comme
+     *                       {@code search} ; {@code null} ou vide : pas de filtre.
      * @return une réponse avec les clés {@code transactions}, {@code page}, {@code size},
      *         {@code totalElements}, {@code totalPages}
      */
-    Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search);
+    Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
+            String dateFilter, String amountFilter, String categoryFilter);
 
     /** Remplace le mapping de colonnes de l'import bancaire. */
     void updateBankImportMapping(Map<String, Object> mapping);
