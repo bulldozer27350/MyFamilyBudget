@@ -1,10 +1,12 @@
 name: CI/CD
 
 # Phase 1 du pipeline de deploiement continu :
-#   1) build-and-test  : compile le backend, lance les tests unitaires Java,
-#                         le smoke test JS et la suite e2e Playwright.
-#   2) build-and-push   : uniquement si build-and-test est vert, construit
-#                         l'image Docker et la publie sur Docker Hub.
+#   1) build-and-test  : compile le backend (mvn package, qui inclut les tests), lance les
+#                         tests unitaires Java, le smoke test JS et la suite e2e Playwright,
+#                         puis publie le jar executable produit en artefact GitHub Actions.
+#   2) build-and-push   : uniquement si build-and-test est vert, recupere ce jar (aucune
+#                         compilation Maven n'a lieu dans ce job ni dans le Dockerfile) et
+#                         publie l'image Docker sur Docker Hub.
 #                         - push sur main      -> :latest + :sha-xxxxxxx (inchange)
 #                         - tag vX.Y.Z (Lot 3) -> :vX.Y.Z uniquement (:latest et
 #                           :sha-xxxxxxx ne sont pas touches par un tag de release)
@@ -161,12 +163,48 @@ jobs:
           </settings>
           EOF
 
-      - name: Backend unit tests (mvn test)
+      - name: Compute short SHA tag
+        id: vars
+        run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Lot 3 : sur un tag de release vX.Y.Z, le build-info embarque exceptionnellement la
+      # version figee plutot que le SHA court, pour que l'image et le zip portable (release.yml)
+      # affichent la meme version applicative.
+      - name: Compute build version
+        id: build_version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "value=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=sha-${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Deplace depuis build-and-push : doit desormais s'executer AVANT "mvn package" pour que
+      # maven-resources-plugin (embed-frontend-assets, voir back/bootstrap/pom.xml) embarque ce
+      # fichier dans le jar, puisque build-and-push ne relance plus aucune compilation.
+      - name: Generate build-info.json
+        run: |
+          mkdir -p view/assets
+          cat > view/assets/build-info.json <<EOF
+          {
+            "version": "${{ steps.build_version.outputs.value }}",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat view/assets/build-info.json
+
+      # Remplace l'ancien "mvn ... test" : la phase package englobe la phase test (les tests
+      # s'executent toujours et font toujours echouer le job en cas de regression), et produit
+      # en plus le jar executable dans la meme compilation du reactor, sans repasser par "clean"
+      # (le reactor est deja a froid sur un runner ephemere). Objectif : ne plus jamais recompiler
+      # une seconde fois dans build-and-push (voir le jar recupere en artefact plus bas), qui
+      # dupliquait integralement ce travail a l'interieur de Docker.
+      - name: Backend unit tests + build du jar executable (mvn package)
         env:
           MFB_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/myfamilybudget
           MFB_TEST_POSTGRES_USER: myfamilybudget
           MFB_TEST_POSTGRES_PASSWORD: myfamilybudget
-        run: mvn -f back/pom.xml -B -pl bootstrap -am test
+        run: mvn -f back/pom.xml -B -pl bootstrap -am package -Dassembly.skipAssembly=true
 
       # VT-600 : aucun test obligatoire ne doit etre ignore ou desactive (la variante PostgreSQL
       # de RestartPersistenceTest doit s'etre executee, le service postgres ci-dessus etant present).
@@ -189,6 +227,17 @@ jobs:
           name: playwright-report
           path: tests/e2e/report
           retention-days: 7
+
+      # Jar deja construit ci-dessus (mvn package), recupere tel quel par build-and-push : plus
+      # aucune compilation Maven n'a lieu dans le build Docker (voir Dockerfile et le job
+      # build-and-push). *.jar exclut *.jar.original (artefact brut conserve par le plugin Spring
+      # Boot avant repackage), qui ne nous interesse pas ici.
+      - name: Upload du jar executable (artefact pour build-and-push)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: back/bootstrap/target/*.jar
+          retention-days: 1
 
   publish-bom:
     name: Publication du BOM sur GitHub Packages
@@ -255,15 +304,21 @@ jobs:
     needs: build-and-test
     if: success()
     runs-on: ubuntu-latest
-    # packages: read necessaire a la resolution de myfamilybudget-bom/infra-jpa (serveur
-    # mfb-packages ci-dessous, authentifie via GITHUB_TOKEN) : voir le commentaire du job
-    # build-and-test ci-dessus.
+    # packages: read n'est plus necessaire ici : le jar executable est deja construit par
+    # build-and-test (qui a besoin, lui, de resoudre les *-api/*-core des silos extraits depuis
+    # GitHub Packages) et recupere ci-dessous en artefact. Ce job ne fait plus tourner Maven du
+    # tout, donc plus aucune authentification GitHub Packages n'est requise dans Docker.
     permissions:
       contents: read
-      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Telechargement du jar executable (construit par build-and-test)
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: back/bootstrap/target
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -274,108 +329,12 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # Calcule ici (et non plus dans build-and-test) car uniquement utilise pour nommer l'image
+      # Docker ci-dessous (voir "Compute Docker image tags") ; le build-info.json embarque dans le
+      # jar est, lui, desormais genere et calcule cote build-and-test, avant "mvn package".
       - name: Compute short SHA tag
         id: vars
         run: echo "sha_short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      # Lot 3 : sur un push main, comportement inchange (sha-xxxxxxx). Sur un tag de
-      # release vX.Y.Z, le build-info embarque exceptionnellement la version figee
-      # plutot que le SHA court, pour que l'image et le zip portable (release.yml)
-      # affichent la meme version applicative.
-      - name: Compute build version
-        id: build_version
-        run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            echo "value=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=sha-${{ steps.vars.outputs.sha_short }}" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Generate build-info.json
-        run: |
-          mkdir -p view/assets
-          cat > view/assets/build-info.json <<EOF
-          {
-            "version": "${{ steps.build_version.outputs.value }}",
-            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          }
-          EOF
-          cat view/assets/build-info.json
-
-      # Le Dockerfile resout les *-api/*-core des silos extraits depuis GitHub Packages (un
-      # <repository> par silo dans back/pom.xml) au lieu de les copier en source : ces depots
-      # exigent une authentification meme en lecture. Le settings.xml porteur des tokens n'est
-      # jamais copie dans le contexte ni dans une couche de l'image, uniquement fourni via secret
-      # BuildKit (secret-files ci-dessous).
-      - name: Generation du settings.xml Maven (secret Docker build, lecture des silos externes)
-        run: |
-          mkdir -p "$RUNNER_TEMP/maven"
-          cat > "$RUNNER_TEMP/maven/settings.xml" <<EOF
-          <settings>
-            <servers>
-              <server>
-                <id>mfb-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.GITHUB_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-credit-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_CREDIT_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-retirement-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_RETIREMENT_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-tax-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_TAX_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-wealth-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_WEALTH_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-bank-pointage-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_BANK_POINTAGE_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-treasury-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_TREASURY_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-analysis-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_ANALYSIS_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-goals-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_GOALS_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-settings-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_SETTINGS_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-notifications-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_NOTIFICATIONS_PACKAGES_READ_TOKEN }}</password>
-              </server>
-              <server>
-                <id>domain-market-packages</id>
-                <username>${{ github.actor }}</username>
-                <password>${{ secrets.DOMAIN_MARKET_PACKAGES_READ_TOKEN }}</password>
-              </server>
-            </servers>
-          </settings>
-          EOF
 
       # Lot 3 : sur un tag de release vX.Y.Z, seul le tag d'image moetourneau/myfamilybudget:vX.Y.Z
       # est pousse (:latest et :sha-xxxxxxx restent le reflet du dernier push sur main et ne sont
@@ -398,6 +357,9 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           fi
 
+      # Plus de secret-files : le Dockerfile ne lance plus Maven et n'a donc plus besoin
+      # d'authentification GitHub Packages. Le contexte contient desormais le jar deja construit
+      # (telecharge ci-dessus), ce qui ramene ce build Docker a une poignee de couches COPY.
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -407,5 +369,3 @@ jobs:
           tags: ${{ steps.docker_tags.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          secret-files: |
-            maven_settings=${{ runner.temp }}/maven/settings.xml

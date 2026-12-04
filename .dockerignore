@@ -1,4 +1,10 @@
 **/target/
+# Le jar executable (deja construit par build-and-test, voir ci-cd.yml) est le seul contenu de
+# target/ dont ce Dockerfile a besoin : on le re-inclut explicitement malgre l'exclusion generale
+# ci-dessus (ignoree par defaut, sinon Docker ne descend meme pas dans le dossier).
+!back/bootstrap/target/
+back/bootstrap/target/*
+!back/bootstrap/target/*.jar
 node_modules/
 dist/
 .git/
