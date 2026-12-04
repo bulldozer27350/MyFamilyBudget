@@ -34,6 +34,13 @@ jobs:
   build-and-test:
     name: Build & tests (backend + JS + e2e)
     runs-on: ubuntu-latest
+    # packages: read necessaire a la resolution de myfamilybudget-bom/infra-jpa (serveur
+    # mfb-packages ci-dessous, authentifie via GITHUB_TOKEN) : sans elle, chaque lookup
+    # de metadata echoue en 401 et Maven retente d'autres depots enregistres, ce qui a
+    # mesurablement allonge le job build-and-push (cf. commit precedent, Reactor Summary).
+    permissions:
+      contents: read
+      packages: read
     # PostgreSQL pour la variante PostgreSQL de RestartPersistenceTest (VT-320).
     # Les autres tests backend restent sur H2.
     services:
@@ -90,6 +97,11 @@ jobs:
           cat > ~/.m2/settings.xml <<EOF
           <settings>
             <servers>
+              <server>
+                <id>mfb-packages</id>
+                <username>${{ github.actor }}</username>
+                <password>${{ secrets.GITHUB_TOKEN }}</password>
+              </server>
               <server>
                 <id>domain-credit-packages</id>
                 <username>${{ github.actor }}</username>
@@ -243,6 +255,12 @@ jobs:
     needs: build-and-test
     if: success()
     runs-on: ubuntu-latest
+    # packages: read necessaire a la resolution de myfamilybudget-bom/infra-jpa (serveur
+    # mfb-packages ci-dessous, authentifie via GITHUB_TOKEN) : voir le commentaire du job
+    # build-and-test ci-dessus.
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -295,6 +313,11 @@ jobs:
           cat > "$RUNNER_TEMP/maven/settings.xml" <<EOF
           <settings>
             <servers>
+              <server>
+                <id>mfb-packages</id>
+                <username>${{ github.actor }}</username>
+                <password>${{ secrets.GITHUB_TOKEN }}</password>
+              </server>
               <server>
                 <id>domain-credit-packages</id>
                 <username>${{ github.actor }}</username>
