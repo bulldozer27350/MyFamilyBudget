@@ -46,11 +46,18 @@ public interface BankPointageUseCase {
      * @param categoryFilter filtre sur la catégorie (identifiant de catégorie, ou jeton réservé
      *                       {@code "__none__"}/{@code "__split__"}), appliqué avant la pagination comme
      *                       {@code search} ; {@code null} ou vide : pas de filtre.
+     * @param sortBy         colonne de tri ({@code "date"}, {@code "label"} ou {@code "amount"}), appliqué
+     *                       avant la pagination ; toute autre valeur (y compris {@code null}, vide, ou une
+     *                       colonne non triable comme la catégorie) retombe sur le tri par défaut (date
+     *                       décroissante).
+     * @param sortDir        sens du tri ({@code "asc"} ou {@code "desc"} ; toute autre valeur, y compris
+     *                       {@code null}, équivaut à {@code "desc"}) ; ignoré si {@code sortBy} n'est pas
+     *                       reconnu.
      * @return une réponse avec les clés {@code transactions}, {@code page}, {@code size},
      *         {@code totalElements}, {@code totalPages}
      */
     Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
-            String dateFilter, String amountFilter, String categoryFilter);
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir);
 
     /** Remplace le mapping de colonnes de l'import bancaire. */
     void updateBankImportMapping(Map<String, Object> mapping);

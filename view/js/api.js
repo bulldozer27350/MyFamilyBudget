@@ -961,10 +961,10 @@
 
     /**
      * Étape 4 — Liste paginée des transactions bancaires, filtrée par état de catégorisation et par les
-     * 4 filtres de colonne (libellé, date, montant, catégorie), tous appliqués avant la pagination : les
-     * résultats d'un filtre, quelle que soit la colonne visée, ne sont jamais répartis sur plusieurs pages
-     * distinctes de celles que cet appel retourne lui-même.
-     * Appelle GET /bank-import/transactions?page=&size=&categorized=&search=&dateFilter=&amountFilter=&categoryFilter=
+     * 4 filtres de colonne (libellé, date, montant, catégorie), triée (sortBy/sortDir), le tout appliqué
+     * avant la pagination : les résultats d'un filtre ou l'ordre d'un tri, quelle que soit la colonne visée,
+     * ne sont jamais répartis sur plusieurs pages distinctes de celles que cet appel retourne lui-même.
+     * Appelle GET /bank-import/transactions?page=&size=&categorized=&search=&dateFilter=&amountFilter=&categoryFilter=&sortBy=&sortDir=
      * (endpoint relationnel). En mode hors-ligne (pas de fetch disponible) ou si le backend est indisponible,
      * retourne une page synthétisée depuis le modèle local complet.
      *
@@ -976,10 +976,14 @@
      * @param {string|null}  [amountFilter]  Filtre texte sur le montant (sous-chaîne de sa représentation décimale) ; null/undefined/vide : pas de filtre.
      * @param {string|null}  [categoryFilter] Filtre sur la catégorie (identifiant de catégorie, ou jeton réservé
      *                                        "__none__"/"__split__") ; null/undefined/vide : pas de filtre.
+     * @param {string|null}  [sortBy]        Colonne de tri ("date", "label" ou "amount") ; toute autre valeur
+     *                                        (y compris null/undefined/vide, ou "categoryId", non triable)
+     *                                        retombe sur le tri par défaut (date décroissante).
+     * @param {string|null}  [sortDir]       Sens du tri ("asc" ou "desc" ; toute autre valeur équivaut à "desc").
      * @returns {Promise<{transactions: Array, page: number, size: number, totalElements: number, totalPages: number}>}
      */
     async findBankTransactions(categorized, page = 0, size = 100, search = null, dateFilter = null,
-        amountFilter = null, categoryFilter = null) {
+        amountFilter = null, categoryFilter = null, sortBy = null, sortDir = null) {
       const trimmedSearch = (search || '').trim();
       const trimmedDateFilter = (dateFilter || '').trim();
       const trimmedAmountFilter = (amountFilter || '').trim();
@@ -1000,6 +1004,12 @@
         }
         if (trimmedCategoryFilter) {
           params.set('categoryFilter', trimmedCategoryFilter);
+        }
+        if (sortBy) {
+          params.set('sortBy', sortBy);
+        }
+        if (sortDir) {
+          params.set('sortDir', sortDir);
         }
         try {
           const res = await safeFetch(API_BASE_URL + '/bank-import/transactions?' + params.toString());
@@ -1035,6 +1045,18 @@
           txs = txs.filter(t => t.categoryId === trimmedCategoryFilter
             || (hasSplits(t) && t.splits.some(s => s.categoryId === trimmedCategoryFilter)));
         }
+      }
+      // Tri : même whitelist que le serveur (voir JpaBankStore#SORTABLE_COLUMNS) ; une colonne non reconnue
+      // (dont "categoryId", non triable) retombe sur le tri par défaut, déjà appliqué par buildBankImport().
+      const sortableFields = { date: 'date', label: 'label', amount: 'amount' };
+      const sortField = sortableFields[sortBy];
+      if (sortField) {
+        const dir = sortDir === 'asc' ? 1 : -1;
+        txs = [...txs].sort((a, b) => {
+          const va = a[sortField], vb = b[sortField];
+          const cmp = sortField === 'amount' ? (Number(va) || 0) - (Number(vb) || 0) : String(va).localeCompare(String(vb), 'fr');
+          return dir * cmp;
+        });
       }
       const totalElements = txs.length;
       const totalPages = Math.max(1, Math.ceil(totalElements / size));

@@ -78,7 +78,13 @@
     // de son champ est délégué à `value`/`onChange` au lieu de l'état de filtre local. `options`, quand
     // présent, fait afficher un <select> (comme `col.filterOptions` pour un filtre local) plutôt qu'un
     // champ texte.
-    externalFilters = []
+    externalFilters = [],
+    // Tri géré par le parent (ex. tri côté serveur, appliqué avant la pagination), pour un sous-ensemble de
+    // colonnes : { sortableKeys: [...], value: { key, dir }, onChange }. Quand présent, les `rows` reçues
+    // sont déjà le résultat trié (aucun tri local n'est appliqué en plus) ; seules les colonnes listées dans
+    // `sortableKeys` restent cliquables pour trier (les autres, ex. une colonne sans ordre total simple,
+    // perdent leur en-tête cliquable plutôt que de reproduire le même défaut sur cette seule colonne).
+    externalSort = null
   }) {
     const [sortConfig, setSortConfig] = useState(defaultSort);
     const [filters, setFilters] = useState({});
@@ -105,7 +111,10 @@
           return String(col.display ? col.display(r) : col.value(r)).toLowerCase().includes(term);
         }));
       }
-      if (sortConfig.key) {
+      // Si le tri est délégué au serveur, les `rows` reçues sont déjà dans l'ordre demandé : un tri local
+      // en plus, sur la seule page déjà renvoyée, reproduirait exactement le défaut corrigé (un tri qui ne
+      // porte que sur la page affichée plutôt que sur l'ensemble des résultats).
+      if (!externalSort && sortConfig.key) {
         const col = columns.find(c => c.key === sortConfig.key);
         result = [...result].sort((a, b) => {
           const va = col.value(a),
@@ -115,14 +124,21 @@
         });
       }
       return result;
-    }, [rows, columns, filters, externalFilterKeys, sortConfig]);
-    const handleSort = key => setSortConfig(prev => prev.key === key ? {
-      key,
-      dir: prev.dir === "asc" ? "desc" : "asc"
-    } : {
-      key,
-      dir: "asc"
-    });
+    }, [rows, columns, filters, externalFilterKeys, sortConfig, externalSort]);
+    const effectiveSortConfig = externalSort ? externalSort.value : sortConfig;
+    const isSortable = col => !externalSort || externalSort.sortableKeys.includes(col.key);
+    const handleSort = key => {
+      if (!isSortable({ key })) return;
+      const current = externalSort ? externalSort.value : sortConfig;
+      const next = current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" };
+      if (externalSort) {
+        externalSort.onChange(next);
+      } else {
+        setSortConfig(next);
+      }
+    };
 
     // Un changement de filtre ou de tri repart du haut de la liste : au-delà de
     // quelques centaines de transactions, construire une <tr> par ligne pour la
@@ -229,23 +245,26 @@
         background: C?.panelAlt || "#EFEAE0",
         zIndex: 1
       }
-    }, /*#__PURE__*/React.createElement("tr", null, columns.map(col => /*#__PURE__*/React.createElement("th", {
+    }, /*#__PURE__*/React.createElement("tr", null, columns.map(col => {
+      const sortable = isSortable(col);
+      return /*#__PURE__*/React.createElement("th", {
       key: col.key,
-      onClick: () => handleSort(col.key),
-      title: "Cliquer pour trier",
+      onClick: sortable ? () => handleSort(col.key) : undefined,
+      title: sortable ? "Cliquer pour trier" : undefined,
       style: {
         textAlign: col.align,
         padding: "8px 7px",
-        color: sortConfig.key === col.key ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
+        color: effectiveSortConfig.key === col.key ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
         fontSize: 10.5,
         textTransform: "uppercase",
         letterSpacing: 0.3,
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
         whiteSpace: "nowrap",
-        cursor: "pointer",
+        cursor: sortable ? "pointer" : "default",
         userSelect: "none"
       }
-    }, col.label, sortConfig.key === col.key ? sortConfig.dir === "asc" ? " ▲" : " ▼" : ""))), /*#__PURE__*/React.createElement("tr", null, columns.map(col => /*#__PURE__*/React.createElement("th", {
+    }, col.label, effectiveSortConfig.key === col.key ? effectiveSortConfig.dir === "asc" ? " ▲" : " ▼" : "");
+    })), /*#__PURE__*/React.createElement("tr", null, columns.map(col => /*#__PURE__*/React.createElement("th", {
       key: col.key,
       style: {
         padding: "4px 7px",
@@ -775,6 +794,16 @@
       setTxCategoryFilter(value);
       setTxPage(0);
     };
+    // Tri : appliqué côté serveur, avant la pagination (voir findBankTransactions), comme les filtres
+    // ci-dessus — un clic sur un en-tête change immédiatement de tri et revient en page 0. Seules les
+    // colonnes Date/Libellé/Montant sont triables côté serveur (voir SORTABLE_COLUMNS côté bank-pointage) ;
+    // Catégorie / Ventilation n'a pas d'ordre total simple une fois les répartitions prises en compte et
+    // n'est donc pas proposée au tri (voir sortableKeys plus bas).
+    const [txSort, setTxSort] = useState({ key: "date", dir: "desc" });
+    const setTxSortAndResetPage = next => {
+      setTxSort(next);
+      setTxPage(0);
+    };
 
     // Charger les métadonnées (mapping, catégories, règles) via getBankImport — sans les transactions
     useEffect(() => {
@@ -819,7 +848,8 @@
         setTxLoading(true);
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
-            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
+            txSort.key, txSort.dir);
           if (!cancelled) setTxPageData(result);
         } catch (error) {
           console.error("Erreur lors du chargement des transactions paginées:", error);
@@ -830,7 +860,7 @@
       loadTxPage();
       return () => { cancelled = true; };
     }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced, txDateFilterDebounced,
-        txAmountFilterDebounced, txCategoryFilter]);
+        txAmountFilterDebounced, txCategoryFilter, txSort]);
 
     const mapping = bankImportData?.columnMapping || {};
     const categories = bankImportData?.categories || [];
@@ -1030,7 +1060,8 @@
         // En cas d'échec de la mise à jour serveur, on resynchronise la page courante.
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
-            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
+            txSort.key, txSort.dir);
           setTxPageData(result);
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
@@ -1634,10 +1665,6 @@
     ),
     /*#__PURE__*/React.createElement(SortFilterTable, {
       rows: transactions,
-      defaultSort: {
-        key: "date",
-        dir: "desc"
-      },
       emptyLabel: txLoading ? "Chargement en cours…" : "Aucune transaction pour ce filtre.",
       // Les 4 filtres de colonne (Date, Libellé, Montant, Catégorie) sont tous délégués au serveur (voir
       // findBankTransactions) : chacun porte sur l'ensemble des transactions, pas seulement sur la page
@@ -1674,6 +1701,15 @@
           label: c.label
         }))]
       }],
+      // Tri délégué au serveur (voir findBankTransactions), pour les mêmes raisons que les filtres
+      // ci-dessus : "Catégorie / Ventilation" n'est pas listée dans sortableKeys (pas d'ordre total simple
+      // une fois les répartitions sur plusieurs catégories prises en compte) et perd donc son en-tête
+      // cliquable, plutôt que de reproduire sur cette seule colonne le défaut déjà corrigé ailleurs.
+      externalSort: {
+        sortableKeys: ["date", "label", "amount"],
+        value: txSort,
+        onChange: setTxSortAndResetPage
+      },
       columns: [{
         key: "date",
         label: "Date",
@@ -1847,7 +1883,8 @@
         await BudgetApi.updateBankTransactionSplits(txId, splits);
         setSplitModalTx(null);
         const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
-          txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter);
+          txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
+          txSort.key, txSort.dir);
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)

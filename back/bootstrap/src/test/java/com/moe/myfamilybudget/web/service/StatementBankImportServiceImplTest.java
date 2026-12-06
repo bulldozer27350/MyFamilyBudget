@@ -83,7 +83,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(categorisee, nonCategorisee), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null, null, null, null);
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null, null, null, null, null, null);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         @SuppressWarnings("unchecked")
@@ -112,15 +112,13 @@ class StatementBankImportServiceImplTest {
 
         // Taille de page de 1 : avant le correctif, "tx_1" et "tx_3" (qui matchent "virement") auraient été
         // réparties sur deux pages distinctes du jeu non filtré, chacune filtrée après coup côté client.
-        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement", null, null,
-                null);
+        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement", null, null, null, null, null);
         @SuppressWarnings("unchecked")
         Map<String, Object> firstPage = (Map<String, Object>) firstPageResponse.getBody();
         assertThat(firstPage.get("totalElements")).isEqualTo(2L);
         assertThat(firstPage.get("totalPages")).isEqualTo(2);
 
-        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement", null, null,
-                null);
+        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement", null, null, null, null, null);
         @SuppressWarnings("unchecked")
         Map<String, Object> secondPage = (Map<String, Object>) secondPageResponse.getBody();
         @SuppressWarnings("unchecked")
@@ -145,7 +143,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(loyer, supermarche), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, null, null, null, null, "cat_loyer");
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, null, null, null, null, "cat_loyer", null, null);
 
         @SuppressWarnings("unchecked")
         Map<String, Object> body = (Map<String, Object>) response.getBody();
@@ -153,6 +151,44 @@ class StatementBankImportServiceImplTest {
         java.util.List<Map<String, Object>> transactions = (java.util.List<Map<String, Object>>) body.get("transactions");
         assertThat(transactions).extracting(t -> t.get("id")).containsExactly("tx_1");
         assertThat(body.get("totalElements")).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("findBankTransactions (étape 4) applique le tri par montant avant la pagination")
+    void testFindBankTransactionsSortIsAppliedBeforePagination() {
+        BankImportModel current = bankStore.getBankImport();
+        // Montant croissant (-80, 100, 1500) dans un ordre de date qui n'est pas celui du montant, pour
+        // s'assurer que le tri par montant ne retombe pas accidentellement sur le tri par date.
+        BankImportModel.BankTransactionModel salaire = new BankImportModel.BankTransactionModel(
+                "tx_1", "2026-05-20", "Salaire", "", new java.math.BigDecimal("1500.00"), "cat_salaire");
+        BankImportModel.BankTransactionModel loyer = new BankImportModel.BankTransactionModel(
+                "tx_2", "2026-03-15", "Loyer", "", new java.math.BigDecimal("-80.00"), "cat_loyer");
+        BankImportModel.BankTransactionModel remboursement = new BankImportModel.BankTransactionModel(
+                "tx_3", "2026-04-10", "Remboursement", "", new java.math.BigDecimal("100.00"), "cat_courses");
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(salaire, loyer, remboursement), current.pendingOperations(), current.matchings()));
+
+        // Tri par montant croissant, page de taille 1 : le montant le plus bas doit être sur la première
+        // page quelle que soit la date — un tri qui ne porterait que sur la page déjà renvoyée donnerait un
+        // ordre incohérent d'une page à l'autre.
+        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, null, null, null, null,
+                "amount", "asc");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> firstPageBody = (Map<String, Object>) firstPageResponse.getBody();
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> firstPageTx = (java.util.List<Map<String, Object>>) firstPageBody
+                .get("transactions");
+        assertThat(firstPageTx).extracting(t -> t.get("id")).containsExactly("tx_2"); // -80.00
+
+        ResponseEntity<Object> lastPageResponse = service.findBankTransactions(2, 1, null, null, null, null, null,
+                "amount", "asc");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> lastPageBody = (Map<String, Object>) lastPageResponse.getBody();
+        @SuppressWarnings("unchecked")
+        java.util.List<Map<String, Object>> lastPageTx = (java.util.List<Map<String, Object>>) lastPageBody
+                .get("transactions");
+        assertThat(lastPageTx).extracting(t -> t.get("id")).containsExactly("tx_1"); // 1500.00
     }
 
     @Test

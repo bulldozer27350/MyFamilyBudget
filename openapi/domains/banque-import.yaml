@@ -96,6 +96,23 @@ paths:
             categorie (correspond aussi aux transactions ventilees portant cette categorie), ou l'un des
             jetons reserves "__none__" (non categorisee, sans ventilation) et "__split__" (ventilee, quelle
             que soit la categorie des parts) ; absent ou vide : pas de filtre.
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Colonne de tri ("date", "label" ou "amount"), appliquee avant la pagination ; toute autre valeur
+            (absente, vide, ou une colonne non triable comme la categorie) retombe sur le tri par defaut
+            (date decroissante).
+        - name: sortDir
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Sens du tri ("asc" ou "desc" ; toute autre valeur, y compris absente, equivaut a "desc") ;
+            ignore si sortBy n'est pas reconnu.
       responses:
         '200':
           description: Page de transactions

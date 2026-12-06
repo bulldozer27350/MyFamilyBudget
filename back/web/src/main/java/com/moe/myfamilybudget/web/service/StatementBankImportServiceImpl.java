@@ -71,18 +71,19 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
     /**
      * Étape 4 de la migration relationnelle de l'import bancaire (doc/architecture/07-domaine-banque-pointage.md) :
      * page de transactions filtrée par état de catégorisation et par les 4 filtres de colonne (libellé, date,
-     * montant, catégorie), tous appliqués avant la pagination, pour l'écran de catégorisation.
+     * montant, catégorie), triée (sortBy/sortDir), le tout appliqué avant la pagination, pour l'écran de
+     * catégorisation.
      *
      * <p>{@code page}/{@code size} sont déclarés {@code required: true} dans la spec OpenAPI (sans valeur par
      * défaut), mais défendus ici quand même par prudence au cas où l'appel les omettrait malgré tout.
      */
     @Override
     public ResponseEntity<Object> findBankTransactions(Integer page, Integer size, Boolean categorized, String search,
-            String dateFilter, String amountFilter, String categoryFilter) {
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir) {
         int safePage = page != null ? page : 0;
         int safeSize = size != null ? size : 100;
         return ResponseEntity.ok(bankPointageUseCase.findBankTransactions(categorized, safePage, safeSize, search,
-                dateFilter, amountFilter, categoryFilter));
+                dateFilter, amountFilter, categoryFilter, sortBy, sortDir));
     }
 
     @Override

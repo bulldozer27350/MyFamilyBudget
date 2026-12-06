@@ -174,7 +174,8 @@ class JpaBankStoreTest {
     void findTransactionsFiltersAndPaginatesWithSplits() {
         bankStore().updateBankImport(BANK_IMPORT);
 
-        BankTransactionPage uncategorized = bankStore().findTransactions(false, null, null, null, null, 0, 10);
+        BankTransactionPage uncategorized = bankStore().findTransactions(false, null, null, null, null,
+            null, null, 0, 10);
         assertThat(uncategorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_2");
         assertThat(uncategorized.transactions().get(0).splits())
@@ -182,11 +183,11 @@ class JpaBankStoreTest {
                 .containsExactly("split_1");
         assertThat(uncategorized.totalElements()).isEqualTo(1);
 
-        BankTransactionPage categorized = bankStore().findTransactions(true, null, null, null, null, 0, 10);
+        BankTransactionPage categorized = bankStore().findTransactions(true, null, null, null, null, null, null, 0, 10);
         assertThat(categorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_1");
 
-        BankTransactionPage firstOfOne = bankStore().findTransactions(null, null, null, null, null, 0, 1);
+        BankTransactionPage firstOfOne = bankStore().findTransactions(null, null, null, null, null, null, null, 0, 1);
         assertThat(firstOfOne.transactions()).hasSize(1);
         assertThat(firstOfOne.totalElements()).isEqualTo(2);
         assertThat(firstOfOne.totalPages()).isEqualTo(2);
@@ -213,29 +214,33 @@ class JpaBankStoreTest {
         // réparties sur deux pages serveur distinctes, chacune ensuite filtrée après coup côté appelant —
         // exactement le bug reproduit ici : les deux résultats d'une même recherche doivent apparaître sur
         // les pages que cette méthode retourne elle-même, pas sur des pages distinctes d'un jeu non filtré.
-        BankTransactionPage firstPage = bankStore().findTransactions(null, "virement", null, null, null, 0, 1);
+        BankTransactionPage firstPage = bankStore().findTransactions(null, "virement", null, null, null,
+            null, null, 0, 1);
         assertThat(firstPage.totalElements()).isEqualTo(2);
         assertThat(firstPage.totalPages()).isEqualTo(2);
         assertThat(firstPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_3"); // tri par date desc : 03/05 avant 01/05
 
-        BankTransactionPage secondPage = bankStore().findTransactions(null, "virement", null, null, null, 1, 1);
+        BankTransactionPage secondPage = bankStore().findTransactions(null, "virement", null, null, null,
+            null, null, 1, 1);
         assertThat(secondPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_1");
 
         // La recherche se combine avec le filtre de categorisation existant.
         BankTransactionPage searchAndCategorized = bankStore().findTransactions(true, "virement", null, null, null,
-                0, 10);
+            null, null, 0, 10);
         assertThat(searchAndCategorized.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactlyInAnyOrder("tx_1", "tx_3");
 
         // Insensible a la casse.
-        BankTransactionPage caseInsensitive = bankStore().findTransactions(null, "LECLERC", null, null, null, 0, 10);
+        BankTransactionPage caseInsensitive = bankStore().findTransactions(null, "LECLERC", null, null, null,
+            null, null, 0, 10);
         assertThat(caseInsensitive.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_2");
 
         // Recherche sans resultat : page vide, pas une erreur.
-        BankTransactionPage noMatch = bankStore().findTransactions(null, "inexistant", null, null, null, 0, 10);
+        BankTransactionPage noMatch = bankStore().findTransactions(null, "inexistant", null, null, null,
+            null, null, 0, 10);
         assertThat(noMatch.transactions()).isEmpty();
         assertThat(noMatch.totalElements()).isZero();
     }
@@ -263,31 +268,84 @@ class JpaBankStoreTest {
         // Filtre date (format affiche JJ/MM/AAAA, sous-chaine) : page de taille 1 pour verifier qu'un filtre
         // sur une colonne autre que le libelle est bien applique avant la pagination (et pas seulement sur la
         // page courante).
-        BankTransactionPage byDate = bankStore().findTransactions(null, null, "15/0", null, null, 0, 1);
+        BankTransactionPage byDate = bankStore().findTransactions(null, null, "15/0", null, null, null, null, 0, 1);
         assertThat(byDate.totalElements()).isEqualTo(2); // tx_1 (15/03) et tx_2 (15/04)
         assertThat(byDate.totalPages()).isEqualTo(2);
 
         // Filtre montant : correspond a la representation decimale brute (sous-chaine sur les chiffres
         // significatifs, insensible a un eventuel formatage different des decimales selon la base).
-        BankTransactionPage byAmount = bankStore().findTransactions(null, null, null, "800", null, 0, 10);
+        BankTransactionPage byAmount = bankStore().findTransactions(null, null, null, "800", null, null, null, 0, 10);
         assertThat(byAmount.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_1");
 
         // Filtre categorie : un identifiant de categorie correspond aussi a une transaction ventilee portant
         // cette categorie dans l'une de ses parts (tx_2, non categorisee elle-meme mais ventilee sur
         // cat_courses).
-        BankTransactionPage byCategory = bankStore().findTransactions(null, null, null, null, "cat_courses", 0, 10);
+        BankTransactionPage byCategory = bankStore().findTransactions(null, null, null, null, "cat_courses",
+            null, null, 0, 10);
         assertThat(byCategory.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_2");
 
         // Jeton reserve "__split__" : toute transaction ventilee, quelle que soit la categorie des parts.
-        BankTransactionPage split = bankStore().findTransactions(null, null, null, null, "__split__", 0, 10);
+        BankTransactionPage split = bankStore().findTransactions(null, null, null, null, "__split__",
+            null, null, 0, 10);
         assertThat(split.transactions()).extracting(BankImportModel.BankTransactionModel::id)
                 .containsExactly("tx_2");
 
         // Jeton reserve "__none__" : ni categorie directe, ni ventilation.
-        BankTransactionPage none = bankStore().findTransactions(null, null, null, null, "__none__", 0, 10);
+        BankTransactionPage none = bankStore().findTransactions(null, null, null, null, "__none__", null, null, 0, 10);
         assertThat(none.transactions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("étape 4 -- le tri (sortBy/sortDir) est appliqué par la requête, avant la pagination")
+    void findTransactionsSortIsAppliedBeforePagination() {
+        BankImportModel threeTransactions = new BankImportModel(
+                List.of(
+                        // Montant croissant (-80, 100, 1500) dans un ordre de date qui n'est pas celui du montant,
+                        // pour s'assurer que le tri par montant ne retombe pas accidentellement sur le tri par date.
+                        new BankImportModel.BankTransactionModel("tx_1", "2026-05-20", "Salaire", "",
+                                new BigDecimal("1500.00"), "cat_salaire", List.of()),
+                        new BankImportModel.BankTransactionModel("tx_2", "2026-03-15", "Loyer", "",
+                                new BigDecimal("-80.00"), "cat_loyer", List.of()),
+                        new BankImportModel.BankTransactionModel("tx_3", "2026-04-10", "Remboursement", "",
+                                new BigDecimal("100.00"), "cat_courses", List.of())),
+                List.of(
+                        new BankImportModel.CategoryModel("cat_loyer", "Logement", "Depense", "Non"),
+                        new BankImportModel.CategoryModel("cat_courses", "Courses", "Depense", "Oui"),
+                        new BankImportModel.CategoryModel("cat_salaire", "Revenu", "Revenu", "Non")),
+                List.of());
+        bankStore().updateBankImport(threeTransactions);
+
+        // Tri par montant croissant, page de taille 1 : le montant le plus bas doit être sur la première
+        // page, et le plus haut sur la dernière, quelle que soit la date — un tri qui ne porterait que sur
+        // la page déjà renvoyée donnerait un ordre incohérent d'une page à l'autre.
+        BankTransactionPage ascFirstPage = bankStore().findTransactions(null, null, null, null, null,
+                "amount", "asc", 0, 1);
+        assertThat(ascFirstPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_2"); // -80.00
+        BankTransactionPage ascLastPage = bankStore().findTransactions(null, null, null, null, null,
+                "amount", "asc", 2, 1);
+        assertThat(ascLastPage.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1"); // 1500.00
+
+        // Tri par montant décroissant : ordre inverse.
+        BankTransactionPage desc = bankStore().findTransactions(null, null, null, null, null, "amount", "desc", 0, 10);
+        assertThat(desc.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1", "tx_3", "tx_2");
+
+        // Tri par libellé ascendant (insensible à la casse) : Loyer, Remboursement, Salaire.
+        BankTransactionPage byLabel = bankStore().findTransactions(null, null, null, null, null, "label", "asc",
+                0, 10);
+        assertThat(byLabel.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_2", "tx_3", "tx_1");
+
+        // sortBy non reconnu (colonne Catégorie / Ventilation, volontairement non triable côté serveur) :
+        // retombe sur le tri par défaut (date décroissante), sans erreur.
+        BankTransactionPage byCategoryNotSortable = bankStore().findTransactions(null, null, null, null, null,
+                "categoryId", "asc", 0, 10);
+        assertThat(byCategoryNotSortable.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1", "tx_3", "tx_2"); // date décroissante : 20/05, 10/04, 15/03
     }
 
     private JpaBankStore bankStore() {

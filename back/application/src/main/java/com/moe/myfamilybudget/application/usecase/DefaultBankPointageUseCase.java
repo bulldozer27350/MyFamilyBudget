@@ -173,16 +173,16 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     }
 
     /**
-     * Étape 4 de la migration relationnelle de l'import bancaire : page filtrée, pour la catégorisation.
-     * Les 4 filtres de colonne (libellé, date, montant, catégorie) sont tous appliqués avant la pagination
-     * par {@link #bankTransactionPageReader} : aucun n'est refiltré ici, après coup, sur la seule page déjà
-     * renvoyée.
+     * Étape 4 de la migration relationnelle de l'import bancaire : page filtrée et triée, pour la
+     * catégorisation. Les 4 filtres de colonne (libellé, date, montant, catégorie) ainsi que le tri
+     * (sortBy/sortDir) sont tous appliqués avant la pagination par {@link #bankTransactionPageReader} :
+     * aucun n'est refiltré ni retrié ici, après coup, sur la seule page déjà renvoyée.
      */
     @Override
     public Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
-            String dateFilter, String amountFilter, String categoryFilter) {
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir) {
         BankTransactionPage result = bankTransactionPageReader.findTransactions(categorized, search, dateFilter,
-                amountFilter, categoryFilter, page, size);
+                amountFilter, categoryFilter, sortBy, sortDir, page, size);
         Map<String, Object> response = new HashMap<>();
         response.put("transactions", result.transactions().stream()
                 .map(bankImportMapper::toTransactionMap)
