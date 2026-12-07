@@ -35,7 +35,7 @@
 
     <groupId>com.moe.myfamilybudget</groupId>
     <artifactId>myfamilybudget-parent</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
     <packaging>pom</packaging>
     <name>myfamilybudget-parent</name>
     <description>Parent Maven (reactor) du backend MyFamilyBudget</description>
@@ -96,17 +96,17 @@
         <httpclient4.version>4.5.14</httpclient4.version>
 
         <!-- Silos autonomes externalisés -->
-        <credit.version>0.0.2</credit.version>
-        <retirement.version>0.0.2</retirement.version>
-        <tax.version>0.0.2</tax.version>
-        <wealth.version>0.0.2</wealth.version>
+        <credit.version>0.0.3</credit.version>
+        <retirement.version>0.0.3</retirement.version>
+        <tax.version>0.0.3</tax.version>
+        <wealth.version>0.0.3</wealth.version>
         <bank-pointage.version>1.0.0</bank-pointage.version>
         <treasury.version>0.1.0</treasury.version>
         <analysis.version>0.1.0</analysis.version>
-        <goals.version>0.0.2</goals.version>
-        <settings.version>0.0.2</settings.version>
+        <goals.version>0.0.3</goals.version>
+        <settings.version>0.0.3</settings.version>
         <notifications.version>0.1.0</notifications.version>
-        <market.version>0.0.2</market.version>
+        <market.version>0.0.3</market.version>
     </properties>
 
     <repositories>
