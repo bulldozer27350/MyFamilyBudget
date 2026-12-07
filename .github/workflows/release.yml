@@ -226,11 +226,11 @@ jobs:
           git fetch origin main --quiet
           git checkout -B main origin/main
           cp /tmp/CHANGELOG.md CHANGELOG.md
-          if git diff --quiet -- CHANGELOG.md; then
+          git add CHANGELOG.md
+          if git diff --cached --quiet -- CHANGELOG.md; then
             echo "CHANGELOG.md inchange, rien a publier."
             exit 0
           fi
-          git add CHANGELOG.md
           git commit -m "docs: met a jour CHANGELOG.md (${GITHUB_REF_NAME}) [skip ci]"
           git push origin main
 
