@@ -8,6 +8,18 @@ voir `CONTRIBUTING.md`). Pour le résumé rédigé à la main par version
 versions des 11 silos satellites intégrés dans chaque release, voir
 `release-manifest.yaml` (joint à la GitHub Release) et `VERSIONS.md`.
 
+## [0.2.1] - 2026-12-07
+
+### Autres
+
+- Orchestration release : mise a jour du BOM / version applicative (384c354)
+
+
+### Documentation
+
+- Met a jour CHANGELOG.md (v0.2.0) [skip ci] (7788871)
+
+
 ## [0.2.0] - 2026-12-07
 
 ### Ajouté
