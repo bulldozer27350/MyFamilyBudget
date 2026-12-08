@@ -908,10 +908,10 @@
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
       style: headerStyle("status"),
       onClick: () => colSort("status")
-    }, "Statut", sortIcon("status")), /*#__PURE__*/React.createElement("th", {
+    }, panelLine ? null : "Statut", panelLine ? null : sortIcon("status")), !panelLine && /*#__PURE__*/React.createElement("th", {
       style: headerStyle("catLabel"),
       onClick: () => colSort("catLabel")
-    }, "Catégorie", sortIcon("catLabel")), /*#__PURE__*/React.createElement("th", {
+    }, "Catégorie", sortIcon("catLabel")), !panelLine && /*#__PURE__*/React.createElement("th", {
       style: headerStyle("kind"),
       onClick: () => colSort("kind")
     }, "Type", sortIcon("kind")), /*#__PURE__*/React.createElement("th", {
@@ -945,7 +945,7 @@
         width: 145
       }
     }, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, displayRows.length === 0 && /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
-      colSpan: 9,
+      colSpan: panelLine ? 7 : 9,
       style: {
         ...cellStyle,
         textAlign: "center",
@@ -964,7 +964,16 @@
         }
       }, /*#__PURE__*/React.createElement("td", {
         style: cellStyle
-      }, /*#__PURE__*/React.createElement("div", {
+      }, panelLine ? /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: 9,
+          height: 9,
+          borderRadius: "50%",
+          background: sm.dot,
+          margin: "0 auto"
+        },
+        title: sm.label
+      }) : /*#__PURE__*/React.createElement("div", {
         style: {
           display: "inline-flex",
           alignItems: "center",
@@ -986,13 +995,13 @@
           background: sm.dot,
           flexShrink: 0
         }
-      }), sm.label)), /*#__PURE__*/React.createElement("td", {
+      }), sm.label)), !panelLine && /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           color: C?.inkSoft || "#6B7278",
           fontSize: 12
         }
-      }, row.catLabel), /*#__PURE__*/React.createElement("td", {
+      }, row.catLabel), !panelLine && /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           fontSize: 12
@@ -1177,7 +1186,10 @@
         background: C?.panel || "#FFFFFF",
         display: "flex",
         flexDirection: "column",
-        maxHeight: 640,
+        position: "sticky",
+        top: 16,
+        alignSelf: "flex-start",
+        maxHeight: "calc(100vh - 32px)",
         overflow: "hidden",
         boxShadow: "0 4px 20px rgba(0,0,0,0.08)"
       }
@@ -1212,7 +1224,12 @@
         color: "#16A34A",
         marginBottom: 6
       }
-    }, "✅ Déjà pointées sur cette ligne :"), ((matching.links || []).find(l => l.budgetLineId === panelLine.id)?.txIds || []).map(txId => transactions.find(t => t.id === txId)).filter(Boolean).map(tx => /*#__PURE__*/React.createElement("div", {
+    }, "✅ Déjà pointées sur cette ligne :"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        maxHeight: 110,
+        overflowY: "auto"
+      }
+    }, ((matching.links || []).find(l => l.budgetLineId === panelLine.id)?.txIds || []).map(txId => transactions.find(t => t.id === txId)).filter(Boolean).map(tx => /*#__PURE__*/React.createElement("div", {
       key: tx.id,
       style: {
         display: "flex",
@@ -1268,7 +1285,7 @@
         padding: "0 2px"
       },
       title: "Dissocier"
-    }, "✕"))))), linePendingOps.length > 0 && /*#__PURE__*/React.createElement("div", {
+    }, "✕")))))), linePendingOps.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "10px 14px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
@@ -1281,7 +1298,12 @@
         color: "#D97706",
         marginBottom: 6
       }
-    }, "⏳ Opérations en cours (pending) associées :"), linePendingOps.map(op => /*#__PURE__*/React.createElement("div", {
+    }, "⏳ Opérations en cours (pending) associées :"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        maxHeight: 110,
+        overflowY: "auto"
+      }
+    }, linePendingOps.map(op => /*#__PURE__*/React.createElement("div", {
       key: op.id,
       style: {
         display: "flex",
@@ -1312,7 +1334,7 @@
         color: (Number(op.amount) || 0) < 0 ? C?.brick || "#A8503C" : C?.pine || "#2F5D50",
         fontSize: 12
       }
-    }, eurExact(op.amount))))), /*#__PURE__*/React.createElement("div", {
+    }, eurExact(op.amount)))))), /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "10px 14px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`
