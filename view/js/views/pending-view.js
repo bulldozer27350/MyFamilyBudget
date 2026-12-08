@@ -477,7 +477,12 @@
     }, [pendingOperations, monthISO]);
     const reliquatsTotal = reliquats.reduce((s, op) => s + (Number(op.amount) || 0), 0);
     const monthOps = useMemo(() => {
-      return pendingOperations.filter(op => op.date && op.date.slice(0, 7) === monthISO);
+      // Fix : une opération "ignored" (supprimée via handleDeleteOp -> deletePendingOperation,
+      // qui ne fait qu'un soft-delete côté backend pour laisser la déduplication CB/Trésorerie
+      // fonctionner) ne doit jamais réapparaître dans la vue du mois après un rechargement des
+      // données, contrairement à allPendingOps/historyOps qui filtrent déjà explicitement sur
+      // "pending"/"cleared".
+      return pendingOperations.filter(op => op.status !== "ignored" && op.date && op.date.slice(0, 7) === monthISO);
     }, [pendingOperations, monthISO]);
     const allPendingOps = useMemo(() => {
       return pendingOperations.filter(op => op.status === "pending");
