@@ -7,7 +7,9 @@
   const {
     useState,
     useMemo,
-    useEffect
+    useEffect,
+    useRef,
+    useLayoutEffect
   } = React;
   const {
     C,
@@ -90,6 +92,22 @@
     const [showUnpointedModal, setShowUnpointedModal] = useState(false);
     const [panelCategoryFilter, setPanelCategoryFilter] = useState("auto");
     const [provisionsMap, setProvisionsMap] = useState({});
+    const tableWrapRef = useRef(null);
+    const [panelLeft, setPanelLeft] = useState(null);
+    useLayoutEffect(() => {
+      if (!panelLine) return undefined;
+      const el = tableWrapRef.current;
+      if (!el) return undefined;
+      const updatePanelLeft = () => setPanelLeft(el.getBoundingClientRect().right + 18);
+      updatePanelLeft();
+      const ro = new ResizeObserver(updatePanelLeft);
+      ro.observe(el);
+      window.addEventListener("resize", updatePanelLeft);
+      return () => {
+        ro.disconnect();
+        window.removeEventListener("resize", updatePanelLeft);
+      };
+    }, [panelLine]);
     const monthISO = `${selYear}-${String(selMonth).padStart(2, "0")}`;
     const monthLabel = new Date(selYear, selMonth - 1, 1).toLocaleDateString("fr-FR", {
       month: "long",
@@ -892,9 +910,11 @@
         gap: 18
       }
     }, /*#__PURE__*/React.createElement("div", {
+      ref: tableWrapRef,
       style: {
         flex: 1,
         overflowX: "auto",
+        marginRight: panelLine ? 378 : 0,
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 10,
         background: C?.panel || "#FFFFFF"
@@ -1186,12 +1206,13 @@
         background: C?.panel || "#FFFFFF",
         display: "flex",
         flexDirection: "column",
-        position: "sticky",
+        position: "fixed",
         top: 16,
-        alignSelf: "flex-start",
+        left: panelLeft ?? 0,
         maxHeight: "calc(100vh - 32px)",
         overflow: "hidden",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.08)"
+        boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+        zIndex: 20
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
