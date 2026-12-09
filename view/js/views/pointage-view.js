@@ -94,18 +94,38 @@
     const [provisionsMap, setProvisionsMap] = useState({});
     const tableWrapRef = useRef(null);
     const [panelLeft, setPanelLeft] = useState(null);
+    const [panelTop, setPanelTop] = useState(null);
+    const [panelMaxHeight, setPanelMaxHeight] = useState(null);
     useLayoutEffect(() => {
       if (!panelLine) return undefined;
       const el = tableWrapRef.current;
       if (!el) return undefined;
-      const updatePanelLeft = () => setPanelLeft(el.getBoundingClientRect().right + 18);
-      updatePanelLeft();
-      const ro = new ResizeObserver(updatePanelLeft);
+      let rafId = null;
+      const applyPosition = () => {
+        rafId = null;
+        const rect = el.getBoundingClientRect();
+        // Le panneau suit le tableau comme un ascenseur : il ne remonte jamais
+        // au-dessus du haut du tableau, et se fige à 16px du haut de l'écran
+        // une fois que celui-ci a défilé au-delà.
+        setPanelLeft(rect.right + 18);
+        setPanelTop(Math.max(16, rect.top));
+        setPanelMaxHeight(Math.min(rect.height, window.innerHeight - 32));
+      };
+      const scheduleUpdate = () => {
+        if (rafId == null) rafId = requestAnimationFrame(applyPosition);
+      };
+      applyPosition();
+      const ro = new ResizeObserver(scheduleUpdate);
       ro.observe(el);
-      window.addEventListener("resize", updatePanelLeft);
+      window.addEventListener("resize", scheduleUpdate);
+      window.addEventListener("scroll", scheduleUpdate, {
+        passive: true
+      });
       return () => {
+        if (rafId != null) cancelAnimationFrame(rafId);
         ro.disconnect();
-        window.removeEventListener("resize", updatePanelLeft);
+        window.removeEventListener("resize", scheduleUpdate);
+        window.removeEventListener("scroll", scheduleUpdate);
       };
     }, [panelLine]);
     const monthISO = `${selYear}-${String(selMonth).padStart(2, "0")}`;
@@ -1207,9 +1227,10 @@
         display: "flex",
         flexDirection: "column",
         position: "fixed",
-        top: 16,
+        top: panelTop ?? 16,
         left: panelLeft ?? 0,
-        maxHeight: "calc(100vh - 32px)",
+        maxHeight: panelMaxHeight ?? "calc(100vh - 32px)",
+        transition: "top 0.15s ease-out",
         overflow: "hidden",
         boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
         zIndex: 20
