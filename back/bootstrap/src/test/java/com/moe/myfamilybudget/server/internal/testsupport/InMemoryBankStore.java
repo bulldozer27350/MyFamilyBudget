@@ -50,6 +50,22 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         events.add(new BankImportMutatedEvent("updateBankImport"));
     }
 
+    /**
+     * perf-pointage-01 : equivalent en memoire de l'ecriture ciblee de {@code JpaBankStore} (dépôt
+     * myfamilybudget-domain-bank-pointage) — ne remplace que le mois {@code monthISO}, les autres mois et le
+     * reste de l'import restent inchanges.
+     */
+    @Override
+    public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
+        List<BankImportModel.MatchingModel> matchings = new ArrayList<>(bankImport.matchings().stream()
+                .filter(m -> !monthISO.equals(m.month()))
+                .toList());
+        matchings.add(new BankImportModel.MatchingModel(monthISO, links));
+        this.bankImport = new BankImportModel(bankImport.columnMapping(), bankImport.categories(),
+                bankImport.rules(), bankImport.transactions(), bankImport.pendingOperations(), matchings);
+        events.add(new BankImportMutatedEvent("replaceMatchingForMonth"));
+    }
+
     @Override
     public void replace(BankImportModel bankImport) {
         this.bankImport = bankImport != null ? bankImport : emptyImport();

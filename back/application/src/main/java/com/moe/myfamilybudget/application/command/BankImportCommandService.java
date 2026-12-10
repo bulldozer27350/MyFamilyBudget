@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.application.command;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -82,6 +83,26 @@ public class BankImportCommandService implements BankImportModifier {
                 bankWriter.updateBankImport(change.updatedImport());
             }
             return change.result();
+        });
+    }
+
+    /**
+     * Remplace les rapprochements (matchings) d'un seul mois (perf-pointage-01) : contrairement a
+     * {@link #modifyBankImport}, ne lit pas l'import courant -- {@code links} est deja la liste complete
+     * des liens voulue pour ce mois (contrat de l'ecran de pointage), aucune autre donnee du silo n'est
+     * necessaire pour l'ecrire. Toujours sous verrou et dans une transaction, comme {@link #modifyBankImport} :
+     * {@link BankWriter#replaceMatchingForMonth} ne reecrit que les 3 tables de rapprochement du mois
+     * concerne, jamais les 7 autres tables du silo (transactions, categories, regles, operations en cours).
+     *
+     * @param monthISO mois concerne, au format {@code AAAA-MM}
+     * @param links    liens de rapprochement complets pour ce mois (remplace l'existant pour ce seul mois)
+     */
+    public void replaceMatchingForMonth(String monthISO, List<BankImportModel.MatchingLinkModel> links) {
+        Objects.requireNonNull(monthISO, "Le mois (AAAA-MM) est obligatoire pour enregistrer un pointage");
+        transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(UPDATE_SILOS);
+            bankWriter.replaceMatchingForMonth(monthISO, links);
+            return null;
         });
     }
 }

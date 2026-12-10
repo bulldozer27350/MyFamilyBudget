@@ -154,6 +154,31 @@ class BankImportCommandServiceTest {
     }
 
     @Test
+    @DisplayName("perf-pointage-01 : replaceMatchingForMonth verrouille le silo Banque et delegue au port, "
+            + "sans jamais lire l'import")
+    void replaceMatchingForMonthLocksAndDelegatesWithoutReading() {
+        List<BankImportModel.MatchingLinkModel> links = List.of(
+                new BankImportModel.MatchingLinkModel("c_loyer", List.of("tx_1")));
+
+        service.replaceMatchingForMonth("2026-05", links);
+
+        assertThat(transactions.calls()).isEqualTo(1);
+        InOrder order = inOrder(lock, writer);
+        order.verify(lock).lockForCurrentTransaction(EnumSet.of(MutationSilo.BANK_POINTAGE));
+        order.verify(writer).replaceMatchingForMonth("2026-05", links);
+        org.mockito.Mockito.verifyNoInteractions(reader);
+    }
+
+    @Test
+    @DisplayName("perf-pointage-01 : le mois (AAAA-MM) est obligatoire, aucune ecriture sans lui")
+    void replaceMatchingForMonthRequiresMonth() {
+        assertThatThrownBy(() -> service.replaceMatchingForMonth(null, List.of()))
+                .isInstanceOf(NullPointerException.class);
+
+        verify(writer, org.mockito.Mockito.never()).replaceMatchingForMonth(any(), any());
+    }
+
+    @Test
     @DisplayName("SILO-213 : modifications simultanees de transactions distinctes -> aucune n'est perdue")
     void concurrentModificationsAreNotLost() throws Exception {
         InMemoryBankStore store = new InMemoryBankStore();
@@ -219,5 +244,22 @@ class BankImportCommandServiceTest {
         assertThat(adapter.getBankImport().categories()).extracting(BankImportModel.CategoryModel::id)
                 .containsExactly("cat_loyer");
         assertThat(adapter.events()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("perf-pointage-01 : integration adaptateur - un pointage ne touche pas aux autres mois")
+    void replaceMatchingForMonthPreservesOtherMonths() {
+        InMemoryBankStore adapter = new InMemoryBankStore();
+        BankImportCommandService realService = new BankImportCommandService(adapter, adapter, silos -> { },
+                RecordingTransactionRunner.direct());
+
+        realService.replaceMatchingForMonth("2026-04",
+                List.of(new BankImportModel.MatchingLinkModel("c_avril", List.of("tx_avril"))));
+        realService.replaceMatchingForMonth("2026-05",
+                List.of(new BankImportModel.MatchingLinkModel("c_mai", List.of("tx_mai"))));
+
+        assertThat(adapter.getBankImport().matchings()).extracting(BankImportModel.MatchingModel::month)
+                .containsExactlyInAnyOrder("2026-04", "2026-05");
+        assertThat(adapter.events()).hasSize(2);
     }
 }

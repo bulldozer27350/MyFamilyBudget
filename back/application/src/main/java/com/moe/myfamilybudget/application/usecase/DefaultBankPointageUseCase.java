@@ -791,9 +791,9 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         }
 
         List<BankImportModel.MatchingLinkModel> newLinks = pointageMapper.toMatchingLinks(matchingLinksBody);
-        // SILO-213 (lot B, etape b) : lecture, modification et ecriture sous le verrou du silo Banque.
-        bankImportCommandService.modifyBankImport(current -> BankImportChange.write(
-                pointageCalculationService.updateMatchingForMonth(current, monthISO, newLinks), null));
+        // perf-pointage-01 : ecriture ciblee du seul mois concerne (3 tables de rapprochement), sans lire ni
+        // reecrire les 10 tables du silo Banque/Pointage comme le faisait modifyBankImport + updateMatchingForMonth.
+        bankImportCommandService.replaceMatchingForMonth(monthISO, newLinks);
     }
 
     @Override
