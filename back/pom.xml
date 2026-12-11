@@ -101,7 +101,7 @@
         <tax.version>0.0.3</tax.version>
         <wealth.version>0.0.3</wealth.version>
         <bank-pointage.version>1.0.1-SNAPSHOT</bank-pointage.version>
-        <treasury.version>0.1.0</treasury.version>
+        <treasury.version>0.1.1-SNAPSHOT</treasury.version>
         <analysis.version>0.1.0</analysis.version>
         <goals.version>0.0.3</goals.version>
         <settings.version>0.0.3</settings.version>
