@@ -17,6 +17,9 @@
     EditableTable
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
+    ChargesPanel
+  } = exports.ChargesPanel ? exports : window.BudgetApp || {};
+  const {
     LineChartJS
   } = exports.LineChartJS ? exports : window.BudgetApp || {};
   const {
@@ -391,58 +394,9 @@
     })), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Charges récurrentes",
       subtitle: "Prêts, logement étudiant, frais courants, entretien — une charge sans taux saisi suit automatiquement l'inflation ; mettez 0 % pour la geler explicitement"
-    }, /*#__PURE__*/React.createElement(EditableTable, {
-      columns: [{
-        key: "label",
-        label: "Libellé",
-        type: "text"
-      }, {
-        key: "monthly",
-        label: "€ / mois",
-        type: "number",
-        align: "right"
-      }, {
-        key: "growthRate",
-        label: "Croissance annuelle %",
-        type: "percent",
-        align: "right",
-        placeholder: "infl."
-      }, {
-        key: "dueMonthsDisplay",
-        label: "Mois d'échéance",
-        type: "text",
-        align: "center",
-        placeholder: "1-12 (tous)"
-      }, {
-        key: "amountPerOccurrence",
-        label: "€ / échéance",
-        type: "readonly",
-        align: "right"
-      }, {
-        key: "certain",
-        label: "Certaine",
-        type: "checkbox",
-        align: "center",
-        title: "Charge certaine (montant et date connus à l'avance) : éligible à l'import direct dans les opérations en cours de Pointage, mois par mois."
-      }, {
-        key: "start",
-        label: "Début",
-        type: "date"
-      }, {
-        key: "end",
-        label: "Fin",
-        type: "date"
-      }, {
-        key: "categoryId",
-        label: "Cat. Bancaire",
-        type: "select",
-        options: categoryOptions
-      }, {
-        key: "notes",
-        label: "Notes",
-        type: "text"
-      }],
+    }, /*#__PURE__*/React.createElement(ChargesPanel, {
       rows: chargesRows,
+      categoryOptions: categoryOptions,
       onCell: (id, field, value) => {
         if (field === "dueMonthsDisplay") {
           const trimmed = String(value ?? "").trim();
