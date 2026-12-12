@@ -75,7 +75,10 @@ myfamilybudget:
   # docker-compose.prod.yml). Sans application-id, sans certificat lisible à ce chemin, ou sans
   # compte déclaré, la synchronisation est simplement désactivée (log au démarrage) : l'appli
   # démarre et fonctionne normalement sans elle. C'est le comportement par défaut de la
-  # distribution portable (MyFamilyBudget.bat), qui ne fournit jamais ces variables.
+  # distribution portable (MyFamilyBudget.bat) tant qu'aucun fichier .env n'est présent à côté du
+  # jar : voir DotEnvLoader (chargé dans ServerApplication.main avant Spring), qui complète ces
+  # variables à partir de ./.env quand il existe, sans jamais prendre le pas sur une variable
+  # d'environnement système réellement définie.
   enable-banking:
     scheduler-enabled: true   # false : aucune synchronisation planifiée (le bouton front reste actif)
     timeout-seconds: 15
