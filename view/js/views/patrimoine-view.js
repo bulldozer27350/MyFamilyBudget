@@ -1106,6 +1106,48 @@
       });
       BudgetApi.removePatrimoineLigne("placements", id);
     };
+    // Ajoute la mensualité d'un prêt comme dépense récurrente dans la Trésorerie (bouton du tiroir
+    // Crédits). C'est le seul endroit qui appelle l'API Trésorerie depuis la vue Patrimoine : loans-panel.js
+    // ne fait que calculer le contenu de la charge (libellé, mensualité, dates, commentaire) et le
+    // transmettre tel quel — aucun appel d'un domaine vers un autre, seule l'IHM orchestre ce bouton.
+    // Pas de vérification de doublon côté serveur : on compare simplement les libellés existants pour
+    // adapter le message de confirmation, qui rappelle dans tous les cas qu'aucun contrôle automatique
+    // n'est effectué.
+    const handleAddLoanMonthlyToTreasury = async draft => {
+      let tresorerie;
+      try {
+        tresorerie = await BudgetApi.getTresorerie();
+      } catch (err) {
+        console.error("Erreur de lecture de la Trésorerie avant ajout de la mensualité du prêt :", err);
+        window.alert("Impossible de lire le tableau de trésorerie pour l'instant. Réessayez depuis la page Trésorerie.");
+        return;
+      }
+      const existingCharges = tresorerie?.charges || [];
+      const normalizedLabel = (draft.label || "").trim().toLowerCase();
+      const possibleDuplicate = existingCharges.some(c => (c.label || "").trim().toLowerCase() === normalizedLabel);
+      const warning = possibleDuplicate
+        ? `Une dépense récurrente nommée « ${draft.label} » existe déjà dans le tableau de trésorerie.\n\nL'application ne vérifie pas si cet ajout correspond à un doublon (même prêt ajouté sous un autre nom, montant modifié depuis, etc.) : c'est à vous de confirmer.\n\nAjouter quand même une nouvelle ligne « ${draft.label} » ?`
+        : `Ceci va ajouter une nouvelle dépense récurrente « ${draft.label} » (${eur(draft.monthly)} / mois, certaine) au tableau de trésorerie.\n\nL'application ne vérifie pas si cet ajout a déjà été fait précédemment : à vous de vous assurer qu'aucune ligne n'existe déjà pour ce prêt.\n\nConfirmer l'ajout ?`;
+      if (!window.confirm(warning)) return;
+
+      const existingIds = new Set(existingCharges.map(c => c.id));
+      await BudgetApi.addTresorerieLigne("charges", {});
+      const after = await BudgetApi.getTresorerie();
+      const createdRow = (after?.charges || []).find(c => !existingIds.has(c.id));
+      if (!createdRow) {
+        window.alert("La dépense récurrente n'a pas pu être créée. Réessayez depuis la page Trésorerie.");
+        return;
+      }
+      await Promise.all([
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "label", draft.label),
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "monthly", draft.monthly),
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "certain", true),
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "start", draft.start),
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "end", draft.end),
+        BudgetApi.updateTresorerieLigne("charges", createdRow.id, "notes", draft.notes)
+      ]);
+      window.alert(`« ${draft.label} » a été ajouté au tableau de trésorerie (section Charges récurrentes).`);
+    };
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(SectionCard, {
       title: "Évolution du patrimoine — 3 scénarios",
       subtitle: "Somme de tous les placements ci-dessous"
@@ -1225,7 +1267,8 @@
       onCell: (id, field, value) => BudgetApi.updatePatrimoineLigne("loans", id, field, value, loans.find(l => l.id === id) || null),
       onCreateDraft: () => BudgetApi.createPatrimoineLigne("loans"),
       onSaveNew: row => BudgetApi.addPatrimoineLigne("loans", row),
-      onRemove: id => BudgetApi.removePatrimoineLigne("loans", id)
+      onRemove: id => BudgetApi.removePatrimoineLigne("loans", id),
+      onAddToTreasury: handleAddLoanMonthlyToTreasury
     }) : /*#__PURE__*/React.createElement(EditableTable, {
       columns: [{
         key: "label",

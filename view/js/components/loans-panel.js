@@ -9,6 +9,14 @@
  *
  * Le CRD et la « Date CRD » du dernier relevé restent enregistrés sur le prêt : les autres écrans
  * (vue d'ensemble, analyse des prêts) continuent de s'en servir.
+ *
+ * Le tiroir propose aussi d'ajouter la mensualité du prêt comme dépense récurrente dans le
+ * tableau de Trésorerie (bouton "Ajouter à la Trésorerie", visible quand le tableau d'amortissement
+ * est calculable). Ce composant ne connaît rien du domaine Trésorerie : il calcule juste, à partir
+ * du prêt, le contenu de la charge à créer (libellé, mensualité, dates, commentaire) et le transmet
+ * tel quel via la prop onAddToTreasury, à charge de l'appelant (PatrimoineView) d'effectuer la
+ * création et la vérification de doublon. Il n'y a donc aucun appel d'un domaine vers un autre :
+ * c'est l'IHM qui orchestre ce bouton.
  */
 (function (exports) {
   'use strict';
@@ -52,6 +60,17 @@
   function scheduleOf(loan) {
     const e = engine();
     return e ? e.buildSchedule(loan) : null;
+  }
+
+  /** Commentaire résumant le contrat, pour la dépense récurrente créée dans la Trésorerie. */
+  function buildLoanTreasuryNote(loan) {
+    const parts = [];
+    if (Number(loan.initialAmount) > 0) parts.push(`capital emprunté ${money(loan.initialAmount)}`);
+    if (Number(loan.totalInstallments) > 0) parts.push(`${loan.totalInstallments} échéances`);
+    if (Number(loan.rate) > 0) parts.push(`taux ${percentFormat.format(Number(loan.rate))} hors assurance`);
+    if (Number(loan.insurance) > 0) parts.push(`assurance ${money(loan.insurance)}/mois`);
+    const details = parts.length ? parts.join(', ') + '. ' : '';
+    return `Mensualité du prêt « ${loan.label || 'sans nom'} ». ${details}Ajoutée automatiquement depuis la fiche du prêt (Patrimoine).`;
   }
 
   /** Mensualité assurance comprise : saisie, ou à défaut calculée par le moteur. */
@@ -242,13 +261,28 @@
             h('button', { type: 'button', title: 'Télécharger le tableau simulé au format CSV (Excel)', onClick: () => { const x = csvExporter(); if (x) x(loan, { schedule: sim.after }); }, style: softButton }, '⬇ CSV')))) : null);
   }
 
-  function LoanDrawer({ loan, loans, isNew, onChange, onClose, onSaveNew, onRemove, onExport, onExportCsv }) {
+  function LoanDrawer({ loan, loans, isNew, onChange, onClose, onSaveNew, onRemove, onExport, onExportCsv, onAddToTreasury }) {
     if (!loan) return null;
     const e = engine();
     const schedule = scheduleOf(loan);
     const summary = schedule && schedule.ok ? schedule.summary : null;
     const preview = e && loan.stepDate ? e.previewStep(loan) : null;
     const check = summary && summary.referenceCheck;
+
+    // Mensualité éligible à l'ajout en dépense récurrente : il faut un tableau d'amortissement
+    // calculable (date de première échéance connue) et une mensualité non nulle.
+    const monthlyForTreasury = effectiveMonthly(loan);
+    const canAddToTreasury = !!(summary && summary.firstDate && loan.endDate && monthlyForTreasury > 0);
+    const handleAddToTreasuryClick = () => {
+      if (!canAddToTreasury || !onAddToTreasury) return;
+      onAddToTreasury({
+        label: loan.label || 'Prêt',
+        monthly: monthlyForTreasury,
+        start: summary.firstDate,
+        end: loan.endDate,
+        notes: buildLoanTreasuryNote(loan)
+      });
+    };
 
     const numberField = (key, opts) => h(Field, {
       type: 'number', mono: true, align: 'right', placeholder: opts && opts.placeholder,
@@ -334,7 +368,16 @@
               type: 'button', disabled: !(schedule && schedule.ok), onClick: onExportCsv,
               title: 'Télécharger le tableau au format CSV (Excel)',
               style: { ...softButton, opacity: schedule && schedule.ok ? 1 : 0.45, cursor: schedule && schedule.ok ? 'pointer' : 'not-allowed' }
-            }, '⬇ CSV')),
+            }, '⬇ CSV'),
+            !isNew && onAddToTreasury
+              ? h('button', {
+                type: 'button', disabled: !canAddToTreasury, onClick: handleAddToTreasuryClick,
+                title: canAddToTreasury
+                  ? 'Ajouter la mensualité de ce prêt comme dépense récurrente dans le tableau de Trésorerie'
+                  : 'Contrat à compléter (date de dernière échéance, nombre d\'échéances, mensualité) pour déterminer les dates et le montant',
+                style: { ...softButton, opacity: canAddToTreasury ? 1 : 0.45, cursor: canAddToTreasury ? 'pointer' : 'not-allowed' }
+              }, '💶 Ajouter à la Trésorerie')
+              : null),
           isNew
             ? h('div', { style: { display: 'flex', gap: 8 } },
               h('button', { type: 'button', onClick: onClose, style: softButton }, 'Annuler'),
@@ -362,8 +405,10 @@
    * @param {() => Promise<object>} onCreateDraft   nouvelle ligne non enregistrée
    * @param {(row:object) => void} onSaveNew        enregistre un brouillon
    * @param {(id:string) => void} onRemove
+   * @param {(draft:{label, monthly, start, end, notes}) => void} [onAddToTreasury]  optionnel :
+   *        ajoute la mensualité du prêt comme dépense récurrente certaine dans la Trésorerie.
    */
-  function LoansPanel({ loans, onCell, onCreateDraft, onSaveNew, onRemove }) {
+  function LoansPanel({ loans, onCell, onCreateDraft, onSaveNew, onRemove, onAddToTreasury }) {
     const [selectedId, setSelectedId] = useState(null);
     const [draft, setDraft] = useState(null);
     const [isNew, setIsNew] = useState(false);
@@ -415,7 +460,8 @@
             }
           },
           onExport: () => exportPdf(active),
-          onExportCsv: () => { const x = csvExporter(); if (x) x(active); }
+          onExportCsv: () => { const x = csvExporter(); if (x) x(active); },
+          onAddToTreasury
         })
         : null);
   }
