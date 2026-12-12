@@ -88,7 +88,11 @@ test.describe('Lecture + reload sans fallback JS (VT-210)', () => {
     const assertScreen = async () => {
       await expect(page.locator('#root')).toContainText('Revenus récurrents');
       await expect(page.locator('#root')).toContainText('Charges récurrentes');
-      await expect.poll(() => inputValues(page)).toEqual(expect.arrayContaining(['Salaire', 'Loyer']));
+      // Revenus recurrents : toujours un tableau EditableTable (le libelle est un <input>).
+      await expect.poll(() => inputValues(page)).toEqual(expect.arrayContaining(['Salaire']));
+      // Charges recurrentes : tableau allege ChargesPanel, le libelle est du texte simple
+      // (editable uniquement via le tiroir), donc verifie via le contenu affiche.
+      await expect(page.locator('#root')).toContainText('Loyer');
     };
 
     await assertScreen();
