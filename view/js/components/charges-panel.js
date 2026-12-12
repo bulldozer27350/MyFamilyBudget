@@ -15,6 +15,14 @@
  * aujourd'hui : une date de début ou de fin absente est traitée comme une absence de borne de ce
  * côté (pas comme "toujours inactive"), contrairement à la convention de monthsActiveInYear()
  * dans calculations.js qui sert aux projections annuelles et non à cet indicateur visuel.
+ *
+ * "Mois d'échéance" se saisit via une grille de cases à cocher (3 colonnes) plutôt qu'en texte
+ * libre, avec un bouton "Tout sélectionner" ; au moins un mois doit rester coché. Le format stocké
+ * (dueMonthsDisplay, ex. "1,3,6" ou vide = tous les mois) ne change pas, pour rester compatible
+ * avec la validation existante dans cashflow-view.js (onCell, champ "dueMonthsDisplay").
+ *
+ * "Charge certaine" utilise un interrupteur à bascule (Switch) plutôt qu'une case à cocher native,
+ * moins lisible seule dans le tiroir.
  */
 (function (exports) {
   'use strict';
@@ -75,6 +83,66 @@
     return true;
   }
 
+  /** Interrupteur à bascule (remplace la case à cocher native, peu lisible pour un champ isolé). */
+  function Switch({ value, onChange }) {
+    return h('button', {
+      type: 'button', role: 'switch', 'aria-checked': !!value, onClick: () => onChange(!value),
+      style: {
+        position: 'relative', width: 44, height: 24, borderRadius: 999, border: 'none', padding: 0,
+        cursor: 'pointer', flexShrink: 0, background: value ? pine : line, transition: 'background 150ms ease'
+      }
+    }, h('span', {
+      style: {
+        position: 'absolute', top: 2, left: value ? 22 : 2, width: 20, height: 20, borderRadius: '50%',
+        background: '#fff', boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)', transition: 'left 150ms ease'
+      }
+    }));
+  }
+
+  const MONTH_LABELS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+
+  /** dueMonthsDisplay ("1,3,6" ou vide) -> ensemble des mois cochés ; vide = les 12 mois (convention existante). */
+  function parseDueMonths(display) {
+    const trimmed = String(display ?? '').trim();
+    if (!trimmed) return new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    return new Set(trimmed.split(/[,\s]+/).filter(Boolean).map(Number).filter(n => n >= 1 && n <= 12));
+  }
+
+  /** Ensemble de mois -> dueMonthsDisplay ; les 12 mois se simplifient en chaîne vide. */
+  function formatDueMonths(selected) {
+    return selected.size >= 12 ? '' : Array.from(selected).sort((a, b) => a - b).join(',');
+  }
+
+  /** Grille de cases à cocher (3 colonnes) pour choisir les mois d'échéance, avec "Tout sélectionner". */
+  function DueMonthsGrid({ value, onChange }) {
+    const selected = parseDueMonths(value);
+    const toggle = m => {
+      const next = new Set(selected);
+      if (next.has(m)) {
+        if (next.size <= 1) return; // au moins un mois doit rester coché
+        next.delete(m);
+      } else {
+        next.add(m);
+      }
+      onChange(formatDueMonths(next));
+    };
+    return h('div', null,
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px 10px', marginBottom: 8 } },
+        MONTH_LABELS.map((label, idx) => {
+          const m = idx + 1;
+          return h('label', { key: m, style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: ink, cursor: 'pointer' } },
+            h('input', {
+              type: 'checkbox', checked: selected.has(m), onChange: () => toggle(m),
+              style: { accentColor: pine, width: 14, height: 14, cursor: 'pointer' }
+            }),
+            label);
+        })),
+      h('button', {
+        type: 'button', onClick: () => onChange(''),
+        style: { ...softButton, padding: '4px 10px', fontSize: 11.5 }
+      }, 'Tout sélectionner'));
+  }
+
   // ---------------------------------------------------------------------------
   // Tableau allégé
   // ---------------------------------------------------------------------------
@@ -122,24 +190,27 @@
 
         h('div', { style: { flex: 1, overflowY: 'auto', padding: 24 } },
           h(Block, { title: '1. Identification' },
-            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
+            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 } },
               h(Labeled, { label: 'Libellé' },
                 h(Field, { type: 'text', value: toTextOrEmpty(row.label), onChange: v => onChange('label', v) })),
               h(Labeled, { label: 'Catégorie bancaire' },
-                h(Field, { type: 'select', value: toTextOrEmpty(row.categoryId), onChange: v => onChange('categoryId', v), options: categoryOptions })),
-              h(Labeled, { label: 'Charge certaine', hint: 'Montant et date connus à l\'avance : éligible à l\'import direct dans les opérations en cours de Pointage, mois par mois.' },
-                h(Field, { type: 'checkbox', value: !!row.certain, onChange: v => onChange('certain', v) })))),
+                h(Field, { type: 'select', value: toTextOrEmpty(row.categoryId), onChange: v => onChange('categoryId', v), options: categoryOptions }))),
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 } },
+              h('div', null,
+                h('div', { style: { fontSize: 13, fontWeight: 600, color: ink } }, 'Charge certaine'),
+                h('div', { style: { fontSize: 10.5, color: inkSoft, marginTop: 2, maxWidth: 400 } }, 'Montant et date connus à l\'avance : éligible à l\'import direct dans les opérations en cours de Pointage, mois par mois.')),
+              h(Switch, { value: !!row.certain, onChange: v => onChange('certain', v) }))),
 
           h(Block, { title: '2. Montant et échéances' },
-            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
+            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 } },
               h(Labeled, { label: '€ / mois' },
                 h(Field, { type: 'number', mono: true, align: 'right', value: row.monthly, onChange: v => onChange('monthly', v) })),
               h(Labeled, { label: 'Croissance annuelle %', hint: 'Sans taux saisi, la charge suit l\'inflation ; mettez 0 % pour la geler explicitement.' },
-                h(PercentField, { mono: true, align: 'right', value: row.growthRate, onChange: v => onChange('growthRate', v) })),
-              h(Labeled, { label: 'Mois d\'échéance', hint: 'Numéros de mois (1-12) séparés par une virgule ou un espace ; vide = tous les mois.' },
-                h(Field, { type: 'text', value: toTextOrEmpty(row.dueMonthsDisplay), onChange: v => onChange('dueMonthsDisplay', v), placeholder: '1-12 (tous)' })),
-              h(Labeled, { label: '€ / échéance' },
-                h('div', { style: { padding: '6px 4px', fontFamily: "'IBM Plex Mono', monospace", color: inkSoft } }, row.amountPerOccurrence ?? '')))),
+                h(PercentField, { mono: true, align: 'right', value: row.growthRate, onChange: v => onChange('growthRate', v) }))),
+            h('label', { style: { display: 'block', fontSize: 11, color: inkSoft, marginBottom: 6 } }, 'Mois d\'échéance'),
+            h(DueMonthsGrid, { value: row.dueMonthsDisplay, onChange: v => onChange('dueMonthsDisplay', v) }),
+            h('div', { style: { fontSize: 10.5, color: inkSoft, marginTop: 8 } },
+              'Soit ', h('strong', null, row.amountPerOccurrence ?? ''), ' par échéance (', parseDueMonths(row.dueMonthsDisplay).size, ' fois par an).')),
 
           h(Block, { title: '3. Période d\'activité' },
             h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
