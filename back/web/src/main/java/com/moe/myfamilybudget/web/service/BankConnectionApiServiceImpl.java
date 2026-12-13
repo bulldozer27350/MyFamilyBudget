@@ -140,7 +140,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
     }
 
     @Override
-    public ResponseEntity<Object> registerBankConnectionApplication() {
+    public synchronized ResponseEntity<Object> registerBankConnectionApplication() {
         try {
             OnboardingStatus status = onboardingService.getStatus();
             if (status.hasApplication() && status.applicationId() != null) {

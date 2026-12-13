@@ -105,7 +105,8 @@
   // - FIN-FSA : https://www.finanssivalvonta.fi/en/banks/authorisations-registrations-and-notifications/payment-service-providers/
   // - Directive (UE) 2015/2366 (DSP2), article 67, paragraphe 2, point f)
   function BankConnectionTab() {
-    const { useState, useEffect, useCallback } = React;
+    const { useState, useEffect, useCallback, useRef } = React;
+    const registeringRef = useRef(false);
     const api = exports.BudgetApi || window.BudgetApp?.BudgetApi;
     const [status, setStatus] = useState(null);
     const [syncSettings, setSyncSettings] = useState({
@@ -137,12 +138,16 @@
           api.getBankConnectionSyncSettings().catch(() => null)
         ]);
         if (st && st.signedIn && !st.hasApplication && api.registerBankConnectionApplication) {
+          if (registeringRef.current) return;
+          registeringRef.current = true;
           try {
             await api.registerBankConnectionApplication();
             const updated = await api.getBankConnectionStatus();
             setStatus(updated);
           } catch (e) {
             setStatus(st);
+          } finally {
+            registeringRef.current = false;
           }
         } else {
           setStatus(st);
@@ -378,7 +383,7 @@
               /*#__PURE__*/React.createElement("strong", null, "Sécurité & confidentialité : "),
               "Enable Banking Oy est un prestataire AISP agréé (directive européenne DSP2, supervisé par la FIN-FSA). Vos identifiants bancaires sont saisis uniquement sur le site de votre banque — jamais sur MyFamilyBudget — et votre clé privée reste strictement sur votre ordinateur. Aucune donnée bancaire n'est conservée chez Enable Banking (art. 67 DSP2)."),
             /*#__PURE__*/React.createElement("ol", { style: { margin: "0", paddingLeft: 18 } },
-              /*#__PURE__*/React.createElement("li", null, "Ouvrez le Control Panel Enable Banking ci-dessous (connectez-vous avec votre email si demandé)."),
+              /*#__PURE__*/React.createElement("li", null, "Ouvrez le Control Panel Enable Banking ci-dessous (Enable Banking vous demandera de saisir votre email pour ouvrir votre session sur leur portail — c'est normal, le lien précédent ne concernait que MyFamilyBudget)."),
               /*#__PURE__*/React.createElement("li", null, "Ouvrez votre application puis cliquez sur « Link accounts » (ou « Activate by linking accounts ») pour autoriser votre banque."),
               /*#__PURE__*/React.createElement("li", null, "Revenez ici et cliquez sur « Tester ma connexion ».")
             )
