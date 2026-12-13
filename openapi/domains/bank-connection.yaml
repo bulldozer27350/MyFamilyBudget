@@ -204,3 +204,17 @@ paths:
             application/json:
               schema:
                 type: object
+
+  /bank-connection/reset:
+    post:
+      summary: Reinitialise l'etat local d'onboarding Enable Banking pour recommencer depuis l'email
+      operationId: resetBankConnection
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Etat reinitialise
+          content:
+            application/json:
+              schema:
+                type: object

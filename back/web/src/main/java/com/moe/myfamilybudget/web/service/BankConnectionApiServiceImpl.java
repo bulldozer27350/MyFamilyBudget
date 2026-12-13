@@ -22,8 +22,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.springframework.http.HttpHeaders;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -49,6 +52,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
     private final EnableBankingRuntimePort runtimePort;
     private final String redirectUrl;
     private final String cpCallbackUrl;
+    private final Path onboardingDir;
 
     public BankConnectionApiServiceImpl(
             BankOnboardingService onboardingService,
@@ -57,7 +61,8 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
             EnableBankingSyncSettingsService syncSettingsService,
             EnableBankingRuntimePort runtimePort,
             @Value("${myfamilybudget.enable-banking.redirect-url:https://localhost:8080/api/v1/bank-connection/consent/callback}") String redirectUrl,
-            @Value("${myfamilybudget.enable-banking.cp-callback-url:http://localhost:8080/api/v1/bank-connection/onboarding/cp-callback}") String cpCallbackUrl) {
+            @Value("${myfamilybudget.enable-banking.cp-callback-url:http://localhost:8080/api/v1/bank-connection/onboarding/cp-callback}") String cpCallbackUrl,
+            @Value("${myfamilybudget.enable-banking.onboarding-dir:}") String onboardingDir) {
         this.onboardingService = onboardingService;
         this.consentService = consentService;
         this.syncService = syncService;
@@ -65,6 +70,9 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         this.runtimePort = runtimePort;
         this.redirectUrl = redirectUrl;
         this.cpCallbackUrl = cpCallbackUrl;
+        this.onboardingDir = (onboardingDir != null && !onboardingDir.isBlank())
+                ? Path.of(onboardingDir.trim())
+                : Path.of(System.getProperty("user.home"), ".myfamilybudget", "enable-banking");
     }
 
     @Override
@@ -263,6 +271,20 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
             return ResponseEntity.ok(toSyncSettingsMap(updated));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @Override
+    public ResponseEntity<Object> resetBankConnection() {
+        try {
+            Files.deleteIfExists(onboardingDir.resolve("cp-auth.json"));
+            Files.deleteIfExists(onboardingDir.resolve("application.json"));
+            Files.deleteIfExists(onboardingDir.resolve("application-key.pem"));
+            Files.deleteIfExists(onboardingDir.resolve("accounts.json"));
+            return ResponseEntity.ok(Map.of("status", "reset"));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Impossible de réinitialiser les fichiers locaux : " + e.getMessage()));
         }
     }
 

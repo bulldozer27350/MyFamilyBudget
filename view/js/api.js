@@ -1542,6 +1542,13 @@
       return body;
     },
 
+    async resetBankConnection() {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/reset', { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible de réinitialiser la connexion bancaire");
+      return body;
+    },
+
     /**
      * S'abonne aux changements des données d'Import Bancaire (saisie, autre onglet, import…).
      * Sera remplacé par du polling ou du websocket côté back-end.

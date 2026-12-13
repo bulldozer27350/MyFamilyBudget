@@ -188,6 +188,9 @@ paths:
   /bank-connection/sync-settings:
     $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1sync-settings'
 
+  /bank-connection/reset:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1reset'
+
   /bank/convert-excel:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank~1convert-excel'
 

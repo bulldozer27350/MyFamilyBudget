@@ -254,6 +254,26 @@
       }
     };
 
+    const handleReset = async () => {
+      if (!api || !api.resetBankConnection) return;
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        await api.resetBankConnection();
+        setAppInactive(false);
+        setBanks([]);
+        setSelectedBank("");
+        setEmailSent(false);
+        await refreshAll();
+        setInfoMsg("Configuration réinitialisée. Vous pouvez saisir votre adresse email pour recommencer.");
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
     const saveSyncSettings = async patch => {
       const next = { ...syncSettings, ...patch };
       setSyncSettings(next);
@@ -314,11 +334,21 @@
       }, infoMsg),
 
       /*#__PURE__*/React.createElement("div", { style: cardBoxStyle },
-        /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 10 } },
-          status?.connected ? "Reconnecter ou changer de banque" : "Connecter ma banque"),
+        /*#__PURE__*/React.createElement("div", {
+          style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }
+        },
+          /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E" } },
+            status?.connected ? "Reconnecter ou changer de banque" : "Connecter ma banque"),
+          (status?.signedIn || status?.hasApplication) && /*#__PURE__*/React.createElement("button", {
+            type: "button",
+            disabled: busy,
+            onClick: handleReset,
+            style: { ...btnSmStyle, fontSize: 11.5 }
+          }, "Recommencer depuis l'email")
+        ),
         !status?.hasApplication ? /*#__PURE__*/React.createElement("div", null,
-          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10 } },
-            "Étape 1/2 : saisissez votre adresse email pour activer votre accès personnel Enable Banking (un simple lien à cliquer, sans mot de passe)."),
+          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10, lineHeight: 1.5 } },
+            "Étape 1/3 : saisissez votre adresse email. Vous recevrez un lien de vérification à cliquer ; vous serez automatiquement renvoyé ici et MyFamilyBudget créera votre application Enable Banking."),
           /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
             /*#__PURE__*/React.createElement("input", {
               type: "email",
@@ -336,11 +366,23 @@
           )
         ) : appInactive ? /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("div", {
-            style: { padding: "10px 14px", borderRadius: 8, background: "#FFF8E1", color: "#795548", fontSize: 12.5, marginBottom: 12, lineHeight: 1.5 }
+            style: { padding: "12px 14px", borderRadius: 8, background: "#FFF8E1", color: "#5D4037", fontSize: 12.5, marginBottom: 12, lineHeight: 1.6 }
           },
-            /*#__PURE__*/React.createElement("strong", null, "Activation initiale requise (une seule fois) : "),
-            "Enable Banking crée votre application personnelle à l'état « Inactive » par sécurité. ",
-            "Ouvrez le Control Panel Enable Banking, cliquez sur « Link accounts » sur la tuile de votre application pour lier votre premier compte bancaire, puis revenez ici."),
+            /*#__PURE__*/React.createElement("div", { style: { fontWeight: 700, marginBottom: 6 } },
+              "Étape 2/3 : activer votre application sur Enable Banking (une seule fois)"),
+            /*#__PURE__*/React.createElement("p", { style: { margin: "0 0 8px 0" } },
+              "Votre application personnelle « MyFamilyBudget - usage personnel » vient d'être créée"
+              + (status?.email ? " pour " + status.email : "")
+              + ". Par sécurité, Enable Banking la crée à l'état « Inactive » tant qu'un premier compte bancaire n'y a pas été lié sur leur portail."),
+            /*#__PURE__*/React.createElement("p", { style: { margin: "0 0 8px 0" } },
+              /*#__PURE__*/React.createElement("strong", null, "Sécurité & confidentialité : "),
+              "Enable Banking Oy est un prestataire AISP agréé (directive européenne DSP2, supervisé par la FIN-FSA). Vos identifiants bancaires sont saisis uniquement sur le site de votre banque — jamais sur MyFamilyBudget — et votre clé privée reste strictement sur votre ordinateur. Aucune donnée bancaire n'est conservée chez Enable Banking (art. 67 DSP2)."),
+            /*#__PURE__*/React.createElement("ol", { style: { margin: "0", paddingLeft: 18 } },
+              /*#__PURE__*/React.createElement("li", null, "Ouvrez le Control Panel Enable Banking ci-dessous (connectez-vous avec votre email si demandé)."),
+              /*#__PURE__*/React.createElement("li", null, "Ouvrez votre application puis cliquez sur « Link accounts » (ou « Activate by linking accounts ») pour autoriser votre banque."),
+              /*#__PURE__*/React.createElement("li", null, "Revenez ici et cliquez sur « Tester ma connexion ».")
+            )
+          ),
           /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
             /*#__PURE__*/React.createElement("a", {
               href: "https://enablebanking.com/cp/applications",
@@ -353,11 +395,11 @@
               disabled: busy,
               onClick: () => loadBanks(country),
               style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600 }
-            }, "Vérifier l'activation")
+            }, "Tester ma connexion")
           )
         ) : /*#__PURE__*/React.createElement("div", null,
-          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10 } },
-            "Choisissez votre pays et votre banque, puis validez l'authentification forte sur le site de votre banque."),
+          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10, lineHeight: 1.5 } },
+            "Étape 3/3 : choisissez votre banque pour l'enregistrer dans la vue Import et lancer la synchronisation."),
           /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
             /*#__PURE__*/React.createElement("select", {
               value: country,
@@ -383,7 +425,13 @@
               disabled: busy || !selectedBank,
               onClick: handleStartConsent,
               style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600, background: C?.pine || "#2F5D50", color: "#fff", border: "none" }
-            }, "Connecter ma banque")
+            }, "Connecter et enregistrer pour l'Import"),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              disabled: busy,
+              onClick: () => loadBanks(country),
+              style: { ...btnSmStyle, padding: "8px 12px", fontSize: 12 }
+            }, "Tester la connexion")
           )
         )
       ),
