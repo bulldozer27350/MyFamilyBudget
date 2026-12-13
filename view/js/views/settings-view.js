@@ -1231,7 +1231,7 @@
     }, pushStatus === "subscribed" ? "Désactiver sur cet appareil" : "Activer sur cet appareil"), pushError && /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, color: "#B3261E", marginTop: 8 }
     }, pushError)))
-    ), activeTab === "bankConnection" && /*#__PURE__*/React.createElement(BankConnectionTab, null)));
+    )), activeTab === "bankConnection" && /*#__PURE__*/React.createElement(BankConnectionTab, null));
   }
   exports.SettingsView = SettingsView;
 })(typeof window !== 'undefined' ? window.BudgetApp = window.BudgetApp || {} : module.exports);
