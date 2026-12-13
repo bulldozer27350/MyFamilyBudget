@@ -1,3 +1,42 @@
+## [0.3.0] - 2026-12-13
+
+### Type de release
+Nouvelle fonctionnalité majeure
+
+### Résumé
+Cette version intègre la connexion bancaire automatique via Enable Banking directement dans
+les Paramètres de MyFamilyBudget (parcours guidé, test de connexion, réinitialisation et
+synchronisation configurable), à la place de l'outil de test séparé utilisé jusqu'ici. Elle
+corrige aussi un bug qui empêchait l'import automatique de certaines charges certaines (comme
+une mensualité de prêt) dans les opérations en cours.
+
+### Ce qui change pour vous
+- Connexion bancaire automatique (Enable Banking) : un nouvel onglet « Connexion bancaire »
+  dans les Paramètres propose un parcours guidé en 3 étapes (connexion à votre Control Panel
+  Enable Banking, création de votre application personnelle, consentement auprès de votre
+  banque), avec détails de sécurité, test de connexion et réinitialisation en un clic.
+- Après le passage par votre banque, vous revenez automatiquement sur l'onglet Paramètres ;
+  une page de confirmation s'affiche brièvement avant la redirection.
+- Un nouveau tutoriel vidéo dédié explique pas à pas la mise en place de la connexion bancaire.
+- Mensualités de prêt et autres charges certaines sans mois d'échéance fixés apparaissent
+  désormais correctement proposées à l'import des opérations en cours (elles étaient à tort
+  ignorées).
+- Correctif d'affichage : l'onglet Connexion bancaire ne s'affiche plus mélangé avec les
+  notifications.
+
+### Important à savoir avant d'activer la connexion bancaire
+La connexion bancaire automatique nécessite de créer votre propre compte développeur Enable
+Banking (gratuit pour un usage personnel) ; MyFamilyBudget ne mutualise aucun compte. Une fois
+votre application créée depuis l'écran guidé, une unique action manuelle sur le site d'Enable
+Banking (bouton « Link accounts ») reste nécessaire pour l'activer avant de pouvoir lier votre
+banque — cette étape ne peut pas être automatisée, elle est imposée par Enable Banking.
+
+### Compatibilité
+Aucune action de votre part sur vos données existantes : tout reste compatible. La connexion
+bancaire automatique est optionnelle ; si vous ne la configurez pas, rien ne change pour vous.
+
+---
+
 ## [0.2.0] - <date>
 
 ### Type de release
