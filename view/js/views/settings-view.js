@@ -404,7 +404,8 @@
           )
         ) : /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10, lineHeight: 1.5 } },
-            "Étape 3/3 : choisissez votre banque pour l'enregistrer dans la vue Import et lancer la synchronisation."),
+            "Étape 3/3 : choisissez votre banque pour l'enregistrer dans la vue Import et lancer la synchronisation. ",
+            "(Au retour de votre banque sur https://localhost:8443, le navigateur affichera une alerte de certificat local auto-signé la première fois : cliquez sur « Paramètres avancés » puis « Continuer vers localhost ».)"),
           /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
             /*#__PURE__*/React.createElement("select", {
               value: country,

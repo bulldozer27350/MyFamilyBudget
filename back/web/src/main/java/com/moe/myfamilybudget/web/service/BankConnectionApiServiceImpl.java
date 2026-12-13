@@ -52,6 +52,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
     private final EnableBankingRuntimePort runtimePort;
     private final String redirectUrl;
     private final String cpCallbackUrl;
+    private final String settingsBaseUrl;
     private final Path onboardingDir;
 
     public BankConnectionApiServiceImpl(
@@ -60,8 +61,9 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
             EnableBankingSyncService syncService,
             EnableBankingSyncSettingsService syncSettingsService,
             EnableBankingRuntimePort runtimePort,
-            @Value("${myfamilybudget.enable-banking.redirect-url:https://localhost:8080/api/v1/bank-connection/consent/callback}") String redirectUrl,
+            @Value("${myfamilybudget.enable-banking.redirect-url:https://localhost:8443/api/v1/bank-connection/consent/callback}") String redirectUrl,
             @Value("${myfamilybudget.enable-banking.cp-callback-url:http://localhost:8080/api/v1/bank-connection/onboarding/cp-callback}") String cpCallbackUrl,
+            @Value("${server.port:8080}") int serverPort,
             @Value("${myfamilybudget.enable-banking.onboarding-dir:}") String onboardingDir) {
         this.onboardingService = onboardingService;
         this.consentService = consentService;
@@ -70,6 +72,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         this.runtimePort = runtimePort;
         this.redirectUrl = redirectUrl;
         this.cpCallbackUrl = cpCallbackUrl;
+        this.settingsBaseUrl = "http://localhost:" + serverPort + "/api/v1/settings.html";
         this.onboardingDir = (onboardingDir != null && !onboardingDir.isBlank())
                 ? Path.of(onboardingDir.trim())
                 : Path.of(System.getProperty("user.home"), ".myfamilybudget", "enable-banking");
@@ -221,7 +224,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
             }
 
             return ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, "/api/v1/settings.html?tab=bankConnection&bankConnected=true")
+                    .header(HttpHeaders.LOCATION, settingsBaseUrl + "?tab=bankConnection&bankConnected=true")
                     .body("");
         } catch (BankConnectionException e) {
             return ResponseEntity.ok()
