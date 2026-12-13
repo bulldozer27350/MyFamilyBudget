@@ -132,9 +132,12 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         }
         try {
             onboardingService.completeEmailSignIn(oobCode);
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, "/api/v1/settings.html?tab=bankConnection")
-                    .body("");
+            return ResponseEntity.ok()
+                    .contentType(MediaType.TEXT_HTML)
+                    .body(renderRedirectPage(
+                            "Connexion réussie",
+                            "Votre adresse email est vérifiée. Redirection vers MyFamilyBudget dans 2 secondes…",
+                            settingsBaseUrl + "?tab=bankConnection"));
         } catch (RuntimeException e) {
             return ResponseEntity.ok()
                     .contentType(MediaType.TEXT_HTML)
@@ -223,9 +226,13 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
                         + e.getMessage();
             }
 
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .header(HttpHeaders.LOCATION, settingsBaseUrl + "?tab=bankConnection&bankConnected=true")
-                    .body("");
+            return ResponseEntity.ok()
+                    .contentType(MediaType.TEXT_HTML)
+                    .body(renderRedirectPage(
+                            "Banque connectée",
+                            "Votre banque (" + result.bankName() + ") est maintenant connectée à MyFamilyBudget. "
+                                    + syncNote + " Redirection vers MyFamilyBudget dans 2 secondes…",
+                            settingsBaseUrl + "?tab=bankConnection&bankConnected=true"));
         } catch (BankConnectionException e) {
             return ResponseEntity.ok()
                     .contentType(MediaType.TEXT_HTML)
@@ -315,6 +322,23 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
                 + "<style>body{font-family:sans-serif;max-width:700px;margin:60px auto;padding:0 16px;line-height:1.5;}</style>"
                 + "</head><body><h1>" + escapeHtml(title) + "</h1>"
                 + "<p>" + escapeHtml(body) + "</p></body></html>";
+    }
+
+    private static String renderRedirectPage(String title, String body, String targetUrl) {
+        String safeUrl = escapeHtml(targetUrl);
+        return "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"UTF-8\">"
+                + "<meta http-equiv=\"refresh\" content=\"2;url=" + safeUrl + "\">"
+                + "<title>" + escapeHtml(title) + "</title>"
+                + "<style>body{font-family:sans-serif;max-width:700px;margin:60px auto;padding:0 16px;line-height:1.5;}</style>"
+                + "</head><body><h1>" + escapeHtml(title) + "</h1>"
+                + "<p>" + escapeHtml(body) + "</p>"
+                + "<p><a href=\"" + safeUrl + "\">Retourner immédiatement à MyFamilyBudget</a></p>"
+                + "<script>setTimeout(function(){ window.location.href = " + jsString(targetUrl) + "; }, 2000);</script>"
+                + "</body></html>";
+    }
+
+    private static String jsString(String value) {
+        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private static String escapeHtml(String value) {
