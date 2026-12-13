@@ -285,6 +285,11 @@ jobs:
                 <password>${{ secrets.DOMAIN_BANK_POINTAGE_PACKAGES_READ_TOKEN }}</password>
               </server>
               <server>
+                <id>domain-bank-connection-packages</id>
+                <username>${{ github.actor }}</username>
+                <password>${{ secrets.DOMAIN_BANK_CONNECTION_PACKAGES_READ_TOKEN }}</password>
+              </server>
+              <server>
                 <id>domain-treasury-packages</id>
                 <username>${{ github.actor }}</username>
                 <password>${{ secrets.DOMAIN_TREASURY_PACKAGES_READ_TOKEN }}</password>

@@ -5,15 +5,15 @@ name: Release Orchestrator
 # release) en un seul declenchement manuel explicite, avec un resume clair
 # de ce qui a ete resolu.
 #
-# Perimetre volontairement limite a ce depot : les 11 satellites continuent
+# Perimetre volontairement limite a ce depot : les 12 satellites continuent
 # a etre release individuellement en suivant leur propre README (version,
-# release-note.md redige a la main, tag) - ce job ne pousse rien sur les 11
+# release-note.md redige a la main, tag) - ce job ne pousse rien sur les 12
 # autres depots. Aucun secret cross-depot necessaire : le GITHUB_TOKEN par
 # defaut de ce workflow suffit, tout reste sur GitHub.
 #
 # Un champ satellite laisse vide = la version deja referencee dans
 # back/pom.xml est conservee telle quelle (pas de changement). Lancer le
-# job avec les 12 champs vides est donc un mode "etat des lieux" : rien
+# job avec les 13 champs vides est donc un mode "etat des lieux" : rien
 # n'est modifie ni commite, seul le resume de fin de job (onglet Summary du
 # run, visible directement sans telecharger quoi que ce soit) affiche les
 # versions actuellement resolues - utile pour verifier l'etat du BOM avant
@@ -60,6 +60,10 @@ on:
         default: ''
       bank_pointage_version:
         description: "myfamilybudget-domain-bank-pointage (vide = inchange, auto = calcule la prochaine version REL-050 sans l'appliquer)"
+        type: string
+        default: ''
+      bank_connection_version:
+        description: "myfamilybudget-domain-bank-connection (vide = inchange, auto = calcule la prochaine version REL-050 sans l'appliquer)"
         type: string
         default: ''
       wealth_version:
@@ -155,6 +159,11 @@ jobs:
                 <password>${{ secrets.DOMAIN_BANK_POINTAGE_PACKAGES_READ_TOKEN }}</password>
               </server>
               <server>
+                <id>domain-bank-connection-packages</id>
+                <username>${{ github.actor }}</username>
+                <password>${{ secrets.DOMAIN_BANK_CONNECTION_PACKAGES_READ_TOKEN }}</password>
+              </server>
+              <server>
                 <id>domain-treasury-packages</id>
                 <username>${{ github.actor }}</username>
                 <password>${{ secrets.DOMAIN_TREASURY_PACKAGES_READ_TOKEN }}</password>
@@ -196,6 +205,7 @@ jobs:
           IN_notifications: ${{ inputs.notifications_version }}
           IN_treasury: ${{ inputs.treasury_version }}
           IN_bank_pointage: ${{ inputs.bank_pointage_version }}
+          IN_bank_connection: ${{ inputs.bank_connection_version }}
           IN_wealth: ${{ inputs.wealth_version }}
           IN_tax: ${{ inputs.tax_version }}
           IN_retirement: ${{ inputs.retirement_version }}
@@ -220,6 +230,7 @@ jobs:
               ("notifications", "IN_notifications"),
               ("treasury", "IN_treasury"),
               ("bank-pointage", "IN_bank_pointage"),
+              ("bank-connection", "IN_bank_connection"),
               ("wealth", "IN_wealth"),
               ("tax", "IN_tax"),
               ("retirement", "IN_retirement"),
@@ -301,6 +312,7 @@ jobs:
             [notifications]=myfamilybudget-domain-notifications
             [treasury]=myfamilybudget-domain-treasury
             [bank-pointage]=myfamilybudget-domain-bank-pointage
+            [bank-connection]=myfamilybudget-domain-bank-connection
             [wealth]=myfamilybudget-domain-wealth
             [tax]=myfamilybudget-domain-tax
             [retirement]=myfamilybudget-domain-retirement
