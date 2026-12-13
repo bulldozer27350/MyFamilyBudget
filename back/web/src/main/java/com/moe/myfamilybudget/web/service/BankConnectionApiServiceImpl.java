@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import org.springframework.http.HttpHeaders;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
@@ -120,11 +121,9 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         }
         try {
             onboardingService.completeEmailSignIn(oobCode);
-            return ResponseEntity.ok()
-                    .contentType(MediaType.TEXT_HTML)
-                    .body(renderPage("Connexion réussie",
-                            "Votre adresse email est vérifiée. Vous pouvez fermer cet onglet et retourner dans "
-                                    + "MyFamilyBudget pour choisir votre banque."));
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .header(HttpHeaders.LOCATION, "/api/v1/settings.html?tab=bankConnection")
+                    .body("");
         } catch (RuntimeException e) {
             return ResponseEntity.ok()
                     .contentType(MediaType.TEXT_HTML)
@@ -213,11 +212,9 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
                         + e.getMessage();
             }
 
-            return ResponseEntity.ok()
-                    .contentType(MediaType.TEXT_HTML)
-                    .body(renderPage("Banque connectée",
-                            "Votre banque (" + result.bankName() + ") est maintenant connectée à MyFamilyBudget. "
-                                    + syncNote + " Vous pouvez fermer cet onglet et retourner dans l'application."));
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .header(HttpHeaders.LOCATION, "/api/v1/settings.html?tab=bankConnection&bankConnected=true")
+                    .body("");
         } catch (BankConnectionException e) {
             return ResponseEntity.ok()
                     .contentType(MediaType.TEXT_HTML)

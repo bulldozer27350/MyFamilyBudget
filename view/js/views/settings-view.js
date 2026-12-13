@@ -119,8 +119,14 @@
     const [banks, setBanks] = useState([]);
     const [selectedBank, setSelectedBank] = useState("");
     const [busy, setBusy] = useState(false);
+    const [appInactive, setAppInactive] = useState(false);
     const [errorMsg, setErrorMsg] = useState(null);
-    const [infoMsg, setInfoMsg] = useState(null);
+    const [infoMsg, setInfoMsg] = useState(() => {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("bankConnected") === "true"
+        ? "Banque connectée et première synchronisation déclenchée."
+        : null;
+    });
     const [showReassurance, setShowReassurance] = useState(false);
 
     const refreshAll = useCallback(async () => {
@@ -167,12 +173,20 @@
       setErrorMsg(null);
       try {
         const list = await api.listBankConnectionBanks(c || country);
+        setAppInactive(false);
         setBanks(list);
         if (list.length > 0 && !selectedBank) {
           setSelectedBank(list[0].name);
         }
       } catch (e) {
-        setErrorMsg(e.message);
+        const msg = e.message || "";
+        if (msg.includes("Application is not active") || msg.includes("403")) {
+          setAppInactive(true);
+          setErrorMsg(null);
+        } else {
+          setAppInactive(false);
+          setErrorMsg(msg);
+        }
       } finally {
         setBusy(false);
       }
@@ -320,6 +334,27 @@
               style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600, background: C?.pine || "#2F5D50", color: "#fff", border: "none" }
             }, emailSent ? "Renvoyer le lien" : "Envoyer le lien")
           )
+        ) : appInactive ? /*#__PURE__*/React.createElement("div", null,
+          /*#__PURE__*/React.createElement("div", {
+            style: { padding: "10px 14px", borderRadius: 8, background: "#FFF8E1", color: "#795548", fontSize: 12.5, marginBottom: 12, lineHeight: 1.5 }
+          },
+            /*#__PURE__*/React.createElement("strong", null, "Activation initiale requise (une seule fois) : "),
+            "Enable Banking crée votre application personnelle à l'état « Inactive » par sécurité. ",
+            "Ouvrez le Control Panel Enable Banking, cliquez sur « Link accounts » sur la tuile de votre application pour lier votre premier compte bancaire, puis revenez ici."),
+          /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
+            /*#__PURE__*/React.createElement("a", {
+              href: "https://enablebanking.com/cp/applications",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600, background: C?.pine || "#2F5D50", color: "#fff", border: "none", textDecoration: "none" }
+            }, "Ouvrir le Control Panel Enable Banking"),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              disabled: busy,
+              onClick: () => loadBanks(country),
+              style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600 }
+            }, "Vérifier l'activation")
+          )
         ) : /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10 } },
             "Choisissez votre pays et votre banque, puis validez l'authentification forte sur le site de votre banque."),
@@ -421,7 +456,10 @@
     const { useState, useEffect, useCallback } = React;
     const [settingsData, setSettingsData] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState("general");
+    const [activeTab, setActiveTab] = useState(() => {
+      const t = new URLSearchParams(window.location.search).get("tab");
+      return (t === "notifications" || t === "bankConnection") ? t : "general";
+    });
 
     // Charger les données via l'API asynchrone
     useEffect(() => {
