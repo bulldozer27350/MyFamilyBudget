@@ -99,6 +99,322 @@
     });
   }
 
+  // Texte de réassurance sourcé (cf. back/doc/architecture/30-backlog-enable-banking-integration-mfb.md, section 4.2) :
+  // - Conditions d'utilisation officielles d'Enable Banking : https://tilisy.enablebanking.com/terms
+  // - Registre EBA (DSP2 art. 15) : https://www.eba.europa.eu/risk-and-data-analysis/data/registers/payment-institutions-register
+  // - FIN-FSA : https://www.finanssivalvonta.fi/en/banks/authorisations-registrations-and-notifications/payment-service-providers/
+  // - Directive (UE) 2015/2366 (DSP2), article 67, paragraphe 2, point f)
+  function BankConnectionTab() {
+    const { useState, useEffect, useCallback } = React;
+    const api = exports.BudgetApi || window.BudgetApp?.BudgetApi;
+    const [status, setStatus] = useState(null);
+    const [syncSettings, setSyncSettings] = useState({
+      syncOnStartup: false,
+      periodicSyncEnabled: true,
+      periodicSyncIntervalHours: 6
+    });
+    const [email, setEmail] = useState("");
+    const [emailSent, setEmailSent] = useState(false);
+    const [country, setCountry] = useState("FR");
+    const [banks, setBanks] = useState([]);
+    const [selectedBank, setSelectedBank] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [errorMsg, setErrorMsg] = useState(null);
+    const [infoMsg, setInfoMsg] = useState(null);
+    const [showReassurance, setShowReassurance] = useState(false);
+
+    const refreshAll = useCallback(async () => {
+      if (!api || !api.getBankConnectionStatus) return;
+      try {
+        const [st, ss] = await Promise.all([
+          api.getBankConnectionStatus(),
+          api.getBankConnectionSyncSettings().catch(() => null)
+        ]);
+        if (st && st.signedIn && !st.hasApplication && api.registerBankConnectionApplication) {
+          try {
+            await api.registerBankConnectionApplication();
+            const updated = await api.getBankConnectionStatus();
+            setStatus(updated);
+          } catch (e) {
+            setStatus(st);
+          }
+        } else {
+          setStatus(st);
+        }
+        if (ss) setSyncSettings(ss);
+      } catch (e) {
+        setErrorMsg(e.message || "Erreur de chargement");
+      }
+    }, [api]);
+
+    useEffect(() => {
+      refreshAll();
+      const onFocus = () => refreshAll();
+      const onVisibility = () => {
+        if (!document.hidden) refreshAll();
+      };
+      window.addEventListener("focus", onFocus);
+      document.addEventListener("visibilitychange", onVisibility);
+      return () => {
+        window.removeEventListener("focus", onFocus);
+        document.removeEventListener("visibilitychange", onVisibility);
+      };
+    }, [refreshAll]);
+
+    const loadBanks = useCallback(async c => {
+      if (!api || !api.listBankConnectionBanks) return;
+      setBusy(true);
+      setErrorMsg(null);
+      try {
+        const list = await api.listBankConnectionBanks(c || country);
+        setBanks(list);
+        if (list.length > 0 && !selectedBank) {
+          setSelectedBank(list[0].name);
+        }
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }, [api, country, selectedBank]);
+
+    useEffect(() => {
+      if (status?.hasApplication && banks.length === 0) {
+        loadBanks(country);
+      }
+    }, [status?.hasApplication]);
+
+    const handleSendEmail = async () => {
+      if (!email.trim()) {
+        setErrorMsg("Saisissez votre adresse email.");
+        return;
+      }
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        await api.startBankConnectionSignIn(email.trim());
+        setEmailSent(true);
+        setInfoMsg("Un lien de vérification vient d'être envoyé à " + email.trim() + ". Cliquez dessus dans votre boîte mail, puis revenez ici.");
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    const handleStartConsent = async () => {
+      if (!selectedBank) {
+        setErrorMsg("Sélectionnez votre banque dans la liste.");
+        return;
+      }
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        const res = await api.startBankConnectionConsent(selectedBank, country);
+        if (res && res.url) {
+          window.open(res.url, "_blank", "noopener");
+          setInfoMsg("Authentifiez-vous sur le site de votre banque dans l'onglet ouvert, puis revenez ici.");
+        }
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    const handleManualSync = async () => {
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        const res = await api.syncEnableBanking();
+        const total = (res?.accounts || []).reduce((acc, a) => acc + (a.imported || 0), 0);
+        setInfoMsg("Synchronisation terminée : " + total + " nouvelle(s) transaction(s) importée(s).");
+        await refreshAll();
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    const saveSyncSettings = async patch => {
+      const next = { ...syncSettings, ...patch };
+      setSyncSettings(next);
+      try {
+        const saved = await api.updateBankConnectionSyncSettings(next);
+        setSyncSettings(saved);
+      } catch (e) {
+        setErrorMsg(e.message);
+      }
+    };
+
+    const cardBoxStyle = {
+      padding: 16,
+      borderRadius: 10,
+      border: `1px solid ${C?.line || "#DED6C4"}`,
+      background: C?.panelAlt || "#F7F4EC",
+      marginBottom: 18
+    };
+
+    return /*#__PURE__*/React.createElement("div", null,
+      /*#__PURE__*/React.createElement("div", { style: cardBoxStyle },
+        /*#__PURE__*/React.createElement("div", {
+          style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }
+        },
+          /*#__PURE__*/React.createElement("div", null,
+            /*#__PURE__*/React.createElement("div", { style: { fontSize: 15, fontWeight: 700, color: C?.ink || "#232A2E" } },
+              status?.connected ? "🟢 Banque connectée" : "⚪ Aucune banque connectée"),
+            status?.connected && Array.isArray(status.accounts) && status.accounts.length > 0 && /*#__PURE__*/React.createElement("div", {
+              style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginTop: 4 }
+            }, "Compte(s) : " + status.accounts.map(a => a.label).join(", ")),
+            status?.consentDaysRemaining != null && /*#__PURE__*/React.createElement("div", {
+              style: {
+                fontSize: 12,
+                marginTop: 4,
+                color: (status.consentExpired || status.consentExpiringSoon) ? "#B3261E" : (C?.inkSoft || "#6B7278"),
+                fontWeight: (status.consentExpired || status.consentExpiringSoon) ? 600 : 400
+              }
+            }, status.consentExpired
+              ? "⚠️ Autorisation DSP2 (90 jours) expirée — veuillez reconnecter votre banque."
+              : status.consentExpiringSoon
+                ? "⚠️ Votre autorisation bancaire expire dans " + status.consentDaysRemaining + " jour(s) — pensez à la renouveler."
+                : "Autorisation DSP2 valide encore " + status.consentDaysRemaining + " jour(s).")
+          ),
+          status?.connected && /*#__PURE__*/React.createElement("button", {
+            type: "button",
+            disabled: busy,
+            onClick: handleManualSync,
+            style: { ...btnSmStyle, padding: "7px 14px", fontSize: 12.5, fontWeight: 600 }
+          }, "Synchroniser maintenant")
+        )
+      ),
+
+      errorMsg && /*#__PURE__*/React.createElement("div", {
+        style: { padding: "10px 14px", borderRadius: 8, background: "#FDECEA", color: "#B3261E", fontSize: 12.5, marginBottom: 14 }
+      }, errorMsg),
+      infoMsg && /*#__PURE__*/React.createElement("div", {
+        style: { padding: "10px 14px", borderRadius: 8, background: "#E8F5E9", color: "#1E6F3D", fontSize: 12.5, marginBottom: 14 }
+      }, infoMsg),
+
+      /*#__PURE__*/React.createElement("div", { style: cardBoxStyle },
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 10 } },
+          status?.connected ? "Reconnecter ou changer de banque" : "Connecter ma banque"),
+        !status?.hasApplication ? /*#__PURE__*/React.createElement("div", null,
+          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10 } },
+            "Étape 1/2 : saisissez votre adresse email pour activer votre accès personnel Enable Banking (un simple lien à cliquer, sans mot de passe)."),
+          /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
+            /*#__PURE__*/React.createElement("input", {
+              type: "email",
+              placeholder: "vous@exemple.fr",
+              value: email,
+              onChange: e => setEmail(e.target.value),
+              style: { ...inputStyle, width: 260 }
+            }),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              disabled: busy,
+              onClick: handleSendEmail,
+              style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600, background: C?.pine || "#2F5D50", color: "#fff", border: "none" }
+            }, emailSent ? "Renvoyer le lien" : "Envoyer le lien")
+          )
+        ) : /*#__PURE__*/React.createElement("div", null,
+          /*#__PURE__*/React.createElement("div", { style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 10 } },
+            "Choisissez votre pays et votre banque, puis validez l'authentification forte sur le site de votre banque."),
+          /*#__PURE__*/React.createElement("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" } },
+            /*#__PURE__*/React.createElement("select", {
+              value: country,
+              onChange: e => { setCountry(e.target.value); loadBanks(e.target.value); },
+              style: { ...inputStyle, width: 90 }
+            },
+              /*#__PURE__*/React.createElement("option", { value: "FR" }, "FR"),
+              /*#__PURE__*/React.createElement("option", { value: "BE" }, "BE"),
+              /*#__PURE__*/React.createElement("option", { value: "DE" }, "DE"),
+              /*#__PURE__*/React.createElement("option", { value: "ES" }, "ES"),
+              /*#__PURE__*/React.createElement("option", { value: "IT" }, "IT"),
+              /*#__PURE__*/React.createElement("option", { value: "LU" }, "LU")
+            ),
+            /*#__PURE__*/React.createElement("select", {
+              value: selectedBank,
+              onChange: e => setSelectedBank(e.target.value),
+              style: { ...inputStyle, width: 280 }
+            }, banks.length === 0
+              ? /*#__PURE__*/React.createElement("option", { value: "" }, "Chargement des banques...")
+              : banks.map(b => /*#__PURE__*/React.createElement("option", { key: b.name, value: b.name }, b.name))),
+            /*#__PURE__*/React.createElement("button", {
+              type: "button",
+              disabled: busy || !selectedBank,
+              onClick: handleStartConsent,
+              style: { ...btnSmStyle, padding: "8px 14px", fontSize: 12.5, fontWeight: 600, background: C?.pine || "#2F5D50", color: "#fff", border: "none" }
+            }, "Connecter ma banque")
+          )
+        )
+      ),
+
+      /*#__PURE__*/React.createElement("div", { style: cardBoxStyle },
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 10 } },
+          "Synchronisation automatique"),
+        /*#__PURE__*/React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 10 } },
+          /*#__PURE__*/React.createElement("input", {
+            type: "checkbox",
+            checked: !!syncSettings.syncOnStartup,
+            onChange: e => saveSyncSettings({ syncOnStartup: e.target.checked })
+          }),
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: C?.ink || "#232A2E" } },
+            "Synchroniser au lancement de l'application")
+        ),
+        /*#__PURE__*/React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" } },
+          /*#__PURE__*/React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" } },
+            /*#__PURE__*/React.createElement("input", {
+              type: "checkbox",
+              checked: !!syncSettings.periodicSyncEnabled,
+              onChange: e => saveSyncSettings({ periodicSyncEnabled: e.target.checked })
+            }),
+            /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: C?.ink || "#232A2E" } },
+              "Synchronisation périodique toutes les")
+          ),
+          /*#__PURE__*/React.createElement("input", {
+            type: "number",
+            min: 1,
+            max: 168,
+            disabled: !syncSettings.periodicSyncEnabled,
+            value: syncSettings.periodicSyncIntervalHours ?? 6,
+            onChange: e => {
+              const v = parseInt(e.target.value, 10);
+              if (!isNaN(v) && v >= 1) saveSyncSettings({ periodicSyncIntervalHours: v });
+            },
+            style: { ...inputStyle, width: 70, padding: "5px 8px" }
+          }),
+          /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: C?.ink || "#232A2E" } }, "heure(s)")
+        ),
+        /*#__PURE__*/React.createElement("div", { style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginTop: 8 } },
+          "La synchronisation manuelle depuis la vue Import reste toujours disponible, quels que soient ces réglages.")
+      ),
+
+      /*#__PURE__*/React.createElement("div", {
+        style: { padding: 14, borderRadius: 10, border: `1px solid ${C?.line || "#DED6C4"}`, background: "#fff" }
+      },
+        /*#__PURE__*/React.createElement("button", {
+          type: "button",
+          onClick: () => setShowReassurance(v => !v),
+          style: { background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, fontWeight: 700, color: C?.pine || "#2F5D50" }
+        }, (showReassurance ? "▾ " : "▸ ") + "Sécurité et confidentialité de la connexion bancaire"),
+        showReassurance && /*#__PURE__*/React.createElement("div", {
+          style: { fontSize: 12.5, color: C?.inkSoft || "#555", marginTop: 10, lineHeight: 1.6 }
+        },
+          /*#__PURE__*/React.createElement("p", { style: { marginTop: 0 } },
+            "MyFamilyBudget ne se connecte jamais directement à votre banque. Sous la réglementation européenne sur les services de paiement (DSP2, directive (UE) 2015/2366), seuls des prestataires agréés — les « AISP », Account Information Service Provider — ont le droit d'interroger une banque pour obtenir des informations de compte. MyFamilyBudget n'en est pas un et ne cherche pas à le devenir : la connexion passe par Enable Banking Oy, société finlandaise enregistrée comme AISP et supervisée par l'autorité de contrôle financier finlandaise (FIN-FSA) — un statut que chacun peut vérifier librement sur le registre public tenu par l'Autorité bancaire européenne, ou auprès de la FIN-FSA elle-même. Enable Banking est aujourd'hui connecté à plus de 2 700 banques dans une trentaine de pays européens."),
+          /*#__PURE__*/React.createElement("p", null,
+            "Vos identifiants bancaires ne transitent jamais par MyFamilyBudget : vous les saisissez uniquement sur le site de votre propre banque, au moment de l'authentification forte. Les clés techniques qui identifient votre installation de MyFamilyBudget auprès d'Enable Banking (un certificat et sa clé privée) sont générées sur votre ordinateur et y restent : seule la partie publique de ce certificat est transmise à Enable Banking, jamais la clé privée. Concrètement, personne d'autre que votre propre installation de MyFamilyBudget ne peut se faire passer pour elle."),
+          /*#__PURE__*/React.createElement("p", { style: { marginBottom: 0 } },
+            "Selon les conditions d'utilisation officielles d'Enable Banking, les données de votre compte transitent par leur service mais n'y sont pas enregistrées. Ce n'est d'ailleurs pas qu'une promesse commerciale : l'article 67 de la directive DSP2 interdit explicitement à un AISP d'utiliser, de consulter ou de conserver des données à toute autre fin que la prestation du service d'information sur les comptes explicitement demandée par l'utilisateur. Les transactions que vous récupérez ne sont conservées, en clair, que localement par votre propre installation de MyFamilyBudget — exactement comme n'importe quel autre moyen d'import déjà disponible dans l'application.")
+        )
+      )
+    );
+  }
+
   function SettingsView({
     openHelp
   }) {
@@ -299,6 +615,9 @@
     }, {
       key: "notifications",
       label: "🔔 Notifications"
+    }, {
+      key: "bankConnection",
+      label: "🏦 Connexion bancaire"
     }].map(t => /*#__PURE__*/React.createElement("button", {
       type: "button",
       key: t.key,
@@ -912,7 +1231,7 @@
     }, pushStatus === "subscribed" ? "Désactiver sur cet appareil" : "Activer sur cet appareil"), pushError && /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, color: "#B3261E", marginTop: 8 }
     }, pushError)))
-    )));
+    ), activeTab === "bankConnection" && /*#__PURE__*/React.createElement(BankConnectionTab, null)));
   }
   exports.SettingsView = SettingsView;
 })(typeof window !== 'undefined' ? window.BudgetApp = window.BudgetApp || {} : module.exports);

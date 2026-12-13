@@ -70,6 +70,16 @@
             <artifactId>bank-pointage-core</artifactId>
         </dependency>
 
+        <!-- Silo Connexion bancaire : API et cœur (onboarding et consentement Enable Banking) ; EB-04 -->
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>bank-connection-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>bank-connection-core</artifactId>
+        </dependency>
+
         <!-- Silo Trésorerie : API (contrats, ports, interfaces de service) et cœur (moteur) ; SILO-153 -->
         <dependency>
             <groupId>com.moe.myfamilybudget</groupId>

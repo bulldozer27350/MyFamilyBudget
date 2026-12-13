@@ -10,15 +10,28 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moe.myfamilybudget.application.command.BankImportCommandService;
 import com.moe.myfamilybudget.domain.analysis.calculation.AnalyseCalculationService;
 import com.moe.myfamilybudget.domain.analysis.core.DefaultAnalyseCalculationService;
+import com.moe.myfamilybudget.domain.bankconnection.core.ControlPanelClient;
+import com.moe.myfamilybudget.domain.bankconnection.core.DefaultBankConsentService;
+import com.moe.myfamilybudget.domain.bankconnection.core.DefaultBankOnboardingService;
+import com.moe.myfamilybudget.domain.bankconnection.core.EnableBankingApiClient;
+import com.moe.myfamilybudget.domain.bankconnection.core.FileOnboardingStore;
+import com.moe.myfamilybudget.domain.bankconnection.core.KeyPairService;
+import com.moe.myfamilybudget.domain.bankconnection.port.OnboardingStore;
+import com.moe.myfamilybudget.domain.bankconnection.service.BankConsentService;
+import com.moe.myfamilybudget.domain.bankconnection.service.BankOnboardingService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.BankImportCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
+import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncSettingsService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.PointageCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.core.DefaultBankImportCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.DefaultEnableBankingSyncService;
+import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.DefaultEnableBankingSyncSettingsService;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingClient;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingConfig;
+import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncSettingsStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
+import java.nio.file.Path;
 import com.moe.myfamilybudget.domain.credit.calculation.LoanAdviceCalculationService;
 import com.moe.myfamilybudget.domain.credit.calculation.LoanAdviceSettingsService;
 import com.moe.myfamilybudget.domain.credit.core.DefaultLoanAdviceCalculationService;
@@ -195,6 +208,40 @@ public class DomainEngineConfig {
             EnableBankingSyncStateStore stateStore, BankImportCalculationService bankImportCalculationService) {
         return new DefaultEnableBankingSyncService(config, client, stateStore, bankImportCommandService,
                 bankImportCalculationService);
+    }
+
+    @Bean
+    public EnableBankingSyncSettingsService enableBankingSyncSettingsService(EnableBankingSyncSettingsStore store) {
+        return new DefaultEnableBankingSyncSettingsService(store);
+    }
+
+    @Bean
+    public OnboardingStore onboardingStore(
+            @Value("${myfamilybudget.enable-banking.onboarding-dir:}") String onboardingDir) {
+        Path baseDir = (onboardingDir != null && !onboardingDir.isBlank())
+                ? Path.of(onboardingDir.trim())
+                : Path.of(System.getProperty("user.home"), ".myfamilybudget", "enable-banking");
+        return new FileOnboardingStore(baseDir);
+    }
+
+    @Bean
+    public BankOnboardingService bankOnboardingService(
+            OnboardingStore onboardingStore,
+            @Value("${myfamilybudget.enable-banking.application-id:}") String applicationId,
+            @Value("${myfamilybudget.enable-banking.private-key-path:}") String privateKeyPath) {
+        return new DefaultBankOnboardingService(
+                new ControlPanelClient(),
+                onboardingStore,
+                new KeyPairService(),
+                () -> DefaultBankOnboardingService.fromExternalConfig(applicationId, privateKeyPath));
+    }
+
+    @Bean
+    public BankConsentService bankConsentService(
+            OnboardingStore onboardingStore,
+            BankOnboardingService bankOnboardingService) {
+        EnableBankingApiClient apiClient = new EnableBankingApiClient(bankOnboardingService::resolveCredentials);
+        return new DefaultBankConsentService(apiClient, onboardingStore, bankOnboardingService);
     }
 
     @Bean

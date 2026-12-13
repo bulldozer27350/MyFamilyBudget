@@ -1481,6 +1481,67 @@
       return body;
     },
 
+    async getBankConnectionStatus() {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/status');
+      if (!res || !res.ok) throw new Error("Impossible de récupérer l'état de la connexion bancaire");
+      return res.json();
+    },
+
+    async startBankConnectionSignIn(email) {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/onboarding/start-signin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Échec de l'envoi de l'email de connexion");
+      return body;
+    },
+
+    async registerBankConnectionApplication() {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/onboarding/register-application', {
+        method: 'POST'
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Échec de la création de l'application Enable Banking");
+      return body;
+    },
+
+    async listBankConnectionBanks(country = 'FR') {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/banks?country=' + encodeURIComponent(country));
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible de charger la liste des banques");
+      return body.banks || [];
+    },
+
+    async startBankConnectionConsent(aspspName, aspspCountry = 'FR') {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/consent/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aspspName, aspspCountry })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible de démarrer le consentement bancaire");
+      return body;
+    },
+
+    async getBankConnectionSyncSettings() {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/sync-settings');
+      if (!res || !res.ok) throw new Error("Impossible de charger les réglages de synchronisation");
+      return res.json();
+    },
+
+    async updateBankConnectionSyncSettings(settings) {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/sync-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible d'enregistrer les réglages de synchronisation");
+      return body;
+    },
+
     /**
      * S'abonne aux changements des données d'Import Bancaire (saisie, autre onglet, import…).
      * Sera remplacé par du polling ou du websocket côté back-end.

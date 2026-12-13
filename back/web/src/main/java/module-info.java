@@ -3,6 +3,7 @@ module com.moe.myfamilybudget.web {
     requires com.moe.myfamilybudget.application;
 
     requires com.moe.myfamilybudget.domain.bankpointage;
+    requires com.moe.myfamilybudget.domain.bankconnection;
     requires com.moe.myfamilybudget.domain.credit;
     requires com.moe.myfamilybudget.domain.goals;
     requires com.moe.myfamilybudget.domain.market;

@@ -101,6 +101,7 @@
         <tax.version>0.0.3</tax.version>
         <wealth.version>0.0.3</wealth.version>
         <bank-pointage.version>1.0.1-SNAPSHOT</bank-pointage.version>
+        <bank-connection.version>0.1.0-SNAPSHOT</bank-connection.version>
         <treasury.version>0.1.1-SNAPSHOT</treasury.version>
         <analysis.version>0.1.0</analysis.version>
         <goals.version>0.0.3</goals.version>
@@ -134,6 +135,11 @@
             <id>domain-bank-pointage-packages</id>
             <name>GitHub Packages myfamilybudget-domain-bank-pointage</name>
             <url>https://maven.pkg.github.com/bulldozer27350/myfamilybudget-domain-bank-pointage</url>
+        </repository>
+        <repository>
+            <id>domain-bank-connection-packages</id>
+            <name>GitHub Packages myfamilybudget-domain-bank-connection</name>
+            <url>https://maven.pkg.github.com/bulldozer27350/myfamilybudget-domain-bank-connection</url>
         </repository>
         <repository>
             <id>domain-treasury-packages</id>
@@ -209,6 +215,16 @@
                 <groupId>com.moe.myfamilybudget</groupId>
                 <artifactId>bank-pointage-core</artifactId>
                 <version>${bank-pointage.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.moe.myfamilybudget</groupId>
+                <artifactId>bank-connection-api</artifactId>
+                <version>${bank-connection.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.moe.myfamilybudget</groupId>
+                <artifactId>bank-connection-core</artifactId>
+                <version>${bank-connection.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.moe.myfamilybudget</groupId>

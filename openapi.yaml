@@ -155,6 +155,39 @@ paths:
   /bank-import/enable-banking/sync:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1enable-banking~1sync'
 
+  # ---------------------------------------------------------------------------
+  # CONNEXION BANCAIRE (EB-04 / EB-07)
+  # ---------------------------------------------------------------------------
+  /bank-connection/status:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1status'
+
+  /bank-connection/onboarding/start-signin:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1onboarding~1start-signin'
+
+  /bank-connection/onboarding/cp-callback:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1onboarding~1cp-callback'
+
+  /bank-connection/onboarding/register-application:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1onboarding~1register-application'
+
+  /bank-connection/banks:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1banks'
+
+  /bank-connection/consent/start:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1consent~1start'
+
+  /bank-connection/consent/callback:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1consent~1callback'
+
+  /bank-connection/legal/privacy:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1legal~1privacy'
+
+  /bank-connection/legal/terms:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1legal~1terms'
+
+  /bank-connection/sync-settings:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1sync-settings'
+
   /bank/convert-excel:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank~1convert-excel'
 

@@ -1,6 +1,6 @@
 # 30 — Backlog : intégration de la connexion bancaire Enable Banking dans MyFamilyBudget
 
-Statut : 🟡 Conception validée — rien n'est encore développé, ce document sert de relais entre agents.
+Statut : 🟢 Implémenté (EB-01 à EB-08) — prêt pour validation manuelle de bout en bout avec une vraie banque.
 
 Convention d'identifiants : `EB-nn`.
 
@@ -234,13 +234,13 @@ nécessaire uniquement pour faire parler deux processus séparés, ce qui ne ser
 
 | ID | Patch | Dépôt | Dépend de | Bloque | Statut |
 |---|---|---|---|---|---|
-| EB-01 | Squelette Maven (pom parent, `bank-connection-api`, `bank-connection-core`) — voir 4.1 | `myfamilybudget-domain-bank-connection` | — | EB-02 | 🔴 À faire |
-| EB-02 | Migrer l'onboarding (email, lien, création d'application) vers `bank-connection-core`/`bank-connection-api`, retrait de l'IHM de test | `myfamilybudget-domain-bank-connection` | EB-01 | EB-03 | 🔴 À faire |
-| EB-03 | Migrer le flux de consentement bancaire (liste des banques, démarrage, callback, extraction des comptes) | `myfamilybudget-domain-bank-connection` | EB-02 | EB-04 | 🔴 À faire |
-| EB-04 | Nouveaux endpoints REST (`back/web`), contrat OpenAPI dédié, implémentation façon `EnableBankingApiServiceImpl`, délégation à `bank-connection-core` | `MyFamilyBudget` | EB-03 | EB-05, EB-06 | 🔴 À faire |
-| EB-05 | Nouvelle section Settings frontend (`view/`) : texte de réassurance (4.2), parcours de connexion, état de la connexion | `MyFamilyBudget` | EB-04 | — | 🔴 À faire |
-| EB-06 | Reconfiguration à chaud de `EnableBankingConfig` + écriture `.env`/secrets dans l'installation courante (voir 4.4) | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | EB-04 | — | 🔴 À faire |
-| EB-07 | Réglage de synchronisation (au lancement + périodique réglable), en complément du manuel existant — voir 4.3 | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | — | — | 🔴 À faire |
-| EB-08 | Détection explicite de l'expiration du consentement (90 jours) côté `EnableBankingClient`, + notification avant échéance | `myfamilybudget-domain-bank-pointage` (+ `myfamilybudget-domain-notifications`) | — | — | 🔴 À faire |
+| EB-01 | Squelette Maven (pom parent, `bank-connection-api`, `bank-connection-core`) — voir 4.1 | `myfamilybudget-domain-bank-connection` | — | EB-02 | 🟢 Fait |
+| EB-02 | Migrer l'onboarding (email, lien, création d'application) vers `bank-connection-core`/`bank-connection-api`, retrait de l'IHM de test | `myfamilybudget-domain-bank-connection` | EB-01 | EB-03 | 🟢 Fait |
+| EB-03 | Migrer le flux de consentement bancaire (liste des banques, démarrage, callback, extraction des comptes) | `myfamilybudget-domain-bank-connection` | EB-02 | EB-04 | 🟢 Fait |
+| EB-04 | Nouveaux endpoints REST (`back/web`), contrat OpenAPI dédié, implémentation façon `EnableBankingApiServiceImpl`, délégation à `bank-connection-core` | `MyFamilyBudget` | EB-03 | EB-05, EB-06 | 🟢 Fait |
+| EB-05 | Nouvelle section Settings frontend (`view/`) : texte de réassurance (4.2), parcours de connexion, état de la connexion | `MyFamilyBudget` | EB-04 | — | 🟢 Fait |
+| EB-06 | Reconfiguration à chaud de `EnableBankingConfig` + écriture `.env`/secrets dans l'installation courante (voir 4.4) | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | EB-04 | — | 🟢 Fait |
+| EB-07 | Réglage de synchronisation (au lancement + périodique réglable), en complément du manuel existant — voir 4.3 | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | — | — | 🟢 Fait |
+| EB-08 | Détection explicite de l'expiration du consentement (90 jours) côté `EnableBankingClient`, + notification avant échéance | `myfamilybudget-domain-bank-pointage` (+ `myfamilybudget-domain-notifications`) | — | — | 🟢 Fait |
 
 EB-07 et EB-08 sont indépendants du reste et peuvent être traités en parallèle de EB-01 à EB-06.

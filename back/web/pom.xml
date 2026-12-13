@@ -59,6 +59,10 @@
         </dependency>
         <dependency>
             <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>bank-connection-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
             <artifactId>retirement-api</artifactId>
         </dependency>
         <dependency>

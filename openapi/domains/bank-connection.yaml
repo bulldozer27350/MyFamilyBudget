@@ -1,0 +1,206 @@
+# Domaine Connexion Bancaire (Enable Banking onboarding & consentement, EB-04 / EB-07).
+# Inclus depuis openapi.yaml via $ref par chemin.
+paths:
+  /bank-connection/status:
+    get:
+      summary: Etat de la connexion bancaire Enable Banking (onboarding, application, comptes, expiration)
+      operationId: getBankConnectionStatus
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Etat de la connexion bancaire
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /bank-connection/onboarding/start-signin:
+    post:
+      summary: Envoie le lien de connexion par email (Control Panel Enable Banking)
+      operationId: startBankConnectionSignIn
+      tags:
+        - Connexion Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Email envoye
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /bank-connection/onboarding/cp-callback:
+    get:
+      summary: Callback loopback du lien email Enable Banking Control Panel
+      operationId: handleBankConnectionCpCallback
+      tags:
+        - Connexion Bancaire
+      parameters:
+        - name: oobCode
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page HTML de confirmation
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /bank-connection/onboarding/register-application:
+    post:
+      summary: Cree silencieusement l'application Enable Banking apres connexion email
+      operationId: registerBankConnectionApplication
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Application creee
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /bank-connection/banks:
+    get:
+      summary: Liste les banques (ASPSP) disponibles pour un pays
+      operationId: listBankConnectionBanks
+      tags:
+        - Connexion Bancaire
+      parameters:
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+            default: FR
+      responses:
+        '200':
+          description: Liste des banques
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /bank-connection/consent/start:
+    post:
+      summary: Demarre le flux de consentement bancaire et retourne l'URL d'autorisation
+      operationId: startBankConnectionConsent
+      tags:
+        - Connexion Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: URL d'autorisation bancaire
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /bank-connection/consent/callback:
+    get:
+      summary: Callback loopback du consentement bancaire Enable Banking
+      operationId: handleBankConnectionConsentCallback
+      tags:
+        - Connexion Bancaire
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error_description
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page HTML de confirmation ou erreur
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /bank-connection/legal/privacy:
+    get:
+      summary: Politique de confidentialite de l'application personnelle Enable Banking
+      operationId: getBankConnectionPrivacyPolicy
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Page HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /bank-connection/legal/terms:
+    get:
+      summary: Conditions d'utilisation de l'application personnelle Enable Banking
+      operationId: getBankConnectionTerms
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Page HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /bank-connection/sync-settings:
+    get:
+      summary: Recupere les reglages de synchronisation automatique Enable Banking (EB-07)
+      operationId: getBankConnectionSyncSettings
+      tags:
+        - Connexion Bancaire
+      responses:
+        '200':
+          description: Reglages de synchronisation
+          content:
+            application/json:
+              schema:
+                type: object
+    put:
+      summary: Met a jour les reglages de synchronisation automatique Enable Banking (EB-07)
+      operationId: updateBankConnectionSyncSettings
+      tags:
+        - Connexion Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Reglages mis a jour
+          content:
+            application/json:
+              schema:
+                type: object

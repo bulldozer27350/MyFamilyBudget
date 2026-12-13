@@ -1,26 +1,32 @@
 package com.moe.myfamilybudget.server.internal.enablebanking;
 
+import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
+import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncSettingsService;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingConsentExpiredException;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncResult;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
-import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 /**
- * Synchronise périodiquement les comptes Enable Banking, tant que l'application (conteneur
- * Docker ou distribution portable) reste ouverte. Ne fait rien tant que le certificat et
- * l'{@code application_id} n'ont pas été fournis (voir {@code EnableBankingConfig}, {@code bank-pointage-core}) : la
- * distribution portable destinée à un tiers reste donc silencieuse par défaut, sans risque de
- * fuite ni d'appel réseau inattendu.
- *
- * Désactivable avec {@code myfamilybudget.enable-banking.scheduler-enabled=false} (utilisé par
- * les tests). Les délais sont des durées ISO-8601 : {@code myfamilybudget.enable-banking.refresh.
- * initial-delay} (défaut PT1M) et {@code myfamilybudget.enable-banking.refresh.interval}
- * (défaut PT6H).
+ * Planificateur de synchronisation Enable Banking (EB-07 & EB-08) :
+ * <ul>
+ *   <li>déclenchement unique au lancement de l'application ({@link ApplicationReadyEvent}) si activé ;</li>
+ *   <li>déclenchement périodique selon l'intervalle en heures configuré dans les réglages ;</li>
+ *   <li>publication d'alerte avant expiration du consentement DSP2 (90 jours) ou en cas d'expiration.</li>
+ * </ul>
  */
 @Component
 @EnableScheduling
@@ -28,25 +34,102 @@ import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
 public class EnableBankingSyncScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(EnableBankingSyncScheduler.class);
+    private static final long EXPIRING_SOON_DAYS = 7;
 
     private final EnableBankingSyncService syncService;
+    private final EnableBankingSyncSettingsService syncSettingsService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public EnableBankingSyncScheduler(EnableBankingSyncService syncService) {
+    private volatile Instant lastPeriodicRun;
+    private volatile Instant lastConsentAlertAt;
+
+    public EnableBankingSyncScheduler(
+            EnableBankingSyncService syncService,
+            EnableBankingSyncSettingsService syncSettingsService,
+            ApplicationEventPublisher eventPublisher) {
         this.syncService = syncService;
+        this.syncSettingsService = syncSettingsService;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void onApplicationReady() {
+        EnableBankingSyncSettings settings = syncSettingsService.getSettings();
+        if (!settings.syncOnStartup()) {
+            return;
+        }
+        if (!syncService.isConfigured()) {
+            log.debug("Synchronisation Enable Banking au lancement ignorée : {}", syncService.unavailableReason());
+            return;
+        }
+        log.info("Synchronisation Enable Banking au lancement déclenchée.");
+        executeSync();
     }
 
     @Scheduled(
             initialDelayString = "${myfamilybudget.enable-banking.refresh.initial-delay:PT1M}",
-            fixedDelayString = "${myfamilybudget.enable-banking.refresh.interval:PT6H}")
+            fixedDelayString = "${myfamilybudget.enable-banking.refresh.check-interval:PT1M}")
     public void refresh() {
+        EnableBankingSyncSettings settings = syncSettingsService.getSettings();
+        if (!settings.periodicSyncEnabled()) {
+            return;
+        }
         if (!syncService.isConfigured()) {
             log.debug("Synchronisation Enable Banking planifiée ignorée : {}", syncService.unavailableReason());
             return;
         }
+
+        Instant now = Instant.now();
+        long requiredMinutes = Math.max(1, settings.periodicSyncIntervalHours()) * 60L;
+        if (lastPeriodicRun != null && Duration.between(lastPeriodicRun, now).toMinutes() < requiredMinutes) {
+            return;
+        }
+
+        lastPeriodicRun = now;
+        executeSync();
+    }
+
+    private void executeSync() {
+        checkConsentExpiration(syncSettingsService.getSettings());
         try {
-            syncService.sync();
+            EnableBankingSyncResult result = syncService.sync();
+            boolean consentExpired = result.accounts().stream()
+                    .anyMatch(a -> a.error() != null && a.error().contains("expiré"));
+            if (consentExpired) {
+                notifyConsentIssue(
+                        "Connexion bancaire expirée",
+                        "Votre autorisation bancaire Enable Banking (90 jours) a expiré. "
+                                + "Reconnectez votre banque dans les Réglages.");
+            }
+        } catch (EnableBankingConsentExpiredException e) {
+            log.warn("Consentement Enable Banking expiré : {}", e.getMessage());
+            notifyConsentIssue("Connexion bancaire expirée", e.getMessage());
         } catch (EnableBankingException e) {
             log.error("Échec de la synchronisation Enable Banking planifiée : {}", e.getMessage());
         }
+    }
+
+    private void checkConsentExpiration(EnableBankingSyncSettings settings) {
+        Instant expiresAt = settings.consentExpiresAt();
+        if (expiresAt == null) {
+            return;
+        }
+        long daysRemaining = ChronoUnit.DAYS.between(Instant.now(), expiresAt);
+        if (daysRemaining <= EXPIRING_SOON_DAYS) {
+            String message = daysRemaining <= 0
+                    ? "Votre autorisation bancaire Enable Banking a expiré. Reconnectez votre banque dans les Réglages."
+                    : "Votre autorisation bancaire Enable Banking expire dans " + daysRemaining
+                            + " jour(s). Pensez à la renouveler dans les Réglages.";
+            notifyConsentIssue("Renouvellement de connexion bancaire", message);
+        }
+    }
+
+    private void notifyConsentIssue(String title, String body) {
+        Instant now = Instant.now();
+        if (lastConsentAlertAt != null && Duration.between(lastConsentAlertAt, now).toHours() < 24) {
+            return;
+        }
+        lastConsentAlertAt = now;
+        eventPublisher.publishEvent(new EnableBankingConsentAlertEvent(title, body));
     }
 }
