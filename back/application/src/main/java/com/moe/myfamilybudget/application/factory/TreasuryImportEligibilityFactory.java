@@ -25,6 +25,12 @@ import com.moe.myfamilybudget.domain.treasury.model.ChargeModel;
  * volee (jamais stockes, voir principes du backlog 29) pour une operation en cours
  * {@code origin = "treasury-import"}.
  *
+ * <p>Convention {@code dueMonths} partagee avec le reste de l'application (voir
+ * {@code ChargesPanel}/{@code cashflow-view.js} cote IHM, et {@code NotificationInputFactory} cote
+ * back) : {@code null} ou une liste vide signifie « toutes les echeances, tous les mois », et non
+ * « aucun mois ». Une charge certaine sans {@code dueMonths} explicite (ex. une mensualite de pret
+ * ajoutee depuis la fiche du pret, Patrimoine) est donc eligible chaque mois.
+ *
  * <p>Ecart signale : ce calcul ne verifie pas la periode d'activite de la charge ({@code start}/
  * {@code end}), uniquement {@code certain}, {@code dueMonths} et l'absence de lien existant — le
  * backlog PROV-17 ne liste que ces trois criteres ; a confirmer si une charge inactive ce mois-la
@@ -44,7 +50,8 @@ public final class TreasuryImportEligibilityFactory {
      * @param existingPendingOps operations en cours existantes, tous mois confondus ({@code null}
      *                            accepte : aucune operation)
      * @return les charges eligibles a l'import pour ce mois, dans l'ordre d'entree : {@code certain()
-     *         == true}, {@code monthISO} present dans {@code dueMonths()}, et pas deja liees a une
+     *         == true}, {@code monthISO} present dans {@code dueMonths()} (ou {@code dueMonths()}
+     *         {@code null}/vide, auquel cas la charge est due chaque mois), et pas deja liee a une
      *         operation {@code origin = "treasury-import"} pour ce couple (charge, mois).
      */
     public static List<ChargeModel> eligibleChargesForImport(
@@ -60,7 +67,8 @@ public final class TreasuryImportEligibilityFactory {
             if (charge == null || !charge.certain()) {
                 continue;
             }
-            if (charge.dueMonths() == null || !charge.dueMonths().contains(month)) {
+            boolean restrictedToSpecificMonths = charge.dueMonths() != null && !charge.dueMonths().isEmpty();
+            if (restrictedToSpecificMonths && !charge.dueMonths().contains(month)) {
                 continue;
             }
             if (alreadyImportedForMonth(charge.id(), monthISO, existingPendingOps)) {

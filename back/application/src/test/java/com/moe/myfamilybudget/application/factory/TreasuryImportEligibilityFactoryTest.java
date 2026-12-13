@@ -51,6 +51,28 @@ class TreasuryImportEligibilityFactoryTest {
     }
 
     @Test
+    void returnsChargeWhenCertainAndDueMonthsIsNull() {
+        // Convention partagee avec l'IHM (ChargesPanel) : dueMonths null/vide = due chaque mois
+        // (ex. mensualite de pret ajoutee depuis la fiche du pret, sans mois d'echeance restreints).
+        List<ChargeModel> charges = List.of(charge("chg_1", true, null));
+
+        List<ChargeModel> eligible = TreasuryImportEligibilityFactory.eligibleChargesForImport(
+                "2026-09", charges, List.of());
+
+        assertThat(eligible).extracting(ChargeModel::id).containsExactly("chg_1");
+    }
+
+    @Test
+    void returnsChargeWhenCertainAndDueMonthsIsEmpty() {
+        List<ChargeModel> charges = List.of(charge("chg_1", true, List.of()));
+
+        List<ChargeModel> eligible = TreasuryImportEligibilityFactory.eligibleChargesForImport(
+                "2026-09", charges, List.of());
+
+        assertThat(eligible).extracting(ChargeModel::id).containsExactly("chg_1");
+    }
+
+    @Test
     void excludesChargeWhenMonthIsNotADueMonth() {
         List<ChargeModel> charges = List.of(charge("chg_1", true, List.of(1, 2, 3)));
 
