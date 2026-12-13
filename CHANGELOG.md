@@ -8,6 +8,94 @@ voir `CONTRIBUTING.md`). Pour le résumé rédigé à la main par version
 versions des 11 silos satellites intégrés dans chaque release, voir
 `release-manifest.yaml` (joint à la GitHub Release) et `VERSIONS.md`.
 
+## [0.3.0] - 2026-12-13
+
+### Ajouté
+
+- Panneau de pointage sticky et tableau compact en edition (02b5f4f)
+
+- Effet ascenseur pour le panneau de pointage (3d54bb9)
+
+- Tiroir d'edition pour les charges recurrentes (9aa748f)
+
+- Grille de mois et interrupteur dans le tiroir des charges (4b2adeb)
+
+- Ajouter la mensualite d'un pret au tableau de tresorerie (df7c27a)
+
+- Charger ./.env en distribution portable (hors Docker) (29797b9)
+
+- Integrate bank connection, hot reconfiguration, sync settings and UI (EB-04 to EB-08) (4d11c70)
+
+- Auto-redirect callbacks to Settings and guide initial Control Panel activation (758fb6f)
+
+- Add 3-step guided flow, security details, connection test and reset (04b988e)
+
+- Add Enable Banking tutorial and update training videos for recent UI changes (1590cc0)
+
+
+### Autres
+
+- Orchestration release : mise a jour du BOM / version applicative (a1b2d80)
+
+- Orchestration release : mise a jour du BOM / version applicative (c67a5ce)
+
+- Backlog EB-xx - integration Enable Banking dans les Settings MFB (8fff473)
+
+- Orchestration release : mise a jour du BOM / version applicative (0c63989)
+
+
+### Build
+
+- Update bank-pointage.version to 2.0.0-SNAPSHOT (805deda)
+
+- Bump l'application vers 0.3.0 et aligner la propriete revision (e7b1d0c)
+
+- Aligner les versions satellites pour la release 0.3.0 (fc599dc)
+
+
+### Corrigé
+
+- Exclure les opérations ignorées de la vue mensuelle des opérations en cours (ea42386)
+
+- Ancrer le panneau de pointage en position fixed (e1d262e)
+
+- Adapter VT-210 Tresorerie au ChargesPanel sans <input> pour le libelle (b347de0)
+
+- Ajouter le server GitHub Packages manquant pour domain-bank-connection (3e5785b)
+
+- Render BankConnectionTab outside notifications fragment (7d1ed6d)
+
+- Prevent duplicate application registration and clarify Control Panel login step (98843dd)
+
+- Add secondary HTTPS Tomcat connector on 8443 for bank consent callback (6d3a769)
+
+- Display 2s confirmation page before callback redirect (66ed4b8)
+
+- Une charge certaine sans dueMonths est eligible chaque mois (2214a11)
+
+
+### Divers
+
+- Changement pour 0.2.2-SNAPSHOT (47c508f)
+
+
+### Documentation
+
+- Met a jour CHANGELOG.md (v0.2.1) [skip ci] (2398e9f)
+
+- Ajouter la section 0.3.0 (integration Enable Banking et correctif charges certaines) (e249494)
+
+
+### Intégration continue
+
+- Add bank-connection satellite support to release workflows (21ff594)
+
+
+### Performance
+
+- Ecrire uniquement le mois modifie lors d'un pointage (ec1b6a5)
+
+
 ## [0.2.1] - 2026-12-07
 
 ### Autres
