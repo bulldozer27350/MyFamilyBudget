@@ -39,8 +39,9 @@ async function runScenario(page, R) {
     4500,
   );
   await R.subtitle(
-    'La plupart des banques permettent d\'exporter vos opérations au format CSV ou Excel.',
-    4500,
+    'Si votre banque n\'est pas connectée en synchronisation automatique (vidéo 2.0),\n' +
+    'vous pouvez importer vos relevés au format CSV ou Excel.',
+    5000,
   );
   await R.pause(500);
 

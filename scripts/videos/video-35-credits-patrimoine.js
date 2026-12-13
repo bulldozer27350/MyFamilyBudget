@@ -125,6 +125,34 @@ async function runScenario(page, R) {
   await R.zoomOut(500);
   await R.pause(400);
 
+  // ── 3b. Bouton Ajouter à la Trésorerie (sur un prêt avec échéancier complet) ─
+  console.log('▶ [Étape 3b] Bouton Ajouter à la Trésorerie');
+  const existingLoanRow = sectionCredits.locator('table tbody tr', { hasText: 'Prêt résidence principale' }).first();
+  if (await existingLoanRow.isVisible().catch(() => false)) {
+    await scrollToCenter(page, existingLoanRow);
+    await R.moveTo(existingLoanRow);
+    await R.clickOn(existingLoanRow);
+    await drawer.waitFor({ state: 'visible', timeout: 5000 });
+
+    const addTreasuryBtn = drawer.locator('button:has-text("Ajouter à la Trésorerie")').first();
+    if (await addTreasuryBtn.isVisible().catch(() => false)) {
+      await scrollToCenter(page, addTreasuryBtn);
+      await R.moveTo(addTreasuryBtn);
+      await R.highlight(addTreasuryBtn);
+      await R.subtitle(
+        'Le bouton « Ajouter à la Trésorerie » crée en un clic la charge récurrente\n' +
+        'correspondante (mensualité, dates début/fin et résumé du contrat).',
+        5500,
+      );
+      await R.clearHighlights();
+    }
+
+    const btnClose = drawer.locator('button:has-text("Fermer")').first();
+    if (await btnClose.isVisible().catch(() => false)) {
+      await R.clickOn(btnClose);
+    }
+  }
+
   // ── 4. Clôture ────────────────────────────────────────────────────────────
   console.log('▶ [Étape 4] Clôture');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));

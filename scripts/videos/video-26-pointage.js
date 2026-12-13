@@ -174,6 +174,11 @@ async function runScenario(page, R) {
     await R.clickOn(pointerBtn);
     await R.pause(800);
     await R.clearHighlights();
+    await R.subtitle(
+      'Le tableau se compacte automatiquement (pastilles de statut) et le panneau\n' +
+      'suit votre défilement en « ascenseur » pour rester toujours accessible.',
+      5500,
+    );
   }
 
   // ── 8. Clôture ──────────────────────────────────────────────────────────────

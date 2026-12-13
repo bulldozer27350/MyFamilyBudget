@@ -154,11 +154,22 @@ async function runScenario(page, R) {
   );
   await R.clearHighlights();
 
-  // ── 9. Clôture ────────────────────────────────────────────────────────────
-  console.log('▶ [Étape 9] Clôture');
-  await R.pause(600);
+  // ── 9. Clôture & mention Connexion bancaire ───────────────────────────────
+  console.log('▶ [Étape 9] Clôture & mention Connexion bancaire');
+  const bankTabBtn = page.locator('button:has-text("Connexion bancaire")').first();
+  if (await bankTabBtn.isVisible().catch(() => false)) {
+    await R.moveTo(bankTabBtn);
+    await R.highlight(bankTabBtn);
+    await R.subtitle(
+      'Notez aussi l\'onglet « Connexion bancaire » pour associer votre banque\n' +
+      'et récupérer vos transactions automatiquement (détaillé en vidéo 2.0).',
+      5500,
+    );
+    await R.clearHighlights();
+  }
+  await R.pause(500);
   await R.subtitle(
-    'Ces paramètres sont les seuls nécessaires pour démarrer.\n' +
+    'Ces paramètres généraux sont les seuls nécessaires pour démarrer.\n' +
     'Les autres seront expliqués au fil des vidéos, quand ils deviendront utiles.',
     5500,
   );

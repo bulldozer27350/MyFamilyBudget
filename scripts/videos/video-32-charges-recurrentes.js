@@ -3,10 +3,12 @@
  * Vidéo 3.2 — Saisir ses charges récurrentes
  *
  * Ce que montre cette vidéo (entre autres) :
+ *  - Tableau synthétique des charges récurrentes (Nom, Montant, Certaine, Commentaire)
+ *  - Ouverture du tiroir latéral d'édition
  *  - Règle d'inflation par défaut vs charges figées (taux 0 %)
- *  - Mois d'échéance des charges périodiques
- *  - Case « Certaine » (PROV-14) : éligibilité à l'import direct dans les
- *    Opérations en cours (voir vidéo 2.5)
+ *  - Grille des 12 mois d'échéance & calcul en direct du montant par échéance
+ *  - Interrupteur « Charge certaine » (PROV-14) : éligibilité à l'import direct
+ *    dans les Opérations en cours (voir vidéo 2.5)
  *
  * Usage : node scripts/videos/run.js 3.2
  */
@@ -47,133 +49,127 @@ async function runScenario(page, R) {
 
   await R.subtitle(
     'Passons aux charges récurrentes :\ntout ce qui sort de votre compte chaque mois.',
-    4500
+    4500,
   );
 
   const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
   await sectionCharges.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
   await R.hideSubtitle();
   await page.waitForTimeout(300);
 
-  // ── 2. Explication de la règle d'inflation & saisie du Loyer ────────────────
-  console.log('▶ [Étape 2] Saisie du Loyer (croissance 0 %)');
+  // ── 2. Tableau allégé & ajout d'une nouvelle charge via le tiroir ──────────
+  console.log('▶ [Étape 2] Ajout d\'une charge dans le tiroir latéral');
 
   await scrollToCenter(page, sectionCharges);
   await R.moveTo(sectionCharges);
-  await R.zoomTo(sectionCharges, 1.15, 600);
+  await R.zoomTo(sectionCharges, 1.12, 600);
 
   await R.subtitle(
-    'Règle d\'or : toute charge sans taux saisi suit l\'inflation.\nPour geler un montant (ex: loyer fixe), mettez explicitement 0 %.',
-    5200,
+    'Le tableau affiche l\'essentiel : Nom, Montant, Certaine et Commentaire.\n' +
+    'Cliquez sur une ligne ou sur « + Ajouter une dépense récurrente » pour ouvrir le tiroir.',
+    5500,
   );
 
-  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une ligne")').first();
+  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une dépense récurrente")').first();
+  await R.moveTo(btnAdd);
+  await R.highlight(btnAdd);
   await R.clickOn(btnAdd);
-  await page.waitForTimeout(400);
+  await R.clearHighlights();
 
-  const rowLoyer = sectionCharges.locator('table tbody tr').last();
-  const inputsLoyer = rowLoyer.locator('input');
+  const drawer = page.locator('div[style*="z-index: 1000"]').first();
+  await drawer.waitFor({ state: 'visible', timeout: 5000 });
+  await R.zoomOut(400);
+  await R.pause(300);
 
-  await R.moveTo(inputsLoyer.nth(0));
-  await R.fillField(inputsLoyer.nth(0), 'Loyer');
+  // Bloc 1 : Libellé
+  const labelInput = drawer.locator('input[type="text"]').first();
+  await R.moveTo(labelInput);
+  await R.fillField(labelInput, 'Électricité / Gaz');
 
-  await R.moveTo(inputsLoyer.nth(1));
-  await R.fillField(inputsLoyer.nth(1), '950');
-
-  // Croissance annuelle explicite à 0 %
-  await R.moveTo(inputsLoyer.nth(2));
-  await R.fillField(inputsLoyer.nth(2), '0');
-
-  await R.subtitle(
-    'Sans ce 0 %, le loyer augmenterait de 2 % chaque année avec l\'inflation,\nce qui fausserait les prévisions à long terme.',
-    5000,
-  );
-
-  // ── 3. Saisie des Courses alimentaires (indexées sur l'inflation) ───────────
-  console.log('▶ [Étape 3] Saisie des Courses alimentaires');
-
-  await R.clickOn(btnAdd);
-  await page.waitForTimeout(400);
-
-  const rowCourses = sectionCharges.locator('table tbody tr').last();
-  const inputsCourses = rowCourses.locator('input');
-
-  await R.moveTo(inputsCourses.nth(0));
-  await R.fillField(inputsCourses.nth(0), 'Courses alimentaires');
-
-  await R.moveTo(inputsCourses.nth(1));
-  await R.fillField(inputsCourses.nth(1), '600');
-
-  // On laisse le taux vide ou placeholder pour suivre l'inflation
-  await R.subtitle(
-    'Pour les courses (600 €/mois), on laisse le taux vide :\nelles suivront fidèlement l\'inflation de 2 % par an.',
-    4500,
-  );
-
-  // ── 4. Ajout rapide des autres postes ─────────────────────────────────────
-  console.log('▶ [Étape 4] Autres charges courantes');
-
-  const chargesExtras = [
-    { label: 'Carburant', amount: '180', rate: '' },
-    { label: 'Électricité / Gaz', amount: '120', rate: '' },
-    { label: 'Assurances', amount: '90', rate: '0' },
-    { label: 'Internet / Mobile', amount: '60', rate: '0' },
-  ];
-
-  let rowAssurances = null;
-  for (const c of chargesExtras) {
-    await btnAdd.click();
-    await page.waitForTimeout(150);
-    const r = sectionCharges.locator('table tbody tr').last();
-    const inps = r.locator('input');
-    await inps.nth(0).fill(c.label);
-    await inps.nth(1).fill(c.amount);
-    if (c.rate) await inps.nth(2).fill(c.rate);
-    if (c.label === 'Assurances') rowAssurances = r;
-  }
+  // Bloc 2 : Montant mensuel
+  const monthlyInput = drawer.locator('input[type="number"]').first();
+  await R.moveTo(monthlyInput);
+  await R.fillField(monthlyInput, '120', { blur: true });
 
   await R.subtitle(
-    'Carburant, énergie, assurances, abonnements...\nPlus votre inventaire est complet, plus le prévisionnel sera fiable.',
-    4800,
+    'Règle d\'or : sans taux saisi, la charge suit l\'inflation (2 % par défaut).\n' +
+    'Pour un montant fixe (ex. loyer ou crédit), mettez explicitement 0 %.',
+    5500,
   );
 
-  // ── 4b. Charges périodiques & mois d'échéance ─────────────────────────────
-  console.log('▶ [Étape 4b] Mois d\'échéance des charges périodiques');
-  await R.subtitle(
-    'Pour les charges non mensuelles (ex : assurance, taxe foncière),\n' +
-    'renseignez les « Mois d\'échéance » : le montant par échéance est calculé en direct\n' +
-    'tout en conservant la provision mensuelle lissée dans votre budget.',
-    6000,
-  );
-  await R.pause(500);
+  const closeBtn = drawer.locator('button:has-text("Fermer")').first();
+  await R.moveTo(closeBtn);
+  await R.clickOn(closeBtn);
+  await R.pause(400);
 
-  // ── 4c. Charge « certaine » : éligibilité à l'import (PROV-14) ────────────
-  console.log('▶ [Étape 4c] Charge « certaine »');
-  if (rowAssurances) {
-    // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
-    // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule), 5 certaine.
-    const certainCheckbox = rowAssurances.locator('td').nth(5).locator('input[type="checkbox"]');
-    await scrollToCenter(page, certainCheckbox);
-    await R.moveTo(certainCheckbox);
-    await R.highlight(certainCheckbox);
+  // ── 3. Ouverture d'une charge périodique existante (Taxe foncière) ─────────
+  console.log('▶ [Étape 3] Mois d\'échéance et interrupteur Charge certaine');
+
+  const rowTaxe = sectionCharges.locator('table tbody tr', { hasText: 'Taxe foncière' }).first();
+  const targetRow = (await rowTaxe.isVisible().catch(() => false))
+    ? rowTaxe
+    : sectionCharges.locator('table tbody tr', { hasText: 'Assurances' }).first();
+
+  if (await targetRow.isVisible().catch(() => false)) {
+    await scrollToCenter(page, targetRow);
+    await R.moveTo(targetRow);
+    await R.highlight(targetRow);
     await R.subtitle(
-      'Cochez « Certaine » quand le montant et la date d\'une charge sont connus à l\'avance\n' +
-      '(ex. une prime d\'assurance) : elle devient éligible à l\'import direct dans les\n' +
-      'Opérations en cours, mois par mois, sans ressaisie.',
-      6000,
+      'Cliquons sur « Taxe foncière » pour configurer ses mois d\'échéance.',
+      3800,
     );
-    await R.clickOn(certainCheckbox);
-    await R.pause(500);
+    await R.clickOn(targetRow);
     await R.clearHighlights();
+    await drawer.waitFor({ state: 'visible', timeout: 5000 });
+
+    // Grille des 12 mois d'échéance
+    const gridAnchor = drawer.getByText('Mois d\'échéance', { exact: true });
+    await scrollToCenter(page, gridAnchor);
+    await R.moveTo(gridAnchor);
+    await R.subtitle(
+      'Cochez les mois où la dépense est prélevée : le montant par échéance\n' +
+      'est calculé en direct tout en conservant le lissage mensuel.',
+      5500,
+    );
+
+    const selectAllBtn = drawer.locator('button:has-text("Tout sélectionner")').first();
+    if (await selectAllBtn.isVisible().catch(() => false)) {
+      await R.moveTo(selectAllBtn);
+      await R.highlight(selectAllBtn);
+      await R.pause(600);
+      await R.clearHighlights();
+    }
+
+    // Interrupteur Charge certaine (PROV-14)
+    const certainSwitch = drawer.locator('button[role="switch"]').first();
+    await scrollToCenter(page, certainSwitch);
+    await R.moveTo(certainSwitch);
+    await R.highlight(certainSwitch);
+    await R.subtitle(
+      'L\'interrupteur « Charge certaine » indique que montant et date sont connus :\n' +
+      'elle devient éligible à l\'import direct dans les Opérations en cours.',
+      5800,
+    );
+    const isChecked = (await certainSwitch.getAttribute('aria-checked')) === 'true';
+    if (!isChecked) {
+      await Promise.all([
+        page.waitForResponse(
+          resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
+          { timeout: 5000 },
+        ).catch(() => null),
+        R.clickOn(certainSwitch),
+      ]);
+    }
+    await R.clearHighlights();
+
+    await R.moveTo(closeBtn);
+    await R.clickOn(closeBtn);
+    await R.pause(400);
   }
-  await R.pause(400);
 
-  await R.zoomOut(500);
-  await R.pause(400);
-
-  // ── 5. Graphique de trésorerie actualisé ───────────────────────────────────
-  console.log('▶ [Étape 5] Graphique de trésorerie mis à jour');
+  // ── 4. Graphique de trésorerie actualisé ───────────────────────────────────
+  console.log('▶ [Étape 4] Graphique de trésorerie mis à jour');
 
   const canvasTreso = page.locator('canvas').first();
   await scrollToCenter(page, canvasTreso);
@@ -182,7 +178,8 @@ async function runScenario(page, R) {
   await R.zoomTo(canvasTreso, 1.2, 600);
 
   await R.subtitle(
-    'La courbe de trésorerie prend en compte vos charges et vos revenus,\nmettant en évidence votre capacité d\'épargne réelle.',
+    'La courbe de trésorerie prend en compte vos charges et vos revenus,\n' +
+    'mettant en évidence votre capacité d\'épargne réelle.',
     5000,
   );
 
@@ -190,12 +187,13 @@ async function runScenario(page, R) {
   await R.zoomOut(500);
   await R.pause(400);
 
-  // ── 6. Clôture ────────────────────────────────────────────────────────────
-  console.log('▶ [Étape 6] Clôture');
+  // ── 5. Clôture ────────────────────────────────────────────────────────────
+  console.log('▶ [Étape 5] Clôture');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await R.pause(500);
   await R.subtitle(
-    'Charges courantes enregistrées !\nNous verrons ensuite comment gérer les mensualités de crédits.',
+    'Charges courantes enregistrées !\n' +
+    'Nous verrons ensuite comment gérer les mensualités de crédits.',
     4500,
   );
   await R.pause(1200);

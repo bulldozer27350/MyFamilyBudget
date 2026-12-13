@@ -23,6 +23,7 @@ const VIDEOS = [
   { id: '1.3', file: 'video-13-sweep.js',             title: 'Virement automatique & Seuils (Sweep)' },
   { id: '1.4', file: 'video-14-categories-actifs.js', title: 'Catégories d\'actifs' },
   { id: '1.5', file: 'video-15-sauvegarde.js',        title: 'Sauvegarde, export & restauration' },
+  { id: '2.0', file: 'video-20-connexion-bancaire.js', title: 'Connecter sa banque automatiquement (Enable Banking)' },
   { id: '2.1', file: 'video-21-import-csv.js',        title: 'Importer un relevé bancaire (CSV)' },
   { id: '2.2', file: 'video-22-categories-depenses.js', title: 'Créer des catégories de dépenses' },
   { id: '2.3', file: 'video-23-categorisation.js',    title: 'Catégoriser les transactions importées' },

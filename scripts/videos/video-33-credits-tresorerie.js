@@ -40,88 +40,85 @@ async function runScenario(page, R) {
   await R.reinject();
 
   await R.subtitle(
-    'Sophie et Thomas remboursent deux crédits immobiliers :\nleurs mensualités sont des charges budgétaires avec une date de fin.',
-    4500
+    'Sophie et Thomas remboursent leur prêt immobilier :\n' +
+    'les mensualités sont des charges à taux 0 % avec une date de fin.',
+    4800,
   );
 
   const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
   await sectionCharges.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
   await R.hideSubtitle();
   await page.waitForTimeout(300);
 
-  // ── 2. Crédit immobilier principal ─────────────────────────────────────────
-  console.log('▶ [Étape 2] Saisie du Crédit immobilier principal');
+  // ── 2. Consultation du Prêt immobilier résidence principale dans le tiroir ───
+  console.log('▶ [Étape 2] Ouverture du Prêt immobilier résidence principale');
 
   await scrollToCenter(page, sectionCharges);
-  await R.moveTo(sectionCharges);
-  await R.zoomTo(sectionCharges, 1.15, 600);
+  const rowLoan1 = sectionCharges.locator('table tbody tr', { hasText: 'Prêt immobilier' }).first();
+  const drawer = page.locator('div[style*="z-index: 1000"]').first();
 
-  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une ligne")').first();
+  if (await rowLoan1.isVisible().catch(() => false)) {
+    await R.moveTo(rowLoan1);
+    await R.highlight(rowLoan1);
+    await R.clickOn(rowLoan1);
+    await R.clearHighlights();
+    await drawer.waitFor({ state: 'visible', timeout: 5000 });
+
+    const endInput = drawer.locator('input[type="date"]').nth(1);
+    await scrollToCenter(page, endInput);
+    await R.moveTo(endInput);
+    await R.highlight(endInput);
+    await R.subtitle(
+      'Avec 0 % de croissance et une date de fin, l\'application arrête\n' +
+      'automatiquement cette mensualité de 980 € à l\'échéance du prêt.',
+      5200,
+    );
+    await R.clearHighlights();
+
+    const closeBtn = drawer.locator('button:has-text("Fermer")').first();
+    await R.clickOn(closeBtn);
+    await R.pause(300);
+  }
+
+  // ── 3. Ajout d'un Crédit agrandissement (fin en 2029) ─────────────────────
+  console.log('▶ [Étape 3] Ajout du Crédit agrandissement');
+
+  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une dépense récurrente")').first();
+  await R.moveTo(btnAdd);
+  await R.highlight(btnAdd);
   await R.clickOn(btnAdd);
-  await page.waitForTimeout(400);
+  await R.clearHighlights();
+  await drawer.waitFor({ state: 'visible', timeout: 5000 });
 
-  const rowCredit1 = sectionCharges.locator('table tbody tr').last();
-  // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
-  // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule, pas d'input),
-  // 5 certaine (checkbox, PROV-14), 6 début, 7 fin, 8 catégorie (select), 9 notes.
-  // On cible par colonne plutôt que par index brut parmi les <input> de la ligne :
-  // un comptage global aurait de nouveau glissé avec l'ajout de la case « certaine ».
-  const td1 = (n) => rowCredit1.locator('td').nth(n).locator('input');
+  const labelInput = drawer.locator('input[type="text"]').first();
+  await R.fillField(labelInput, 'Crédit agrandissement');
 
-  await R.moveTo(td1(0));
-  await R.fillField(td1(0), 'Crédit immobilier principal');
+  const monthlyInput = drawer.locator('input[type="number"]').first();
+  await R.fillField(monthlyInput, '350');
 
-  await R.moveTo(td1(1));
-  await R.fillField(td1(1), '820');
+  // Croissance annuelle 0 % (2e input dans le bloc Montant)
+  const growthInput = drawer.locator('div').filter({ hasText: /^Croissance annuelle %/ }).locator('input').first();
+  if (await growthInput.isVisible().catch(() => false)) {
+    await R.fillField(growthInput, '0');
+  }
 
-  // Croissance 0 %
-  await R.moveTo(td1(2));
-  await R.fillField(td1(2), '0');
-
-  // Début
-  await R.moveTo(td1(6));
-  await R.fillField(td1(6), '2020-09-01');
-
-  // Fin
-  await R.moveTo(td1(7));
-  await R.fillField(td1(7), '2045-09-01');
+  // Début et Fin (input[type="date"])
+  const startInput = drawer.locator('input[type="date"]').nth(0);
+  const endInput2  = drawer.locator('input[type="date"]').nth(1);
+  await scrollToCenter(page, startInput);
+  await R.fillField(startInput, '2022-03-01');
+  await R.fillField(endInput2, '2029-03-01', { blur: true });
 
   await R.subtitle(
-    'La date de fin indique à l\'application d\'arrêter automatiquement\ncette mensualité à l\'échéance du prêt.',
-    4800,
+    'Ce prêt se termine en mars 2029 : dès cette date,\n' +
+    'l\'application libérera automatiquement 350 € de trésorerie par mois.',
+    5200,
   );
 
-  // ── 3. Crédit agrandissement (fin en 2029) ──────────────────────────────────
-  console.log('▶ [Étape 3] Saisie du Crédit agrandissement');
-
-  await R.clickOn(btnAdd);
-  await page.waitForTimeout(400);
-
-  const rowCredit2 = sectionCharges.locator('table tbody tr').last();
-  const td2 = (n) => rowCredit2.locator('td').nth(n).locator('input');
-
-  await R.moveTo(td2(0));
-  await R.fillField(td2(0), 'Crédit agrandissement');
-
-  await R.moveTo(td2(1));
-  await R.fillField(td2(1), '350');
-
-  await R.moveTo(td2(2));
-  await R.fillField(td2(2), '0');
-
-  await R.moveTo(td2(6));
-  await R.fillField(td2(6), '2022-03-01');
-
-  await R.moveTo(td2(7));
-  await R.fillField(td2(7), '2029-03-01');
-
-  await R.subtitle(
-    'Ce prêt se termine en mars 2029 : dès cette date,\nl\'application libérera automatiquement 350 € de trésorerie par mois.',
-    5000,
-  );
-
-  await R.zoomOut(500);
+  const closeBtn = drawer.locator('button:has-text("Fermer")').first();
+  await R.moveTo(closeBtn);
+  await R.clickOn(closeBtn);
   await R.pause(400);
 
   // ── 4. Observation sur le graphique ────────────────────────────────────────
@@ -134,7 +131,8 @@ async function runScenario(page, R) {
   await R.zoomTo(canvasTreso, 1.2, 600);
 
   await R.subtitle(
-    'Sur la courbe, la pente d\'accumulation s\'accélère nettement après 2029\ngrâce à la fin du crédit d\'agrandissement.',
+    'Sur la courbe, la pente d\'accumulation s\'accélère nettement après 2029\n' +
+    'grâce à la fin du crédit d\'agrandissement.',
     5200,
   );
 
@@ -147,8 +145,9 @@ async function runScenario(page, R) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   await R.pause(500);
   await R.subtitle(
-    'Pour calculer votre passif et votre patrimoine net,\nles crédits se configurent également dans l\'onglet Patrimoine.',
-    5000,
+    'Astuce : dans Patrimoine, le bouton « Ajouter à la Trésorerie » d\'un prêt\n' +
+    'crée automatiquement cette charge avec ses dates et sa mensualité.',
+    5500,
   );
   await R.pause(1200);
 }

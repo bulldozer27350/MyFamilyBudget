@@ -601,6 +601,21 @@
 
       // ── Chapitre 2 ──────────────────────────────────────────
       {
+        id: "2.0",
+        chapterId: "ch2",
+        file: "video-20-connexion-bancaire.webm",
+        title: "Connecter sa banque automatiquement (Enable Banking)",
+        duration: "1 min 30",
+        badge: "Banques",
+        need: "Vous souhaitez synchroniser automatiquement vos opérations bancaires sans exporter de fichier CSV.",
+        highlights: [
+          "Parcours guidé dans Paramètres > Connexion bancaire (2 e-mails et 2 authentifications fortes)",
+          "Activation de l'application sur le Control Panel Enable Banking puis consentement bancaire dans MFB",
+          "Acceptation normale du certificat HTTPS local non signé (https://localhost:8443) : tout reste 100 % en local"
+        ],
+        keywords: ["enable banking", "connexion bancaire", "synchronisation", "automatique", "banque", "certificat", "consentement"]
+      },
+      {
         id: "2.1",
         chapterId: "ch2",
         file: "video-21-import-csv.webm",

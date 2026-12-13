@@ -105,9 +105,9 @@ async function runScenario(page, R) {
   await R.reinject();
 
   await R.subtitle(
-    'Avant tout cela, quelques réglages initiaux sont nécessaires dans Paramètres.\n' +
-    'C\'est par là que nous commençons dans la vidéo suivante.',
-    5500,
+    'Avant tout cela, quelques réglages initiaux sont nécessaires dans Paramètres\n' +
+    '(y compris, si vous le souhaitez, l\'association de votre banque pour récupérer vos opérations automatiquement).',
+    6000,
   );
   await R.pause(800);
 

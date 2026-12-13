@@ -82,8 +82,8 @@ async function runScenario(page, R) {
   await R.moveTo(amountHeader);
   await R.highlight(amountHeader);
   await R.subtitle(
-    'Un clic sur l\'en-tête d\'une colonne trie le tableau.',
-    3500,
+    'Un clic sur l\'en-tête trie tout votre historique côté serveur (toutes pages confondues).',
+    4000,
   );
   await R.clickOn(amountHeader);
   await R.pause(800);
@@ -99,8 +99,9 @@ async function runScenario(page, R) {
   await R.moveTo(filterLabel);
   await R.highlight(filterLabel);
   await R.subtitle(
-    'Les filtres sous les colonnes permettent d\'isoler un poste précis.',
-    4000,
+    'Les 4 filtres (Date, Libellé, Montant, Catégorie) interrogent toute la base\n' +
+    'avant la pagination : rien ne vous échappe sur les pages suivantes.',
+    5000,
   );
   await R.fillField(filterLabel, 'TOTAL');
   await R.clearHighlights();

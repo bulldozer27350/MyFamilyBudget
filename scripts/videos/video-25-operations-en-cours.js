@@ -70,29 +70,58 @@ async function getOrCreateCertainChargeRow(page, R, sectionCharges) {
 
   const existingCount = await sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).count();
   if (existingCount > 0) {
-    return sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).first();
+    const row = sectionCharges.locator('table tbody tr', { hasText: CERTAIN_CHARGE_LABEL }).first();
+    await row.scrollIntoViewIfNeeded().catch(() => {});
+    await R.clickOn(row);
+    const drawer = page.locator('div[style*="z-index: 1000"]').first();
+    await drawer.waitFor({ state: 'visible', timeout: 5000 });
+    return drawer;
   }
 
-  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une ligne")').first();
+  const btnAdd = sectionCharges.locator('button:has-text("Ajouter une dépense récurrente")').first();
   await R.moveTo(btnAdd);
   await R.highlight(btnAdd);
   await R.clickOn(btnAdd);
   await R.clearHighlights();
+
+  const drawer = page.locator('div[style*="z-index: 1000"]').first();
+  await drawer.waitFor({ state: 'visible', timeout: 5000 });
+
+  const labelInput = drawer.locator('input[type="text"]').first();
+  const monthlyInput = drawer.locator('input[type="number"]').first();
+
+  await R.fillField(labelInput, CERTAIN_CHARGE_LABEL, { blur: true });
+  await Promise.all([
+    page.waitForResponse(
+      resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
+      { timeout: 5000 },
+    ).catch(() => null),
+    R.fillField(monthlyInput, '18', { blur: true }),
+  ]);
   await page.waitForTimeout(300);
 
-  const row = sectionCharges.locator('table tbody tr').last();
-  // Colonnes de la table Charges (voir cashflow-view.js) : 0 libellé, 1 mensuel,
-  // 2 taux, 3 mois d'échéance, 4 montant/échéance (lecture seule), 5 certaine.
-  const labelInput = row.locator('td').nth(0).locator('input');
-  const monthlyInput = row.locator('td').nth(1).locator('input');
-  const dueMonthsInput = row.locator('td').nth(3).locator('input');
-
-  await R.fillField(labelInput, CERTAIN_CHARGE_LABEL);
-  await R.fillField(monthlyInput, '18');
-  await R.fillField(dueMonthsInput, String(new Date().getMonth() + 1), { blur: true });
+  // Ne conserver que le mois courant dans la grille des 12 mois d'échéance
+  const currentMonthIdx = new Date().getMonth();
+  const monthCheckboxes = drawer.locator('input[type="checkbox"]');
+  const cbCount = await monthCheckboxes.count();
+  for (let i = 0; i < cbCount; i++) {
+    if (i !== currentMonthIdx) {
+      const cb = monthCheckboxes.nth(i);
+      if (await cb.isChecked().catch(() => false)) {
+        await Promise.all([
+          page.waitForResponse(
+            resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
+            { timeout: 3000 },
+          ).catch(() => null),
+          cb.click(),
+        ]);
+        await page.waitForTimeout(80);
+      }
+    }
+  }
   await page.waitForTimeout(300);
 
-  return row;
+  return drawer;
 }
 
 async function runScenario(page, R) {
@@ -206,25 +235,23 @@ async function runScenario(page, R) {
   await R.pause(500);
 
   const sectionCharges = page.getByText('Charges récurrentes', { exact: true }).locator('xpath=ancestor::div[.//table][1]');
-  const certainRow = await getOrCreateCertainChargeRow(page, R, sectionCharges);
-  await certainRow.scrollIntoViewIfNeeded().catch(() => {});
+  const drawer = await getOrCreateCertainChargeRow(page, R, sectionCharges);
 
-  const certainCheckbox = certainRow.locator('td').nth(5).locator('input[type="checkbox"]');
-  await R.moveTo(certainCheckbox);
-  await R.highlight(certainCheckbox);
-  // On attend la confirmation serveur (PUT /tresorerie/charges/{id}) avant de
-  // quitter la page : la case reflète le clic immédiatement à l'écran (voir
-  // le composant Field), mais sans cette attente, naviguer trop tôt vers
-  // pending.html peut interrompre l'écriture encore en vol et laisser la
-  // charge non marquée « certaine » côté serveur — l'aperçu d'import
-  // n'aurait alors rien à proposer.
-  await Promise.all([
-    page.waitForResponse(
-      resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
-      { timeout: 5000 },
-    ).catch(() => null),
-    R.clickOn(certainCheckbox),
-  ]);
+  const certainSwitch = drawer.locator('button[role="switch"]').first();
+  await R.moveTo(certainSwitch);
+  await R.highlight(certainSwitch);
+  const alreadyChecked = (await certainSwitch.getAttribute('aria-checked')) === 'true';
+  if (!alreadyChecked) {
+    // On attend la confirmation serveur (PUT /tresorerie/charges/{id}) avant de
+    // fermer le tiroir et quitter la page.
+    await Promise.all([
+      page.waitForResponse(
+        resp => resp.request().method() === 'PUT' && resp.url().includes('/tresorerie/charges/'),
+        { timeout: 5000 },
+      ).catch(() => null),
+      R.clickOn(certainSwitch),
+    ]);
+  }
   await R.clearHighlights();
 
   await R.subtitle(
@@ -232,6 +259,11 @@ async function runScenario(page, R) {
     'Opérations en cours, mois par mois.',
     5000,
   );
+
+  const closeDrawerBtn = drawer.locator('button:has-text("Fermer")').first();
+  if (await closeDrawerBtn.isVisible().catch(() => false)) {
+    await R.clickOn(closeDrawerBtn);
+  }
 
   // ── 5b. Retour sur Opérations en cours : import des prévisions ────────────
   //      (PROV-19/PROV-21/PROV-22)
