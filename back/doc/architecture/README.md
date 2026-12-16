@@ -57,6 +57,7 @@ implémentation (patch) sans attendre les autres. Statut affiché en tête de ch
 | [27-strategie-multi-depots-bom-semver.md](27-strategie-multi-depots-bom-semver.md) | Stratégie d'isolation multi-dépôts, BOM centralisé, gestion SemVer et contrainte release-note.md | 🟢 |
 | [28-backlog-provisions-lignes-periodiques.md](28-backlog-provisions-lignes-periodiques.md) | Backlog PROV-xx : provisionnement des lignes budgétaires périodiques (pointage, analyse, alertes) | 🟡 |
 | [30-backlog-enable-banking-integration-mfb.md](30-backlog-enable-banking-integration-mfb.md) | Backlog EB-xx : intégration de la connexion bancaire Enable Banking (issue du POC) dans les Settings de MFB | 🟡 |
+| [31-charte-graphique-ui.md](31-charte-graphique-ui.md) | Charte graphique UI : rationalisation des popups/tiroirs/alertes/tableaux/tuiles (`view/`), état des lieux chiffré et grilles de décision | 🟡 |
 
 ## Ce qui a changé par rapport au document source
 
