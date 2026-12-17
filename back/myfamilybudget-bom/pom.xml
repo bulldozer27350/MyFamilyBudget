@@ -6,7 +6,7 @@
 
     <groupId>com.moe.myfamilybudget</groupId>
     <artifactId>myfamilybudget-bom</artifactId>
-    <version>0.3.0</version>
+    <version>0.3.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>myfamilybudget-bom</name>
     <description>Bill of Materials (BOM) centralisant les dépendances et versions clés de MyFamilyBudget pour les dépôts autonomes et l'application intégratrice</description>
@@ -19,7 +19,7 @@
             uniformément avec `-Drevision=X.Y.Z` sur la ligne de commande (fait par l'orchestrateur de
             release, REL-070), qui prévaut sur la valeur locale ci-dessous.
         -->
-        <revision>0.3.0</revision>
+        <revision>0.3.1-SNAPSHOT</revision>
         <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
 
         <spring-boot.version>3.4.2</spring-boot.version>

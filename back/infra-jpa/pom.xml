@@ -24,7 +24,7 @@
 
     <groupId>com.moe.myfamilybudget</groupId>
     <artifactId>infra-jpa</artifactId>
-    <version>0.3.0</version>
+    <version>0.3.1-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>infra-jpa</name>
     <description>Configuration JPA/Hibernate commune aux silos MyFamilyBudget (aucun type métier)</description>
@@ -37,7 +37,7 @@
             uniformément avec `-Drevision=X.Y.Z` sur la ligne de commande (fait par l'orchestrateur de
             release, REL-070), qui prévaut sur la valeur locale ci-dessous.
         -->
-        <revision>0.3.0</revision>
+        <revision>0.3.1-SNAPSHOT</revision>
         <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
 
         <java.version>21</java.version>
