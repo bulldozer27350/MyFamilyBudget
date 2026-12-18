@@ -41,7 +41,9 @@ contextuel, bandeau système) — ne soit oublié par les règles retenues.
 | Palette des graphiques (`charts.js`) | Réutilise correctement les 6 couleurs de marque, mais ajoute 6 couleurs supplémentaires non déclarées pour les séries multiples | 6 couleurs hors charte | `#D9534F`, `#D35400`, `#8E44AD`, `#6B3FA0`, `#17A2B8`, `#4A7C59` — légitime (5 tons sémantiques ne distinguent pas 10 catégories), mais ni nommées ni figées |
 | Police de caractères (`fontFamily`) | `variables.css` déclare déjà `--font-serif`/`--font-mono`/`--font-sans`, mais `tokens.js` (objet `C`, consommé par le JS) n'expose aucun équivalent | 6+ fichiers recopient la chaîne en dur | `'Newsreader', serif` recopié tel quel dans `ui-base.js:309`, `objectif-card.js:126/207`, `loans-panel.js:148/302`, `tresorerie-header.js:64/76`, `help-modal.js:728/826/858` ; `'IBM Plex Mono', monospace` recopié dans `ui-base.js:78/121/385/456`, `loans-panel.js:129/230`, `charges-panel.js:159` |
 | Taille de police (`fontSize` inline) | 17 valeurs distinctes en usage, aucune échelle déclarée | 700+ occurrences | `11` (144×), `11.5` (100×), `12` (179×), `12.5` (127×), `13` (77×), `14` (30×), `10.5` (28×), `16`/`20` (22× chacun), `18`/`10` (18× chacun), `13.5` (10×), `15`/`22` (7× chacun), `17` (6×), `24` (5×), `9` (1×) — même symptôme que les rayons en style inline, jamais traité pour le texte |
-| État interactif d'un contrôle (survol / désactivé) | Chaque composant réimplémente son propre `onMouseEnter`/`onMouseLeave` ; l'opacité « désactivé » diverge déjà d'un fichier à l'autre | 8 fichiers pour le survol, 2 valeurs différentes pour l'opacité désactivée | Survol ad hoc : `ui-base.js:257-258` (`IconBtn`), `loans-panel.js`, `objectif-card.js`, `tresorerie-header.js`, `analyse-view.js`, `patrimoine-view.js`, `pointage-view.js`, `help-modal.js` ; opacité désactivée : `loans-panel.js:200` (`0.5`) vs `loan-advice-panel.js:269-270` (`0.6`) pour le même type de bouton |
+| État interactif d'un contrôle (survol / désactivé) | Chaque composant réimplémente son propre `onMouseEnter`/`onMouseLeave` ; l'opacité « désactivé » diverge déjà d'un fichier à l'autre ; le changement de fond au survol est instantané, aucune transition CSS | 8 fichiers pour le survol, 2 valeurs différentes pour l'opacité désactivée | Survol ad hoc : `ui-base.js:257-258` (`IconBtn`, changement de `background` sans transition), `loans-panel.js`, `objectif-card.js`, `tresorerie-header.js`, `analyse-view.js`, `patrimoine-view.js`, `pointage-view.js`, `help-modal.js` ; opacité désactivée : `loans-panel.js:200` (`0.5`) vs `loan-advice-panel.js:269-270` (`0.6`) pour le même type de bouton |
+| Poids de police (`fontWeight`) | Globalement sain (600/700 dominants, 400 pour le texte courant), mais 2 valeurs isolées sans rôle identifié | 403 occurrences dont 2 isolées (1 chacune) | `import-view.js:444` (`500`), `pending-view.js:1671` (`800`) — toutes deux sans équivalent ailleurs dans le code |
+| Interlignage (`lineHeight`) | 8 valeurs distinctes en usage, aucune échelle déclarée | 30 occurrences | `1` (3×), `1.3` (1×, `help-modal.js:194`), `1.35` (1×), `1.4` (9×, `overview-view.js:145/186`), `1.45` (3×), `1.5` (8×, `settings-view.js:355/406`), `1.55` (2×), `1.6` (3×, `settings-view.js:374/494`) |
 
 Constat transverse : la quasi-totalité de l'interface est rendue en React avec des styles inline
 (`style={{...}}`), pas en CSS. Les tokens de couleur existent déjà et sont globalement bien
@@ -140,9 +142,13 @@ const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 }; // padding/gap 
 const controlState = {
   hoverOverlay: "rgba(0, 0, 0, 0.05)",  // assombrissement constant au survol, quelle que soit la variante
   activeOverlay: "rgba(0, 0, 0, 0.1)",  // idem au clic maintenu
-  disabledOpacity: 0.5                  // valeur déjà la plus répandue (loans-panel.js:200) — remplace
+  disabledOpacity: 0.5,                 // valeur déjà la plus répandue (loans-panel.js:200) — remplace
                                          // le 0.5 vs 0.6 relevé en §1 ; ne s'applique jamais au focus
                                          // clavier, déjà géré globalement (voir §1, constat transverse)
+  transition: `background-color ${duration.fast} ease` // aujourd'hui le changement de fond au survol
+                                                          // est instantané (ui-base.js:257-258, §1) ;
+                                                          // reprend duration.fast plutôt qu'une durée
+                                                          // propre à l'état de survol
 };
 const toast = { visibleMs: 6000 }; // reprend tel quel le délai déjà en place dans pending-view.js:381
 ```
@@ -204,17 +210,29 @@ const fontSize = {
   lg: 20,    // titre de tiroir/modale (`h3`)
   xl: 24     // chiffre clé isolé (KPI), usage rare et volontairement distinct
 };
+const fontWeight = { regular: 400, medium: 600, strong: 700 }; // reprend les 3 valeurs déjà dominantes
+                                                                 // (600/700 sur 403 occurrences, 400
+                                                                 // pour le texte courant) ; les 2
+                                                                 // valeurs isolées (500, 800, §1) sont
+                                                                 // à faire rentrer dans l'une des 3
+                                                                 // lors de la reprise, pas à conserver
+const lineHeight = { tight: 1.3, base: 1.45, loose: 1.6 }; // remplace les 8 valeurs dispersées relevées
+                                                             // en §1 (1, 1.3, 1.35, 1.4, 1.45, 1.5,
+                                                             // 1.55, 1.6) ; `tight` pour un titre sur
+                                                             // une ligne, `base` pour un paragraphe
+                                                             // court (le plus fréquent), `loose` pour
+                                                             // un bloc de texte explicatif plus dense
 ```
 
 Règle d'usage : `fontFamily.serif` reprend l'usage déjà cohérent constaté dans le code (titres de
 tuile/tiroir, montants mis en avant) ; `fontFamily.mono` reste réservé aux valeurs numériques
 alignées en colonne (montants, taux) ; `fontFamily.sans` est la valeur par défaut, héritée du
 `<body>` (`base.css:7`), à ne préciser en JS que dans les rares cas où un ancêtre impose une autre
-police. `fontSize` ne couvre que le texte des composants partagés du §4 ; un texte déjà correctement
-dimensionné par une règle CSS existante (ex. `components.css`) n'est pas remis en cause par cette
-échelle. Comme pour les tokens du §3.2, l'échelle retient autant que possible une valeur déjà
-largement majoritaire dans le code existant plutôt qu'une valeur arbitraire, pour limiter l'écart
-visuel perçu lors de la reprise des écrans.
+police. `fontSize`/`fontWeight`/`lineHeight` ne couvrent que le texte des composants partagés du §4 ;
+un texte déjà correctement dimensionné par une règle CSS existante (ex. `components.css`) n'est pas
+remis en cause par ces échelles. Comme pour les tokens du §3.2, chaque échelle retient autant que
+possible une valeur déjà largement majoritaire dans le code existant plutôt qu'une valeur arbitraire,
+pour limiter l'écart visuel perçu lors de la reprise des écrans.
 
 ## 4. Composants partagés à faire exister (un seul par fonction)
 
@@ -388,8 +406,8 @@ généralisée aux trois composants au lieu d'être ad hoc à un seul :
 
 | État | Règle |
 |---|---|
-| Survol (hover) | Le fond s'assombrit de `controlState.hoverOverlay`, superposé à la couleur de fond de la variante (ex. `pine` + voile sombre pour `primary`, `transparent` + voile sombre pour `link`) |
-| Appui (active) | Idem avec `controlState.activeOverlay`, plus prononcé |
+| Survol (hover) | Le fond s'assombrit de `controlState.hoverOverlay`, superposé à la couleur de fond de la variante (ex. `pine` + voile sombre pour `primary`, `transparent` + voile sombre pour `link`), avec la transition `controlState.transition` (0.15s) — remplace le changement instantané actuel (`ui-base.js:257-258`) |
+| Appui (active) | Idem avec `controlState.activeOverlay`, plus prononcé, même transition |
 | Désactivé (disabled) | `opacity: controlState.disabledOpacity` (0.5) et `cursor: 'default'`, jamais une autre valeur d'opacité par bouton (cas relevé en §1 : 0.5 vs 0.6) |
 | Focus clavier | Non réimplémenté : hérité de la règle globale `button:focus-visible` (`base.css:42-44`) déjà appliquée à tout élément `<button>`, y compris `Button`/`IconBtn`/`Toggle` dès lors qu'ils rendent un `<button>` natif |
 
@@ -525,10 +543,11 @@ nouveau, et toute introduction d'un nouveau glyphe est actée ici, dans ce table
   `view/js/components/ui-base.js` étendu pour les 6 suivants, puisqu'ils prolongent directement ce
   que ce fichier fait déjà pour `Field`/`EditableTable`/`SectionCard`/`KPI`).
 - Une revue de patch qui introduit un nouveau `position: 'fixed'`, un nouveau `window.alert`/
-  `window.confirm`, une valeur de rayon/ombre/z-index en dur, une famille ou une taille de police en
-  dur (`fontFamily`/`fontSize` hors `fontFamily.*`/`fontSize.*`, §3.4), ou un `onMouseEnter`/
-  `onMouseLeave`/`opacity` d'état ad hoc en dehors de `controlState` (§3.2) doit être refusée par
-  principe, sauf dérogation documentée dans ce fichier (cas des rapports imprimables, §9).
+  `window.confirm`, une valeur de rayon/ombre/z-index en dur, une famille, une taille, un poids ou un
+  interlignage de police en dur (`fontFamily`/`fontSize`/`fontWeight`/`lineHeight` hors leurs échelles
+  du §3.4), ou un `onMouseEnter`/`onMouseLeave`/`opacity`/transition d'état ad hoc en dehors de
+  `controlState` (§3.2) doit être refusée par principe, sauf dérogation documentée dans ce fichier
+  (cas des rapports imprimables, §9).
 - Ce document est mis à jour à chaque fois qu'un nouveau cas d'usage apparaît et ne rentre dans
   aucune des grilles de décision ci-dessus — il ne doit jamais devenir obsolète silencieusement,
   comme cela a pu arriver pour la cohérence visuelle initiale.
