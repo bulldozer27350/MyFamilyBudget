@@ -175,25 +175,25 @@
   .kpi-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.4px; color: #6B7278; }
   .kpi-value { font-size: 14px; font-weight: 700; margin-top: 2px; }
   .kpi-note { font-size: 9px; color: #6B7278; margin-top: 1px; }
-  .today { border-left: 3px solid #2F5D50; padding: 4px 10px; margin: 8px 0 10px; background: #F1F6F3; }
-  .warnings { border: 1px solid #C9A227; background: #FFF9E6; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 10px; }
+  .today { border-left: 3px solid #2F5D50; padding: 4px 10px; margin: 8px 0 10px; background: #E3ECE8; }
+  .warnings { border: 1px solid #93802E; background: #F0EAD3; border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 10px; }
   .warnings ul { margin: 4px 0 0; padding-left: 16px; }
   table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
   thead { display: table-header-group; }
   th { background: #2F5D50; color: #fff; padding: 4px 5px; text-align: right; font-weight: 600; }
   th:first-child, th:nth-child(2) { text-align: center; }
-  td { padding: 2.5px 5px; border-bottom: 1px solid #ECE6D8; }
+  td { padding: 2.5px 5px; border-bottom: 1px solid #DED6C4; }
   td.c { text-align: center; }
   td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.strong { font-weight: 700; }
   tr { page-break-inside: avoid; }
-  tr.paid td { color: #8A9096; }
-  tr.next td { background: #E4F0EA; font-weight: 700; }
-  tr.year td { background: #EFEAE0; font-weight: 700; border-top: 1px solid #C9BFA6; }
-  tr.early td { background: #E7EEF8; color: #1F4E79; font-weight: 700; text-align: center; padding: 4px; }
-  tr.step td { background: #FFF2D6; color: #7A5B00; font-style: italic; text-align: center; padding: 4px; }
+  tr.paid td { color: #6B7278; }
+  tr.next td { background: #E3ECE8; font-weight: 700; }
+  tr.year td { background: #EFEAE0; font-weight: 700; border-top: 1px solid #DED6C4; }
+  tr.early td { background: rgba(40, 57, 74, 0.08); color: #28394A; font-weight: 700; text-align: center; padding: 4px; }
+  tr.step td { background: #F0EAD3; color: #93802E; font-style: italic; text-align: center; padding: 4px; }
   .legend { font-size: 9.5px; color: #6B7278; margin: 6px 0 10px; }
-  .notes { font-size: 9.5px; color: #4A5257; margin-top: 12px; }
+  .notes { font-size: 9.5px; color: #6B7278; margin-top: 12px; }
   .notes ul { margin: 4px 0 0; padding-left: 16px; }
   .footer { margin-top: 14px; border-top: 1px solid #DED6C4; padding-top: 6px; font-size: 9px; color: #6B7278; }
   @media print { body { padding: 0; } }

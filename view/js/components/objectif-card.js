@@ -22,9 +22,10 @@
   const h = React.createElement;
   const BA = exports.C ? exports : (window.BudgetApp || {});
   const C = BA.C || {};
-  const { Field } = BA;
+  const { Field, Button, ProgressBar, Drawer, ConfirmDialog } = BA;
   const eur = BA.eur || (v => `${Number(v) || 0} €`);
   const uid = BA.uid || (() => Math.random().toString(36).slice(2, 10));
+  const space = BA.space || { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 
   // Résolue à l'appel : calculations.js peut être chargé après ce module.
   const disponiblePourAllocation = () => BA.computeDisponiblePourAllocation
@@ -127,9 +128,12 @@
       h('span', { style: { fontSize: 10.5, fontWeight: 700, color: pine, background: pineSoft, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' } }, accountsLabel)),
 
     // Barre bicolore : segment liquide (pine) + segment illiquide (gold) + reste (gris)
-    h('div', { style: { height: 10, borderRadius: 999, background: panelAlt, overflow: 'hidden', display: 'flex' } },
-      h('div', { style: { width: `${liquidBarPct}%`, background: pine } }),
-      h('div', { style: { width: `${illiquidBarPct}%`, background: gold } })),
+    h(ProgressBar, {
+      segments: [
+        { pct: liquidBarPct, color: pine },
+        { pct: illiquidBarPct, color: gold }
+      ]
+    }),
 
     h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: inkSoft } },
       h('span', null, `${eur(currentBalance)} / ${eur(targetAmount)}`),
@@ -199,17 +203,21 @@
       setAllocations(allocations.map(a => a.placementId === placement.id ? { ...a, amount } : a));
     };
 
-    return h('div', { style: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(2px)' } },
-      h('div', { style: { flex: 1 }, onClick: onClose }),
-      h('div', { style: { width: 560, maxWidth: '92vw', height: '100%', background: panel, boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.15)', display: 'flex', flexDirection: 'column' } },
-        h('div', { style: { padding: '18px 24px', borderBottom: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: paper } },
-          h('div', null,
-            h('h3', { style: { margin: 0, fontFamily: "'Newsreader', serif", fontSize: 20, color: ink } }, isNew ? 'Nouvel objectif' : (objectif.label || 'Objectif')),
-            h('div', { style: { fontSize: 12, color: inkSoft, marginTop: 2 } }, 'Montant visé, échéance et comptes support')),
-          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Fermer', style: { border: 'none', background: 'transparent', fontSize: 20, cursor: 'pointer', color: inkSoft } }, '✕')),
-
-        h('div', { style: { flex: 1, overflowY: 'auto', padding: 24 } },
-          h(Block, { title: '1. Identification' },
+    return h(Drawer, {
+      open: true,
+      onClose: onClose,
+      title: isNew ? 'Nouvel objectif' : (objectif.label || 'Objectif'),
+      subtitle: 'Montant visé, échéance et comptes support',
+      size: 'md',
+      footer: h('div', { style: { width: '100%', display: 'flex', justifyContent: 'space-between', gap: space.sm } },
+        !isNew ? h(Button, { variant: 'danger', onClick: onRemove }, 'Supprimer') : h('div'),
+        isNew
+          ? h('div', { style: { display: 'flex', gap: space.sm } },
+            h(Button, { variant: 'secondary', onClick: onClose }, 'Annuler'),
+            h(Button, { variant: 'primary', onClick: onSaveNew }, 'Enregistrer'))
+          : h(Button, { variant: 'primary', onClick: onClose }, 'Fermer'))
+    },
+      h(Block, { title: '1. Identification' },
             h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
               h(Labeled, { label: 'Libellé' },
                 h(Field, { type: 'text', value: toTextOrEmpty(objectif.label), onChange: v => onChange('label', v) })),
@@ -236,15 +244,7 @@
               h('span', null, `${eur(totalReserved)} / ${eur(targetAmount)}`)),
             targetAmount > 0 && totalReserved > targetAmount
               ? h(Note, { tone: 'warn' }, `Le total réservé dépasse le montant visé de ${eur(totalReserved - targetAmount)}.`)
-              : null)),
-
-        h('div', { style: { padding: '14px 24px', borderTop: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', gap: 8, background: paper } },
-          !isNew ? h('button', { type: 'button', onClick: onRemove, style: dangerButton }, 'Supprimer') : h('div'),
-          isNew
-            ? h('div', { style: { display: 'flex', gap: 8 } },
-              h('button', { type: 'button', onClick: onClose, style: softButton }, 'Annuler'),
-              h('button', { type: 'button', onClick: onSaveNew, style: primaryButton }, 'Enregistrer'))
-            : h('button', { type: 'button', onClick: onClose, style: primaryButton }, 'Fermer'))));
+              : null));
   }
 
   // ---------------------------------------------------------------------------
@@ -266,6 +266,7 @@
     const [draft, setDraft] = useState(null);
     const [isNew, setIsNew] = useState(false);
     const [open, setOpen] = useState(false);
+    const [confirmRemove, setConfirmRemove] = useState(false);
 
     const goalById = {};
     (goalReallocation || []).forEach(g => { goalById[g.id] = g; });
@@ -297,21 +298,28 @@
             key: o.id, objectif: o, goal: goalById[o.id],
             onOpen: () => { setSelectedId(o.id); setIsNew(false); setDraft(null); setOpen(true); }
           }))),
-      h('button', { type: 'button', onClick: add, style: { ...softButton, marginTop: 14, display: 'flex', alignItems: 'center', gap: 6 } }, '+ Ajouter un objectif'),
+      h(Button, { variant: 'secondary', onClick: add, style: { marginTop: 14, background: pineSoft, color: pine, border: 'none' } }, '+ Ajouter un objectif'),
       open && active
         ? h(ObjectifDrawer, {
           objectif: active, isNew, placements: rawData?.placements || [], rawData,
           onChange: change,
           onClose: close,
           onSaveNew: () => { onSaveNew(draft); close(); },
-          onRemove: () => {
-            if (window.confirm(`Êtes-vous sûr de vouloir supprimer l'objectif « ${active.label} » ?`)) {
-              onRemove(active.id);
-              close();
-            }
-          }
+          onRemove: () => setConfirmRemove(true)
         })
-        : null);
+        : null,
+      h(ConfirmDialog, {
+        open: confirmRemove && !!active,
+        title: 'Supprimer l\'objectif',
+        message: active ? `Êtes-vous sûr de vouloir supprimer l'objectif « ${active.label} » ?` : '',
+        confirmLabel: 'Supprimer',
+        onCancel: () => setConfirmRemove(false),
+        onConfirm: () => {
+          setConfirmRemove(false);
+          if (active) onRemove(active.id);
+          close();
+        }
+      }));
   }
 
   exports.ObjectifsPanel = ObjectifsPanel;

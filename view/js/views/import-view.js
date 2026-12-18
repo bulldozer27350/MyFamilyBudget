@@ -28,8 +28,17 @@
   } = exports.BudgetApi ? exports : window.BudgetApp || {};
   const {
     SectionCard,
-    EditableTable
+    EditableTable,
+    Button,
+    EmptyState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
+  const {
+    Modal,
+    ConfirmDialog
+  } = exports.Modal ? exports : window.BudgetApp || {};
+  const {
+    fontWeight
+  } = exports.fontWeight ? exports : window.BudgetApp || {};
   const DATE_FORMAT_OPTIONS = ["DD/MM/YYYY", "YYYY-MM-DD", "MM/DD/YYYY", "DD-MM-YYYY", "DD.MM.YYYY"];
   const DELIMITER_OPTIONS = [{
     value: ";",
@@ -384,98 +393,40 @@
       onSave(transaction.id, finalSplits);
     };
 
+    const [confirmClear, setConfirmClear] = useState(false);
+
     const handleClearSplits = () => {
-      if (window.confirm("Voulez-vous supprimer cette ventilation et revenir à une catégorisation simple ?")) {
-        onSave(transaction.id, []);
-      }
+      setConfirmClear(true);
     };
 
-    return /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: 20
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: onClose,
+      size: "lg",
+      title: "✂ Ventiler une transaction",
+      subtitle: /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontSize: 13,
+          color: C?.ink || "#232A2E",
+          fontWeight: fontWeight?.medium || 600
+        }
+      }, /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontFamily: "'IBM Plex Mono', monospace",
+          color: C?.inkSoft || "#6B7278",
+          marginRight: 8
+        }
+      }, transaction.date ? transaction.date.split("-").reverse().join("/") : ""), /*#__PURE__*/React.createElement("strong", {
+        style: {
+          marginRight: 10
+        }
+      }, transaction.label), /*#__PURE__*/React.createElement("span", {
+        style: {
+          fontFamily: "'IBM Plex Mono', monospace",
+          fontWeight: 700,
+          color: isExpense ? C?.brick || "#A8503C" : C?.pine || "#2F5D50"
       }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: "100%",
-        maxWidth: 740,
-        maxHeight: "90vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.25)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 17,
-        color: C?.navy || "#28394A",
-        display: "flex",
-        alignItems: "center",
-        gap: 8
-      }
-    }, /*#__PURE__*/React.createElement("span", null, "✂ Ventiler une transaction")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 13,
-        color: C?.ink || "#232A2E",
-        marginTop: 4,
-        fontWeight: 500
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontFamily: "'IBM Plex Mono', monospace",
-        color: C?.inkSoft || "#6B7278",
-        marginRight: 8
-      }
-    }, transaction.date ? transaction.date.split("-").reverse().join("/") : ""), /*#__PURE__*/React.createElement("strong", {
-      style: {
-        marginRight: 10
-      }
-    }, transaction.label), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontFamily: "'IBM Plex Mono', monospace",
-        fontWeight: 700,
-        color: isExpense ? C?.brick || "#A8503C" : C?.pine || "#2F5D50"
-      }
-    }, eurExact(transaction.amount)))), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: onClose,
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 22,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278",
-        lineHeight: 1
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 20
-      }
+    }, eurExact(transaction.amount)))
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12.5,
@@ -695,57 +646,44 @@
         marginTop: 8,
         fontWeight: 600
       }
-    }, errorMsg)), /*#__PURE__*/React.createElement("div", {
+    }, errorMsg), /*#__PURE__*/React.createElement("div", {
       style: {
-        padding: "14px 20px",
+        marginTop: 16,
+        paddingTop: 14,
         borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         flexWrap: "wrap",
         gap: 10
       }
-    }, /*#__PURE__*/React.createElement("div", null, transaction.splits && transaction.splits.length > 0 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: handleClearSplits,
-      style: {
-        ...btnSmStyle,
-        color: C?.brick || "#A8503C",
-        borderColor: C?.brick || "#A8503C",
-        background: "#fff",
-        padding: "7px 12px",
-        fontSize: 12
-      }
+    }, /*#__PURE__*/React.createElement("div", null, transaction.splits && transaction.splits.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "danger",
+      size: "sm",
+      onClick: handleClearSplits
     }, "🗑 Supprimer la ventilation")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 10
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: onClose,
-      style: {
-        ...btnSmStyle,
-        padding: "8px 16px",
-        fontSize: 12.5
-      }
-    }, "Annuler"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      onClick: onClose
+    }, "Annuler"), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
       onClick: handleSave,
-      disabled: !isBalanced || splits.length < 1,
-      style: {
-        padding: "8px 18px",
-        borderRadius: 8,
-        fontSize: 12.5,
-        fontWeight: 700,
-        background: isBalanced ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
-        color: "#fff",
-        border: "none",
-        cursor: isBalanced ? "pointer" : "not-allowed",
-        opacity: isBalanced ? 1 : 0.6
+      disabled: !isBalanced || splits.length < 1
+    }, "✓ Enregistrer la ventilation")))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: confirmClear,
+      title: "Supprimer la ventilation",
+      message: "Voulez-vous supprimer cette ventilation et revenir à une catégorisation simple ?",
+      confirmLabel: "Supprimer",
+      onCancel: () => setConfirmClear(false),
+      onConfirm: () => {
+        setConfirmClear(false);
+        onSave(transaction.id, []);
       }
-    }, "✓ Enregistrer la ventilation")))));
+    }));
   }
 
   function ImportBankView({
@@ -1368,79 +1306,19 @@
         color: "#fff",
         border: "none"
       }
-    }, "🔍 Revoir les ", importSummary.duplicates, " doublon(s) ignoré(s)")), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.45)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: 20
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: "100%",
-        maxWidth: 760,
-        maxHeight: "85vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.navy || "#28394A"
-      }
-    }, "🔍 Transactions ignorées lors de l'import (Doublons potentiels)"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, importSummary.ignoredDuplicates.length, " ligne(s) déjà présente(s).")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(false),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 16
-      }
-    }, importSummary.ignoredDuplicates.length === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: {
-        textAlign: "center",
-        padding: 20,
-        color: C?.pine || "#2F5D50",
-        fontWeight: 600
-      }
-    }, "🎉 Toutes les transactions ont été intégrées !") : /*#__PURE__*/React.createElement("table", {
+    }, "🔍 Revoir les ", importSummary.duplicates, " doublon(s) ignoré(s)")), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: () => setShowIgnoredModal(false),
+      size: "lg",
+      title: "🔍 Transactions ignorées lors de l'import (Doublons potentiels)",
+      subtitle: `${importSummary.ignoredDuplicates.length} ligne(s) déjà présente(s).`,
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        onClick: () => setShowIgnoredModal(false)
+      }, "✓ Fermer")
+    }, importSummary.ignoredDuplicates.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      message: "🎉 Toutes les transactions ont été intégrées !"
+    }) : /*#__PURE__*/React.createElement("table", {
       style: {
         width: "100%",
         borderCollapse: "collapse",
@@ -1526,28 +1404,7 @@
         color: "#fff",
         border: "none"
       }
-    }, "➕ Importer quand même"))))))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(false),
-      style: {
-        padding: "8px 18px",
-        borderRadius: 8,
-        fontSize: 12.5,
-        fontWeight: 700,
-        background: C?.navy || "#28394A",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "✓ Fermer"))))), /*#__PURE__*/React.createElement(SectionCard, {
+    }, "➕ Importer quand même")))))))), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Catégories",
       subtitle: "Liste libre — créez les catégories de dépenses ou revenus nécessaires.",
       collapsible: true,

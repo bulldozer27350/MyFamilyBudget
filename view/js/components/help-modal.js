@@ -872,7 +872,8 @@
         whiteSpace: "pre-line"
       }
     }, (sec.content || "").split('\n').map((line, i) => {
-      const formattedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\`(.*?)\`/g, '<code style="background:#EFEAE0;padding:2px 5px;border-radius:4px;font-family:monospace;font-size:12px;">$1</code>');
+      const codeBg = C?.panelAlt || "#EFEAE0";
+      const formattedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\`(.*?)\`/g, `<code style="background:${codeBg};padding:2px 5px;border-radius:4px;font-family:monospace;font-size:12px;">$1</code>`);
       return /*#__PURE__*/React.createElement("div", {
         key: i,
         dangerouslySetInnerHTML: {

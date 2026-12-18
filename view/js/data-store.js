@@ -199,23 +199,20 @@
           }
           if (callback) callback(true, "Données importées avec succès");
         } catch (err) {
-          alert("Fichier JSON invalide.");
-          if (callback) callback(false, "Erreur de format JSON");
+          if (callback) callback(false, "Fichier JSON invalide.");
         }
       };
       reader.readAsText(file);
     },
     resetData() {
-      if (typeof window !== "undefined" && window.confirm("Réinitialiser toutes les données aux valeurs d'exemple ?")) {
-        const defaultData = getDefaultData();
-        this.setData(defaultData);
-        if (typeof fetch !== "undefined") {
-          const apiBase = window.API_BASE_URL || '/api/v1';
-          fetch(apiBase + "/budget/reset", { method: "POST" }).then(res => {
-            // Le serveur est à jour : les vues relisent ses données sans rechargement de page.
-            if (res.ok) notifyListeners();
-          }).catch(() => {});
-        }
+      const defaultData = getDefaultData();
+      this.setData(defaultData);
+      if (typeof fetch !== "undefined") {
+        const apiBase = window.API_BASE_URL || '/api/v1';
+        fetch(apiBase + "/budget/reset", { method: "POST" }).then(res => {
+          // Le serveur est à jour : les vues relisent ses données sans rechargement de page.
+          if (res.ok) notifyListeners();
+        }).catch(() => {});
       }
     },
     subscribe(listener) {

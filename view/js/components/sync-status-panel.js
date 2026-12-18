@@ -11,7 +11,15 @@
     useCallback
   } = React;
   const {
-    C
+    C,
+    radius,
+    space,
+    fontSize,
+    fontWeight,
+    Banner,
+    Drawer,
+    Button,
+    EmptyState
   } = exports.C ? exports : window.BudgetApp || {};
 
   function getSyncStatus() {
@@ -62,25 +70,57 @@
       message = parts.join(' — ');
     }
 
-    return React.createElement('div', {
-      style: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 10,
-        padding: '9px 16px',
-        marginBottom: 16,
-        background: bg,
-        color: fg,
-        borderRadius: 8,
-        border: `1px solid ${fg}`,
-        fontSize: 13,
-        fontWeight: 600
-      }
+    const bannerActions = React.createElement(React.Fragment, null,
+      state.autoCount > 0 && state.lastError && React.createElement('button', {
+        type: 'button',
+        onClick: () => {
+          const s = getSyncStatus();
+          if (s && s.clearAutoQueue) {
+            s.clearAutoQueue();
+          } else if (typeof localStorage !== 'undefined') {
+            try {
+              const raw = localStorage.getItem('budgetapp.syncQueue.v1');
+              const parsed = raw ? JSON.parse(raw) : {};
+              parsed.auto = [];
+              localStorage.setItem('budgetapp.syncQueue.v1', JSON.stringify(parsed));
+              window.location.reload();
+            } catch (e) {}
+          }
+        },
+        title: "Vider les modifications automatiques en échec (par exemple requêtes invalides mémorisées)",
+        style: {
+          background: 'transparent',
+          border: `1px solid ${fg}`,
+          color: fg,
+          borderRadius: radius?.sm || 6,
+          padding: '4px 10px',
+          fontSize: fontSize?.sm || 12,
+          fontWeight: fontWeight?.medium || 600,
+          cursor: 'pointer'
+        }
+      }, 'Ignorer les erreurs'),
+      state.validateCount > 0 && React.createElement('button', {
+        type: 'button',
+        onClick: onOpenReview,
+        style: {
+          background: 'transparent',
+          border: `1px solid ${fg}`,
+          color: fg,
+          borderRadius: radius?.sm || 6,
+          padding: '4px 12px',
+          fontSize: fontSize?.sm || 12,
+          fontWeight: fontWeight?.strong || 700,
+          cursor: 'pointer'
+        }
+      }, 'Vérifier')
+    );
+
+    return React.createElement(Banner, {
+      variant: isOffline ? 'error' : 'warning',
+      actions: bannerActions
     },
       React.createElement('div', {
-        style: { display: 'flex', alignItems: 'center', gap: 9 }
+        style: { display: 'flex', alignItems: 'center', gap: space?.sm || 8, fontWeight: fontWeight?.medium || 600 }
       },
         React.createElement('span', {
           "aria-hidden": "true",
@@ -94,50 +134,6 @@
           }
         }),
         React.createElement('span', null, message)
-      ),
-      React.createElement('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-        state.autoCount > 0 && state.lastError && React.createElement('button', {
-          type: 'button',
-          onClick: () => {
-            const s = getSyncStatus();
-            if (s && s.clearAutoQueue) {
-              s.clearAutoQueue();
-            } else if (typeof localStorage !== 'undefined') {
-              try {
-                const raw = localStorage.getItem('budgetapp.syncQueue.v1');
-                const parsed = raw ? JSON.parse(raw) : {};
-                parsed.auto = [];
-                localStorage.setItem('budgetapp.syncQueue.v1', JSON.stringify(parsed));
-                window.location.reload();
-              } catch (e) {}
-            }
-          },
-          title: "Vider les modifications automatiques en échec (par exemple requêtes invalides mémorisées)",
-          style: {
-            background: 'transparent',
-            border: `1px solid ${fg}`,
-            color: fg,
-            borderRadius: 6,
-            padding: '4px 10px',
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer'
-          }
-        }, 'Ignorer les erreurs'),
-        state.validateCount > 0 && React.createElement('button', {
-          type: 'button',
-          onClick: onOpenReview,
-          style: {
-            background: 'transparent',
-            border: `1px solid ${fg}`,
-            color: fg,
-            borderRadius: 6,
-            padding: '4px 12px',
-            fontSize: 12,
-            fontWeight: 700,
-            cursor: 'pointer'
-          }
-        }, 'Vérifier')
       )
     );
   }
@@ -243,179 +239,94 @@
       refresh();
     }
 
-    return React.createElement('div', {
-      style: {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'rgba(35, 42, 46, 0.65)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: 20
-      },
-      onClick: onClose
+    return React.createElement(Drawer, {
+      open: isOpen,
+      onClose: onClose,
+      size: 'lg',
+      title: 'Modifications à valider',
+      subtitle: "Ces modifications n'ont pas encore été envoyées au serveur"
     },
       React.createElement('div', {
-        style: {
-          background: C?.paper || '#F6F3EC',
-          borderRadius: 12,
-          width: '100%',
-          maxWidth: 720,
-          maxHeight: '85vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
-          border: `1px solid ${C?.line || '#DED6C4'}`,
-          overflow: 'hidden'
-        },
-        onClick: function (e) { e.stopPropagation(); }
+        style: { display: 'flex', flexDirection: 'column', gap: space?.lg || 16 }
       },
-        React.createElement('div', {
-          style: {
-            background: C?.navy || '#28394A',
-            color: '#fff',
-            padding: '16px 24px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }
-        },
-          React.createElement('div', null,
-            React.createElement('div', {
-              style: { fontFamily: "'Newsreader', serif", fontSize: 20, fontWeight: 600 }
-            }, 'Modifications à valider'),
-            React.createElement('div', {
-              style: { fontSize: 12, color: '#9FB0BE' }
-            }, "Ces modifications n'ont pas encore été envoyées au serveur")
-          ),
-          React.createElement('button', {
-            onClick: onClose,
-            style: {
-              background: 'none',
-              border: 'none',
-              color: '#fff',
-              fontSize: 22,
-              cursor: 'pointer',
-              padding: '0 8px',
-              opacity: 0.8
-            }
-          }, '✕')
-        ),
-        React.createElement('div', {
-          style: { padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }
-        },
-          items.length === 0
-            ? React.createElement('div', {
-                style: { color: C?.inkSoft || '#6B7278', textAlign: 'center', padding: '20px 0' }
-              }, 'Aucune modification en attente de validation.')
-            : items.map(function (item) {
-                const drift = driftById[item.id];
-                const rows = drift ? diffFields(item.beforeSnapshot, drift) : [];
-                const isBusy = busyId === item.id;
-                return React.createElement('div', {
-                  key: item.id,
+        items.length === 0
+          ? React.createElement(EmptyState, {
+              title: 'Aucune modification en attente',
+              description: 'Toutes vos modifications locales ont été synchronisées avec le serveur.'
+            })
+          : items.map(function (item) {
+              const drift = driftById[item.id];
+              const rows = drift ? diffFields(item.beforeSnapshot, drift) : [];
+              const isBusy = busyId === item.id;
+              return React.createElement('div', {
+                key: item.id,
+                style: {
+                  border: `1px solid ${C?.line || '#DED6C4'}`,
+                  borderRadius: radius?.md || 8,
+                  padding: space?.md + 2 || 14,
+                  background: C?.panel || '#FFFFFF'
+                }
+              },
+                React.createElement('div', { style: { fontWeight: fontWeight?.medium || 600, marginBottom: space?.xs || 4 } }, item.description),
+                React.createElement('div', {
+                  style: { fontSize: fontSize?.sm || 12, color: C?.inkSoft || '#6B7278', marginBottom: space?.sm + 2 || 10 }
+                }, 'Modifié le ' + new Date(item.createdAt).toLocaleString('fr-FR')),
+                drift && React.createElement('div', {
                   style: {
-                    border: `1px solid ${C?.line || '#DED6C4'}`,
-                    borderRadius: 8,
-                    padding: 14,
-                    background: C?.panel || '#FFFFFF'
+                    background: C?.brickSoft || '#F4E4DF',
+                    border: `1px solid ${C?.brick || '#A8503C'}`,
+                    borderRadius: radius?.sm || 6,
+                    padding: space?.sm + 2 || 10,
+                    marginBottom: space?.sm + 2 || 10,
+                    fontSize: fontSize?.sm || 12
                   }
                 },
-                  React.createElement('div', { style: { fontWeight: 600, marginBottom: 4 } }, item.description),
                   React.createElement('div', {
-                    style: { fontSize: 12, color: C?.inkSoft || '#6B7278', marginBottom: 10 }
-                  }, 'Modifié le ' + new Date(item.createdAt).toLocaleString('fr-FR')),
-                  drift && React.createElement('div', {
-                    style: {
-                      background: C?.brickSoft || '#F4E4DF',
-                      border: `1px solid ${C?.brick || '#A8503C'}`,
-                      borderRadius: 6,
-                      padding: 10,
-                      marginBottom: 10,
-                      fontSize: 12
-                    }
-                  },
-                    React.createElement('div', {
-                      style: { fontWeight: 700, color: C?.brick || '#A8503C', marginBottom: 6 }
-                    }, '⚠️ Cette donnée a été modifiée sur le serveur depuis votre coupure'),
-                    rows.length > 0
-                      ? React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse' } },
-                          React.createElement('thead', null,
-                            React.createElement('tr', null,
-                              React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Champ'),
-                              React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Votre version'),
-                              React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Version serveur')
-                            )
-                          ),
-                          React.createElement('tbody', null,
-                            rows.map(function (r) {
-                              return React.createElement('tr', { key: r.field },
-                                React.createElement('td', { style: { padding: '2px 6px', fontWeight: 600 } }, r.field),
-                                React.createElement('td', { style: { padding: '2px 6px' } }, formatDiffValue(r.local)),
-                                React.createElement('td', { style: { padding: '2px 6px' } }, formatDiffValue(r.server))
-                              );
-                            })
+                    style: { fontWeight: fontWeight?.strong || 700, color: C?.brick || '#A8503C', marginBottom: space?.xs + 2 || 6 }
+                  }, '⚠️ Cette donnée a été modifiée sur le serveur depuis votre coupure'),
+                  rows.length > 0
+                    ? React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse' } },
+                        React.createElement('thead', null,
+                          React.createElement('tr', null,
+                            React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Champ'),
+                            React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Votre version'),
+                            React.createElement('th', { style: { textAlign: 'left', padding: '2px 6px' } }, 'Version serveur')
                           )
+                        ),
+                        React.createElement('tbody', null,
+                          rows.map(function (r) {
+                            return React.createElement('tr', { key: r.field },
+                              React.createElement('td', { style: { padding: '2px 6px', fontWeight: fontWeight?.medium || 600 } }, r.field),
+                              React.createElement('td', { style: { padding: '2px 6px' } }, formatDiffValue(r.local)),
+                              React.createElement('td', { style: { padding: '2px 6px' } }, formatDiffValue(r.server))
+                            );
+                          })
                         )
-                      : React.createElement('div', null, 'Différence détectée dans des champs calculés ou imbriqués.')
-                  ),
-                  React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-                    !drift && React.createElement('button', {
-                      type: 'button',
-                      disabled: isBusy,
-                      onClick: function () { handleCheck(item.id); },
-                      style: {
-                        background: C?.pine || '#2F5D50',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: 6,
-                        padding: '6px 12px',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        opacity: isBusy ? 0.6 : 1
-                      }
-                    }, isBusy ? 'Vérification…' : 'Vérifier & envoyer'),
-                    drift && React.createElement('button', {
-                      type: 'button',
-                      disabled: isBusy,
-                      onClick: function () { handleForceSend(item.id); },
-                      style: {
-                        background: C?.brick || '#A8503C',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: 6,
-                        padding: '6px 12px',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        opacity: isBusy ? 0.6 : 1
-                      }
-                    }, 'Envoyer quand même (écrase le serveur)'),
-                    React.createElement('button', {
-                      type: 'button',
-                      disabled: isBusy,
-                      onClick: function () { handleDiscard(item.id); },
-                      style: {
-                        background: 'transparent',
-                        color: C?.inkSoft || '#6B7278',
-                        border: `1px solid ${C?.line || '#DED6C4'}`,
-                        borderRadius: 6,
-                        padding: '6px 12px',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }
-                    }, drift ? 'Garder la version du serveur (abandonner ma modif)' : 'Abandonner ma modification')
-                  )
-                );
-              })
-        )
+                      )
+                    : React.createElement('div', null, 'Différence détectée dans des champs calculés ou imbriqués.')
+                ),
+                React.createElement('div', { style: { display: 'flex', gap: space?.sm || 8, flexWrap: 'wrap' } },
+                  !drift && React.createElement(Button, {
+                    variant: 'primary',
+                    size: 'sm',
+                    disabled: isBusy,
+                    onClick: function () { handleCheck(item.id); }
+                  }, isBusy ? 'Vérification…' : 'Vérifier & envoyer'),
+                  drift && React.createElement(Button, {
+                    variant: 'danger',
+                    size: 'sm',
+                    disabled: isBusy,
+                    onClick: function () { handleForceSend(item.id); }
+                  }, 'Envoyer quand même (écrase le serveur)'),
+                  React.createElement(Button, {
+                    variant: 'ghost',
+                    size: 'sm',
+                    disabled: isBusy,
+                    onClick: function () { handleDiscard(item.id); }
+                  }, drift ? 'Garder la version du serveur (abandonner ma modif)' : 'Abandonner ma modification')
+                )
+              );
+            })
       )
     );
   }

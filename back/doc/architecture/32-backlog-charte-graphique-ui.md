@@ -1,6 +1,6 @@
 # 32 — Backlog : reprise des écrans selon la charte graphique UI (document 31)
 
-Statut : 🟡 à valider
+Statut : 🟢 terminé
 
 ## 1. Pourquoi ce document
 
@@ -56,47 +56,47 @@ domain-*`) n'est concerné par ce chantier — ils n'exposent aucun code front-e
 | ID | Patch | Fichier(s) principal(aux) | Dépôt | Dépend de | Bloque | Statut |
 |---|---|---|---|---|---|---|
 | UI-00 | Ce document (principes, numérotation, règle du journal d'impacts §4) | `back/doc/architecture/32-backlog-charte-graphique-ui.md` + entrée dans le sommaire de `README.md` | MyFamilyBudget | 31-charte-graphique-ui.md | UI-01 à UI-99 | Fait |
-| UI-01 | `tokens.js`/`variables.css` : ajout de `radius`, `shadow`, `z`, `overlay`, `drawerWidth`, `modalWidth`, `duration`, `space`, `controlState`, `toast`, `chartCategorical`, `fontFamily`, `fontSize`, `fontWeight`, `lineHeight` (§3.1 à §3.4) ; alignement des fallbacks `--radius-md` divergents (`components.css:41/72/89`) sur le token | `view/js/tokens.js`, `view/css/variables.css` | MyFamilyBudget | UI-00 | UI-02, UI-03, UI-05, UI-20, UI-21 | À faire |
-| UI-02 | Nouveau fichier de composants overlay partagés, additif pur (pas encore consommé par une vue) : `Modal`, `Drawer`, `ConfirmDialog`, `ToastProvider`/`useToast` (implémentation de référence reprise de `pending-view.js:1397-1452`), `Popover` (gabarit repris de `pointage-view.js:1229`), `Banner` (§4, §7, §8) | `view/js/components/overlays.js` (nouveau) | MyFamilyBudget | UI-01 | UI-04 | À faire |
-| UI-03 | Extension additive de `ui-base.js` : `Button` (§10, base reprise de `loan-advice-panel.js:252`), `Toggle` (§11.1, généralisation du `Switch` de `charges-panel.js:87`), `ProgressBar` (§11.2), `LoadingState`/`EmptyState` (§12.3), `TabBar` (§12.4) | `view/js/components/ui-base.js` | MyFamilyBudget | UI-01 | UI-04 | À faire |
-| UI-04 | Montage neutre du socle : balises `<script>` de `overlays.js`/`ui-base.js` étendu ajoutées aux 10 pages HTML ; montage de `ToastProvider` au point d'entrée commun à toutes les pages (`app-layout.js`) — aucune vue existante n'est modifiée dans son propre contenu | `view/*.html`, `view/js/components/app-layout.js` | MyFamilyBudget | UI-02, UI-03 | UI-10 à UI-19-9, UI-22 | À faire |
-| UI-05 | `help-modal.js` : couleur en dur `#EFEAE0` → `C.panelAlt` (§12.2) — isolé, sans dépendance sur UI-02/UI-03 | `view/js/components/help-modal.js` | MyFamilyBudget | UI-01 | UI-99 | À faire |
+| UI-01 | `tokens.js`/`variables.css` : ajout de `radius`, `shadow`, `z`, `overlay`, `drawerWidth`, `modalWidth`, `duration`, `space`, `controlState`, `toast`, `chartCategorical`, `fontFamily`, `fontSize`, `fontWeight`, `lineHeight` (§3.1 à §3.4) ; alignement des fallbacks `--radius-md` divergents (`components.css:41/72/89`) sur le token | `view/js/tokens.js`, `view/css/variables.css` | MyFamilyBudget | UI-00 | UI-02, UI-03, UI-05, UI-20, UI-21 | Fait |
+| UI-02 | Nouveau fichier de composants overlay partagés, additif pur (pas encore consommé par une vue) : `Modal`, `Drawer`, `ConfirmDialog`, `ToastProvider`/`useToast` (implémentation de référence reprise de `pending-view.js:1397-1452`), `Popover` (gabarit repris de `pointage-view.js:1229`), `Banner` (§4, §7, §8) | `view/js/components/overlays.js` (nouveau) | MyFamilyBudget | UI-01 | UI-04 | Fait |
+| UI-03 | Extension additive de `ui-base.js` : `Button` (§10, base reprise de `loan-advice-panel.js:252`), `Toggle` (§11.1, généralisation du `Switch` de `charges-panel.js:87`), `ProgressBar` (§11.2), `LoadingState`/`EmptyState` (§12.3), `TabBar` (§12.4) | `view/js/components/ui-base.js` | MyFamilyBudget | UI-01 | UI-04 | Fait |
+| UI-04 | Montage neutre du socle : balises `<script>` de `overlays.js`/`ui-base.js` étendu ajoutées aux 10 pages HTML ; montage de `ToastProvider` au point d'entrée commun à toutes les pages (`app-layout.js`) — aucune vue existante n'est modifiée dans son propre contenu | `view/*.html`, `view/js/components/app-layout.js` | MyFamilyBudget | UI-02, UI-03 | UI-10 à UI-19-9, UI-22 | Fait |
+| UI-05 | `help-modal.js` : couleur en dur `#EFEAE0` → `C.panelAlt` (§12.2) — isolé, sans dépendance sur UI-02/UI-03 | `view/js/components/help-modal.js` | MyFamilyBudget | UI-01 | UI-99 | Fait |
 
 ### Phase 2 — Reprise écran par écran
 
 | ID | Patch | Fichier(s) principal(aux) | Dépôt | Dépend de | Bloque | Statut |
 |---|---|---|---|---|---|---|
-| UI-10 | Overview : jauge locale → `ProgressBar`, `<table>` brut → `EditableTable` lecture seule, absence éventuelle de `LoadingState`/`EmptyState`, boutons inline → `Button` | `view/js/views/overview-view.js`, `view/overview.html` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-11 | Cashflow : `charges-panel.js` (consommé uniquement ici) — `Switch` local → `Toggle`, largeurs/espacements/boutons en dur → tokens/`Button` | `view/js/views/cashflow-view.js`, `view/js/components/charges-panel.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-12 | Import : `window.confirm`/`window.alert` → `ConfirmDialog`/`useToast`, 9 largeurs de modale différentes → `modalWidth`, généralisation du réflexe `maxWidth: '92vw'`/`emptyLabel` déjà présent | `view/js/views/import-view.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-13 | Impôts : `window.confirm` → `ConfirmDialog`, `LoadingState` (motif déjà correct, à aligner sur le composant commun), boutons inline → `Button` | `view/js/views/impots-view.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-14 | Patrimoine : `loans-panel.js`/`rate-suggestion.js` (consommés uniquement ici) — 2×`window.confirm` + 2×`window.alert` → `ConfirmDialog`/`useToast`, `blur(2px)` → `overlay.blur` (3px, §3.2), tiroir 560px → `drawerWidth.md`, `FieldHint` déjà en place (référence à conserver) | `view/js/views/patrimoine-view.js`, `view/js/components/loans-panel.js`, `view/js/components/rate-suggestion.js` | MyFamilyBudget | UI-04 | UI-20, UI-99 | À faire |
-| UI-15 | Opérations en cours (Pending) : migration de l'implémentation de référence du toast (déjà reprise telle quelle en `UI-02`) — suppression du code local, bascule sur `useToast()` ; 2×`window.alert` restants, 9 largeurs de modale → `modalWidth` | `view/js/views/pending-view.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-16 | Pointage : panneau flottant (gabarit déjà repris en `UI-02`) → `Popover` commun, absence de `LoadingState`, `<table>` brut → `EditableTable` lecture seule | `view/js/views/pointage-view.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-17 | Retraite : `LoadingState` (motif déjà correct, à aligner sur le composant commun) | `view/js/views/retraite-view.js` | MyFamilyBudget | UI-04 | UI-99 | À faire |
-| UI-18-0 | Settings : barre d'onglets → `TabBar` commun (remplace `TAB_STYLE`, `settings-view.js:684`) — **à intégrer avant tout patch d'onglet Settings** | `view/js/views/settings-view.js` (en-tête de navigation uniquement) | MyFamilyBudget | UI-04 | UI-18-1, UI-18-2, UI-18-3 | À faire |
-| UI-18-1 | Settings — onglet « ⚙️ Général » | `view/js/views/settings-view.js` (bloc `activeTab === "general"`) | MyFamilyBudget | UI-18-0 | UI-99 | À faire |
-| UI-18-2 | Settings — onglet « 🔔 Notifications » : cases à cocher booléennes (dont `sweepEnabled`, ligne ~1034) → `Toggle` | `view/js/views/settings-view.js` (bloc `activeTab === "notifications"`) | MyFamilyBudget | UI-18-0 | UI-99 | À faire |
-| UI-18-3 | Settings — onglet « 🏦 Connexion bancaire » | `view/js/views/settings-view.js` (composant `BankConnectionTab`) | MyFamilyBudget | UI-18-0 | UI-99 | À faire |
-| UI-19-0 | Analyse : barre d'onglets → `TabBar` commun (remplace `TAB_STYLE`, `analyse-view.js:1151`) — **à intégrer avant tout patch d'onglet Analyse** | `view/js/views/analyse-view.js` (en-tête de navigation uniquement) | MyFamilyBudget | UI-04 | UI-19-1 à UI-19-9 | À faire |
-| UI-19-1 | Analyse — onglet « 📊 Vue Générale » | `view/js/views/analyse-view.js` (bloc `activeTab === "overview"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-2 | Analyse — onglet « 🎯 Atterrissage du Mois » | `view/js/views/analyse-view.js` (bloc `activeTab === "landing"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-3 | Analyse — onglet « 📅 Historique Mensuel » | `view/js/views/analyse-view.js` (bloc `activeTab === "monthly"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-4 | Analyse — onglet « 📉 Dérives par Ligne » | `view/js/views/analyse-view.js` (bloc `activeTab === "drift"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-5 | Analyse — onglet « 🩺 Diagnostic » | `view/js/views/analyse-view.js` (bloc `activeTab === "diagnostic"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-6 | Analyse — onglet « 🎯 Objectifs » : `objectif-card.js`/`ObjectifsPanel`, `tresorerie-header.js` (consommés ici) — jauge bicolore (`objectif-card.js:128`) → `ProgressBar` à segments | `view/js/views/analyse-view.js` (bloc `activeTab === "objectifs"`), `view/js/components/objectif-card.js`, `view/js/components/tresorerie-header.js` | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-7 | Analyse — onglet « 💼 Fiscal & Prêts » : `loan-advice-panel.js` (consommé ici) | `view/js/views/analyse-view.js` (bloc `activeTab === "fiscal"`), `view/js/components/loan-advice-panel.js` | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-8 | Analyse — onglet « 📦 Provisions » | `view/js/views/analyse-view.js` (bloc `activeTab === "provisions"`, `PeriodicProvisionsMatrixSection`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-19-9 | Analyse — onglet « 🔎 Filtre Personnalisé » | `view/js/views/analyse-view.js` (bloc `activeTab === "custom"`) | MyFamilyBudget | UI-19-0 | UI-99 | À faire |
-| UI-20 | Rapport imprimable Amortissement : palette propre (12 couleurs) → nuances dérivées des tokens §3.1 (§9) ; `window.alert` conservé uniquement pour le cas « pop-up bloquée » | `view/js/components/amortization-report.js` | MyFamilyBudget | UI-01 | UI-99 | À faire |
-| UI-21 | Rapport imprimable Patrimoine : même traitement que UI-20 (§9) | `view/js/components/patrimoine-report.js` | MyFamilyBudget | UI-01 | UI-99 | À faire |
-| UI-22 | Bandeau système : fusion de `update-banner.js` et du bandeau résumé de `sync-status-panel.js` en un seul `Banner` commun (§8.3) ; migration du tiroir de détail de `sync-status-panel.js` (720px) vers `Drawer` commun | `view/js/components/update-banner.js`, `view/js/components/sync-status-panel.js`, `view/*.html` | MyFamilyBudget | UI-02 | UI-99 | À faire |
+| UI-10 | Overview : jauge locale → `ProgressBar`, `<table>` brut → `EditableTable` lecture seule, absence éventuelle de `LoadingState`/`EmptyState`, boutons inline → `Button` | `view/js/views/overview-view.js`, `view/overview.html` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-11 | Cashflow : `charges-panel.js` (consommé uniquement ici) — `Switch` local → `Toggle`, largeurs/espacements/boutons en dur → tokens/`Button` | `view/js/views/cashflow-view.js`, `view/js/components/charges-panel.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-12 | Import : `window.confirm`/`window.alert` → `ConfirmDialog`/`useToast`, 9 largeurs de modale différentes → `modalWidth`, généralisation du réflexe `maxWidth: '92vw'`/`emptyLabel` déjà présent | `view/js/views/import-view.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-13 | Impôts : `window.confirm` → `ConfirmDialog`, `LoadingState` (motif déjà correct, à aligner sur le composant commun), boutons inline → `Button` | `view/js/views/impots-view.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-14 | Patrimoine : `loans-panel.js`/`rate-suggestion.js` (consommés uniquement ici) — 2×`window.confirm` + 2×`window.alert` → `ConfirmDialog`/`useToast`, `blur(2px)` → `overlay.blur` (3px, §3.2), tiroir 560px → `drawerWidth.md`, `FieldHint` déjà en place (référence à conserver) | `view/js/views/patrimoine-view.js`, `view/js/components/loans-panel.js`, `view/js/components/rate-suggestion.js` | MyFamilyBudget | UI-04 | UI-20, UI-99 | Fait |
+| UI-15 | Opérations en cours (Pending) : migration de l'implémentation de référence du toast (déjà reprise telle quelle en `UI-02`) — suppression du code local, bascule sur `useToast()` ; 2×`window.alert` restants, 9 largeurs de modale → `modalWidth` | `view/js/views/pending-view.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-16 | Pointage : panneau flottant (gabarit déjà repris en `UI-02`) → `Popover` commun, absence de `LoadingState`, `<table>` brut → `EditableTable` lecture seule | `view/js/views/pointage-view.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-17 | Retraite : `LoadingState` (motif déjà correct, à aligner sur le composant commun) | `view/js/views/retraite-view.js` | MyFamilyBudget | UI-04 | UI-99 | Fait |
+| UI-18-0 | Settings : barre d'onglets → `TabBar` commun (remplace `TAB_STYLE`, `settings-view.js:684`) — **à intégrer avant tout patch d'onglet Settings** | `view/js/views/settings-view.js` (en-tête de navigation uniquement) | MyFamilyBudget | UI-04 | UI-18-1, UI-18-2, UI-18-3 | Fait |
+| UI-18-1 | Settings — onglet « ⚙️ Général » | `view/js/views/settings-view.js` (bloc `activeTab === "general"`) | MyFamilyBudget | UI-18-0 | UI-99 | Fait |
+| UI-18-2 | Settings — onglet « 🔔 Notifications » : cases à cocher booléennes (dont `sweepEnabled`, ligne ~1034) → `Toggle` | `view/js/views/settings-view.js` (bloc `activeTab === "notifications"`) | MyFamilyBudget | UI-18-0 | UI-99 | Fait |
+| UI-18-3 | Settings — onglet « 🏦 Connexion bancaire » | `view/js/views/settings-view.js` (composant `BankConnectionTab`) | MyFamilyBudget | UI-18-0 | UI-99 | Fait |
+| UI-19-0 | Analyse : barre d'onglets → `TabBar` commun (remplace `TAB_STYLE`, `analyse-view.js:1151`) — **à intégrer avant tout patch d'onglet Analyse** | `view/js/views/analyse-view.js` (en-tête de navigation uniquement) | MyFamilyBudget | UI-04 | UI-19-1 à UI-19-9 | Fait |
+| UI-19-1 | Analyse — onglet « 📊 Vue Générale » | `view/js/views/analyse-view.js` (bloc `activeTab === "overview"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-2 | Analyse — onglet « 🎯 Atterrissage du Mois » | `view/js/views/analyse-view.js` (bloc `activeTab === "landing"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-3 | Analyse — onglet « 📅 Historique Mensuel » | `view/js/views/analyse-view.js` (bloc `activeTab === "monthly"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-4 | Analyse — onglet « 📉 Dérives par Ligne » | `view/js/views/analyse-view.js` (bloc `activeTab === "drift"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-5 | Analyse — onglet « 🩺 Diagnostic » | `view/js/views/analyse-view.js` (bloc `activeTab === "diagnostic"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-6 | Analyse — onglet « 🎯 Objectifs » : `objectif-card.js`/`ObjectifsPanel`, `tresorerie-header.js` (consommés ici) — jauge bicolore (`objectif-card.js:128`) → `ProgressBar` à segments | `view/js/views/analyse-view.js` (bloc `activeTab === "objectifs"`), `view/js/components/objectif-card.js`, `view/js/components/tresorerie-header.js` | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-7 | Analyse — onglet « 💼 Fiscal & Prêts » : `loan-advice-panel.js` (consommé ici) | `view/js/views/analyse-view.js` (bloc `activeTab === "fiscal"`), `view/js/components/loan-advice-panel.js` | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-8 | Analyse — onglet « 📦 Provisions » | `view/js/views/analyse-view.js` (bloc `activeTab === "provisions"`, `PeriodicProvisionsMatrixSection`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-19-9 | Analyse — onglet « 🔎 Filtre Personnalisé » | `view/js/views/analyse-view.js` (bloc `activeTab === "custom"`) | MyFamilyBudget | UI-19-0 | UI-99 | Fait |
+| UI-20 | Rapport imprimable Amortissement : palette propre (12 couleurs) → nuances dérivées des tokens §3.1 (§9) ; `window.alert` conservé uniquement pour le cas « pop-up bloquée » | `view/js/components/amortization-report.js` | MyFamilyBudget | UI-01 | UI-99 | Fait |
+| UI-21 | Rapport imprimable Patrimoine : même traitement que UI-20 (§9) | `view/js/components/patrimoine-report.js` | MyFamilyBudget | UI-01 | UI-99 | Fait |
+| UI-22 | Bandeau système : fusion de `update-banner.js` et du bandeau résumé de `sync-status-panel.js` en un seul `Banner` commun (§8.3) ; migration du tiroir de détail de `sync-status-panel.js` (720px) vers `Drawer` commun | `view/js/components/update-banner.js`, `view/js/components/sync-status-panel.js`, `view/*.html` | MyFamilyBudget | UI-02 | UI-99 | Fait |
 
 ### Phase 3 — Nettoyage du commun
 
 | ID | Patch | Fichier(s) principal(aux) | Dépôt | Dépend de | Bloque | Statut |
 |---|---|---|---|---|---|---|
-| UI-99 | Nettoyage du commun, piloté par le journal du §4 : suppression de la classe CSS `.nav-tab-btn` devenue morte (`components.css:196`) une fois `TabBar` en place partout, suppression de toute implémentation locale devenue orpheline (ancien `Switch` de `charges-panel.js`, anciens `TAB_STYLE`, ancien toast local de `pending-view.js`, `update-banner.js` si non déjà supprimé par UI-22), vérification qu'aucun `window.alert`/`window.confirm` ne subsiste hors des deux rapports imprimables (exception §9) | `view/css/components.css` + tout fichier listé dans le journal du §4 | MyFamilyBudget | tous les items ci-dessus | — | À faire |
+| UI-99 | Nettoyage du commun, piloté par le journal du §4 : suppression de la classe CSS `.nav-tab-btn` devenue morte (`components.css:196`) une fois `TabBar` en place partout, suppression de toute implémentation locale devenue orpheline (ancien `Switch` de `charges-panel.js`, anciens `TAB_STYLE`, ancien toast local de `pending-view.js`, `update-banner.js` si non déjà supprimé par UI-22), vérification qu'aucun `window.alert`/`window.confirm` ne subsiste hors des deux rapports imprimables (exception §9) | `view/css/components.css` + tout fichier listé dans le journal du §4 | MyFamilyBudget | tous les items ci-dessus | — | Fait |
 
 ## 4. Journal des impacts sur le commun
 
@@ -108,7 +108,19 @@ il consomme ce tableau.
 
 | Patch | Fichier commun concerné | Nature de l'impact (suppression envisageable / modification nécessaire / aucun) | Statut |
 |---|---|---|---|
-| *(à compléter au fur et à mesure des livraisons — aucune ligne à ce stade)* | | | |
+| UI-10 | `view/js/components/ui-base.js` | Extension de `EditableTable` pour le mode `readonly` (`type: "readonly"`, `render`, `color`, `onSort`, `emptyMessage`, `maxHeight`) sans colonne d'action vide ; `ProgressBar` et `EmptyState` consommés | Intégré |
+| UI-11 | `view/js/components/ui-base.js`, `view/js/components/overlays.js` | Suppression du `Switch` local de `charges-panel.js` au profit de `Toggle` ; remplacement de l'overlay fixe par `Drawer` | Intégré |
+| UI-12 | `view/js/components/overlays.js`, `view/js/components/ui-base.js` | Remplacement des `window.confirm` et modales inline par `ConfirmDialog` et `Modal` (`modalWidth.lg`) | Intégré |
+| UI-13 | `view/js/components/overlays.js`, `view/js/components/ui-base.js` | Remplacement de `window.confirm` et de l'état de chargement par `ConfirmDialog`, `LoadingState` et `Button` | Intégré |
+| UI-14 | `view/js/components/overlays.js`, `view/js/components/ui-base.js` | Remplacement de 2×`window.confirm`, 3×`window.alert`, tiroirs et modales par `ConfirmDialog`, `useToast`, `Drawer` (`drawerWidth.md`) et `Modal` | Intégré |
+| UI-15 | `view/js/components/overlays.js` | Suppression du toast local dans `pending-view.js` au profit de `useToast()`, remplacement de `alert`/`window.confirm` et alignement des 7 modales sur `modalWidth` | Intégré |
+| UI-16 | `view/js/components/overlays.js`, `view/js/components/ui-base.js` | Remplacement du panneau flottant par `Popover`, ajout de `LoadingState`, migration du tableau brut vers `EditableTable` (`readonly`) et `Modal` | Intégré |
+| UI-17 | `view/js/components/ui-base.js` | Alignement de l'indicateur de chargement sur `LoadingState` | Intégré |
+| UI-18-0..3 | `view/js/components/ui-base.js` | Suppression de `TAB_STYLE` au profit de `TabBar` ; remplacement des 8 cases à cocher booléennes par `Toggle` ; ajout de `LoadingState` | Intégré |
+| UI-19-0..9 | `view/js/components/ui-base.js`, `view/js/components/overlays.js` | Suppression de `TAB_STYLE` et du `Button` local de `loan-advice-panel.js` ; bascule sur `TabBar`, `ProgressBar` (dont segments), `Drawer`, `ConfirmDialog` et `Button` | Intégré |
+| UI-20 / UI-21 | `view/js/tokens.js` | Alignement des 12 couleurs d'`amortization-report.js` sur les nuances des tokens §3.1 ; `patrimoine-report.js` déjà conforme ; `window.alert` conservé uniquement pour les rapports imprimables | Intégré |
+| UI-22 | `view/js/components/overlays.js`, `view/js/components/ui-base.js` | Migration d'`update-banner.js` et de `SyncStatusBanner` vers `Banner` commun, et de `SyncReviewModal` vers `Drawer` (`size="lg"`), `EmptyState` et `Button` | Intégré |
+| UI-99 | `view/css/components.css`, `view/js/data-store.js`, `view/js/components/app-layout.js` | Suppression de `.nav-tab-btn` devenu mort ; suppression de `alert`/`window.confirm` dans `data-store.js` au profit de `ConfirmDialog` dans `app-layout.js` | Intégré |
 
 ## 5. Ordre conseillé
 

@@ -11,7 +11,13 @@
     useEffect
   } = React;
   const {
-    C
+    C,
+    radius,
+    space,
+    fontSize,
+    fontWeight,
+    lineHeight,
+    Banner
   } = exports.C ? exports : window.BudgetApp || {};
   const {
     BudgetApi
@@ -76,111 +82,89 @@
       `Relancez MyFamilyBudget.bat : vos données ne sont pas comprises dans le zip, elles sont conservées telles quelles.`
     ];
 
-    return React.createElement('div', {
-      style: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-        padding: '9px 16px',
-        marginBottom: 16,
-        background: bg,
-        color: fg,
-        borderRadius: 8,
-        border: `1px solid ${fg}`,
-        fontSize: 13
-      }
-    },
-      React.createElement('div', {
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 10
-        }
-      },
-        React.createElement('div', {
-          style: { fontWeight: 600 }
-        }, `Nouvelle version disponible : ${status.latestVersion} (version actuelle : ${status.currentVersion})`),
-        React.createElement('div', {
-          style: { display: 'flex', alignItems: 'center', gap: 14 }
-        },
-          status.downloadUrl && React.createElement('button', {
-            type: 'button',
-            onClick: handleDownloadClick,
-            disabled: backupState === 'running',
-            style: {
-              background: 'none', border: 'none', color: fg, fontWeight: 600,
-              cursor: backupState === 'running' ? 'default' : 'pointer',
-              textDecoration: 'underline', padding: 0, fontSize: 13,
-              opacity: backupState === 'running' ? 0.6 : 1
-            }
-          }, backupState === 'running' ? 'Sauvegarde en cours…' : 'Télécharger'),
-          // REL-0xx : le corps de la GitHub Release reprend desormais la section
-          // release-note.md de la version (release.yml), donc status.releaseNotes contient
-          // ce texte - on l'affiche directement dans l'app plutot que de se contenter d'un
-          // lien externe. Repli sur le lien externe si releaseNotes est absent (ancienne
-          // release sans body, ou echec de recuperation cote backend).
-          status.releaseNotes
-            ? React.createElement('button', {
-              type: 'button',
-              onClick: () => setNotesExpanded(e => !e),
-              style: {
-                background: 'none', border: 'none', color: fg, fontWeight: 600,
-                cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 13
-              }
-            }, notesExpanded ? 'Masquer les notes de version' : 'Notes de version')
-            : status.releaseUrl && React.createElement('a', {
-              href: status.releaseUrl,
-              target: '_blank',
-              rel: 'noopener noreferrer',
-              style: { color: fg, fontWeight: 600, textDecoration: 'underline' }
-            }, 'Notes de version'),
-          React.createElement('button', {
-            type: 'button',
-            onClick: () => setExpanded(e => !e),
-            style: {
-              background: 'none', border: 'none', color: fg, fontWeight: 600,
-              cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 13
-            }
-          }, expanded ? 'Masquer le guide' : 'Comment mettre à jour ?'),
-          React.createElement('button', {
-            type: 'button',
-            onClick: () => setDismissed(true),
-            'aria-label': 'Fermer',
-            style: {
-              background: 'none', border: 'none', color: fg,
-              cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 0
-            }
-          }, '\u00D7')
-        )
-      ),
-      backupState === 'done' && React.createElement('div', { style: { fontSize: 12 } },
-        `Sauvegarde de votre base effectuée avant le téléchargement${backupPath ? ' (' + backupPath + ')' : ''}.`),
-      backupState === 'failed' && React.createElement('div', { style: { fontSize: 12 } },
-        `Échec de la sauvegarde automatique — votre base actuelle n'a pas été modifiée ; vous pouvez tout de même poursuivre la mise à jour.`),
-      expanded && React.createElement('ol', {
-        style: { margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }
-      }, steps.map((step, i) => React.createElement('li', { key: i }, step))),
-      notesExpanded && status.releaseNotes && React.createElement('div', {
-        style: {
-          display: 'flex', flexDirection: 'column', gap: 6,
-          maxHeight: 320, overflowY: 'auto',
-          padding: '8px 10px', background: 'rgba(255,255,255,0.5)', borderRadius: 6
-        }
-      },
-        // Texte source de release-note.md (Markdown non rendu) : pre-wrap suffit a restituer
-        // les sauts de ligne et paragraphes sans ajouter de dependance a un parseur Markdown
-        // pour ce simple affichage en consultation.
-        React.createElement('div', {
-          style: { whiteSpace: 'pre-wrap', fontSize: 12.5, lineHeight: 1.5 }
-        }, status.releaseNotes),
-        status.releaseUrl && React.createElement('a', {
+    const linkBtnStyle = (disabled = false) => ({
+      background: 'none',
+      border: 'none',
+      color: fg,
+      fontWeight: fontWeight?.medium || 600,
+      cursor: disabled ? 'default' : 'pointer',
+      textDecoration: 'underline',
+      padding: 0,
+      fontSize: fontSize?.base || 13,
+      opacity: disabled ? 0.6 : 1
+    });
+
+    const bannerActions = React.createElement(React.Fragment, null,
+      status.downloadUrl && React.createElement('button', {
+        type: 'button',
+        onClick: handleDownloadClick,
+        disabled: backupState === 'running',
+        style: linkBtnStyle(backupState === 'running')
+      }, backupState === 'running' ? 'Sauvegarde en cours…' : 'Télécharger'),
+      // REL-0xx : le corps de la GitHub Release reprend desormais la section
+      // release-note.md de la version (release.yml), donc status.releaseNotes contient
+      // ce texte - on l'affiche directement dans l'app plutot que de se contenter d'un
+      // lien externe. Repli sur le lien externe si releaseNotes est absent (ancienne
+      // release sans body, ou echec de recuperation cote backend).
+      status.releaseNotes
+        ? React.createElement('button', {
+          type: 'button',
+          onClick: () => setNotesExpanded(e => !e),
+          style: linkBtnStyle(false)
+        }, notesExpanded ? 'Masquer les notes de version' : 'Notes de version')
+        : status.releaseUrl && React.createElement('a', {
           href: status.releaseUrl,
           target: '_blank',
           rel: 'noopener noreferrer',
-          style: { color: fg, fontSize: 12, alignSelf: 'flex-start' }
-        }, 'Voir sur GitHub')
+          style: { color: fg, fontWeight: fontWeight?.medium || 600, textDecoration: 'underline', fontSize: fontSize?.base || 13 }
+        }, 'Notes de version'),
+      React.createElement('button', {
+        type: 'button',
+        onClick: () => setExpanded(e => !e),
+        style: linkBtnStyle(false)
+      }, expanded ? 'Masquer le guide' : 'Comment mettre à jour ?')
+    );
+
+    const hasDetails = backupState === 'done' || backupState === 'failed' || expanded || (notesExpanded && status.releaseNotes);
+
+    return React.createElement(Banner, {
+      variant: 'success',
+      title: `Nouvelle version disponible : ${status.latestVersion} (version actuelle : ${status.currentVersion})`,
+      actions: bannerActions,
+      onDismiss: () => setDismissed(true)
+    },
+      hasDetails && React.createElement('div', {
+        style: { display: 'flex', flexDirection: 'column', gap: space?.sm || 8, marginTop: space?.xs || 4 }
+      },
+        backupState === 'done' && React.createElement('div', { style: { fontSize: fontSize?.sm || 12 } },
+          `Sauvegarde de votre base effectuée avant le téléchargement${backupPath ? ' (' + backupPath + ')' : ''}.`),
+        backupState === 'failed' && React.createElement('div', { style: { fontSize: fontSize?.sm || 12 } },
+          `Échec de la sauvegarde automatique — votre base actuelle n'a pas été modifiée ; vous pouvez tout de même poursuivre la mise à jour.`),
+        expanded && React.createElement('ol', {
+          style: { margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: space?.xs || 4 }
+        }, steps.map((step, i) => React.createElement('li', { key: i }, step))),
+        notesExpanded && status.releaseNotes && React.createElement('div', {
+          style: {
+            display: 'flex', flexDirection: 'column', gap: space?.sm || 8,
+            maxHeight: 320, overflowY: 'auto',
+            padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+            background: 'rgba(255,255,255,0.5)',
+            borderRadius: radius?.sm || 6
+          }
+        },
+          // Texte source de release-note.md (Markdown non rendu) : pre-wrap suffit a restituer
+          // les sauts de ligne et paragraphes sans ajouter de dependance a un parseur Markdown
+          // pour ce simple affichage en consultation.
+          React.createElement('div', {
+            style: { whiteSpace: 'pre-wrap', fontSize: fontSize?.base || 13, lineHeight: lineHeight?.relaxed || 1.6 }
+          }, status.releaseNotes),
+          status.releaseUrl && React.createElement('a', {
+            href: status.releaseUrl,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            style: { color: fg, fontSize: fontSize?.sm || 12, alignSelf: 'flex-start' }
+          }, 'Voir sur GitHub')
+        )
       )
     );
   }

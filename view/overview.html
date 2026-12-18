@@ -36,6 +36,7 @@
   
   <!-- UI Components -->
   <script src="js/components/ui-base.js"></script>
+  <script src="js/components/overlays.js"></script>
   <script src="js/components/charts.js"></script>
   <script src="js/components/help-modal.js"></script>
   <script src="js/components/sync-status-panel.js"></script>
@@ -55,6 +56,7 @@ const {
   BudgetApi,
   AppLayout,
   OverviewView,
+  LoadingState,
   C
 } = BudgetApp;
 function OverviewPage() {
@@ -95,20 +97,12 @@ function OverviewPage() {
     };
   }, [useConstantEuros]);
   if (!loaded || !overview) {
-    return /*#__PURE__*/React.createElement("div", {
+    return /*#__PURE__*/React.createElement(LoadingState, {
+      minHeight: "100vh",
       style: {
-        minHeight: "100vh",
-        background: C?.paper || "#F6F3EC",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center"
+        background: C?.paper || "#F6F3EC"
       }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: C?.inkSoft || "#6B7278",
-        fontFamily: "sans-serif"
-      }
-    }, "Chargement…"));
+    });
   }
   return /*#__PURE__*/React.createElement(AppLayout, {
     currentSection: "overview",

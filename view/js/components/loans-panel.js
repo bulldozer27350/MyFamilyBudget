@@ -25,7 +25,8 @@
   const h = React.createElement;
   const BA = exports.C ? exports : (window.BudgetApp || {});
   const C = BA.C || {};
-  const { Field, PercentField } = BA;
+  const { Field, PercentField, Button, Drawer, ConfirmDialog } = BA;
+  const space = BA.space || { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 
   // Résolus à l'appel : ces modules peuvent être chargés après celui-ci.
   const engine = () => exports.Amortization || (window.BudgetApp && window.BudgetApp.Amortization) || null;
@@ -294,17 +295,37 @@
       onChange: v => onChange(key, toTextOrNull(v))
     });
 
-    return h('div', { style: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(2px)' } },
-      h('div', { style: { flex: 1 }, onClick: onClose }),
-      h('div', { style: { width: 560, maxWidth: '92vw', height: '100%', background: panel, boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.15)', display: 'flex', flexDirection: 'column' } },
-        h('div', { style: { padding: '18px 24px', borderBottom: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: paper } },
-          h('div', null,
-            h('h3', { style: { margin: 0, fontFamily: "'Newsreader', serif", fontSize: 20, color: ink } }, isNew ? 'Nouveau prêt' : (loan.label || 'Prêt')),
-            h('div', { style: { fontSize: 12, color: inkSoft, marginTop: 2 } }, 'Informations du contrat bancaire')),
-          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Fermer', style: { border: 'none', background: 'transparent', fontSize: 20, cursor: 'pointer', color: inkSoft } }, '✕')),
-
-        h('div', { style: { flex: 1, overflowY: 'auto', padding: 24 } },
-          h(Block, { title: '1. Identification' },
+    return h(Drawer, {
+      open: true,
+      onClose: onClose,
+      title: isNew ? 'Nouveau prêt' : (loan.label || 'Prêt'),
+      subtitle: 'Informations du contrat bancaire',
+      size: 'md',
+      footer: h('div', { style: { width: '100%', display: 'flex', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' } },
+        h('div', { style: { display: 'flex', gap: space.sm, flexWrap: 'wrap' } },
+          !isNew ? h(Button, { variant: 'danger', size: 'sm', onClick: onRemove }, 'Supprimer') : null,
+          h(Button, {
+            variant: 'secondary', size: 'sm', disabled: !(schedule && schedule.ok), onClick: onExport
+          }, '📄 Tableau d\'amortissement'),
+          h(Button, {
+            variant: 'secondary', size: 'sm', disabled: !(schedule && schedule.ok), onClick: onExportCsv,
+            title: 'Télécharger le tableau au format CSV (Excel)'
+          }, '⬇ CSV'),
+          !isNew && onAddToTreasury
+            ? h(Button, {
+              variant: 'secondary', size: 'sm', disabled: !canAddToTreasury, onClick: handleAddToTreasuryClick,
+              title: canAddToTreasury
+                ? 'Ajouter la mensualité de ce prêt comme dépense récurrente dans le tableau de Trésorerie'
+                : 'Contrat à compléter (date de dernière échéance, nombre d\'échéances, mensualité) pour déterminer les dates et le montant'
+            }, '💶 Ajouter à la Trésorerie')
+            : null),
+        isNew
+          ? h('div', { style: { display: 'flex', gap: space.sm } },
+            h(Button, { variant: 'secondary', onClick: onClose }, 'Annuler'),
+            h(Button, { variant: 'primary', onClick: onSaveNew }, 'Enregistrer'))
+          : h(Button, { variant: 'primary', onClick: onClose }, 'Fermer'))
+    },
+      h(Block, { title: '1. Identification' },
             h(Labeled, { label: 'Libellé' },
               h(Field, { type: 'text', value: loan.label || '', onChange: v => onChange('label', v) }))),
 
@@ -355,34 +376,7 @@
           schedule && !schedule.ok ? h(Note, { tone: 'warn' }, schedule.reason) : null,
           schedule && schedule.ok && schedule.warnings.length
             ? h(Note, { tone: 'warn' }, schedule.warnings.map((w, i) => h('div', { key: i }, '• ' + w)))
-            : null),
-
-        h('div', { style: { padding: '14px 24px', borderTop: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', gap: 8, background: paper } },
-          h('div', { style: { display: 'flex', gap: 8 } },
-            !isNew ? h('button', { type: 'button', onClick: onRemove, style: dangerButton }, 'Supprimer') : null,
-            h('button', {
-              type: 'button', disabled: !(schedule && schedule.ok), onClick: onExport,
-              style: { ...softButton, opacity: schedule && schedule.ok ? 1 : 0.45, cursor: schedule && schedule.ok ? 'pointer' : 'not-allowed' }
-            }, '📄 Tableau d\'amortissement'),
-            h('button', {
-              type: 'button', disabled: !(schedule && schedule.ok), onClick: onExportCsv,
-              title: 'Télécharger le tableau au format CSV (Excel)',
-              style: { ...softButton, opacity: schedule && schedule.ok ? 1 : 0.45, cursor: schedule && schedule.ok ? 'pointer' : 'not-allowed' }
-            }, '⬇ CSV'),
-            !isNew && onAddToTreasury
-              ? h('button', {
-                type: 'button', disabled: !canAddToTreasury, onClick: handleAddToTreasuryClick,
-                title: canAddToTreasury
-                  ? 'Ajouter la mensualité de ce prêt comme dépense récurrente dans le tableau de Trésorerie'
-                  : 'Contrat à compléter (date de dernière échéance, nombre d\'échéances, mensualité) pour déterminer les dates et le montant',
-                style: { ...softButton, opacity: canAddToTreasury ? 1 : 0.45, cursor: canAddToTreasury ? 'pointer' : 'not-allowed' }
-              }, '💶 Ajouter à la Trésorerie')
-              : null),
-          isNew
-            ? h('div', { style: { display: 'flex', gap: 8 } },
-              h('button', { type: 'button', onClick: onClose, style: softButton }, 'Annuler'),
-              h('button', { type: 'button', onClick: onSaveNew, style: primaryButton }, 'Enregistrer'))
-            : h('button', { type: 'button', onClick: onClose, style: primaryButton }, 'Fermer'))));
+            : null);
   }
 
   /** « 2036-01-05 » → « 2036-02 » : premier mois à la nouvelle mensualité. */
@@ -413,6 +407,7 @@
     const [draft, setDraft] = useState(null);
     const [isNew, setIsNew] = useState(false);
     const [open, setOpen] = useState(false);
+    const [confirmRemove, setConfirmRemove] = useState(false);
 
     const active = isNew ? draft : (loans || []).find(l => l.id === selectedId) || null;
 
@@ -446,24 +441,31 @@
             onOpen: () => { setSelectedId(loan.id); setIsNew(false); setDraft(null); setOpen(true); },
             onExport: () => exportPdf(loan)
           }))),
-      h('button', { type: 'button', onClick: add, style: { ...softButton, marginTop: 14, display: 'flex', alignItems: 'center', gap: 6 } }, '+ Ajouter un prêt'),
+      h(Button, { variant: 'secondary', onClick: add, style: { marginTop: 14, background: pineSoft, color: pine, border: 'none' } }, '+ Ajouter un prêt'),
       open && active
         ? h(LoanDrawer, {
           loan: active, loans: loans || [], isNew,
           onChange: change,
           onClose: close,
           onSaveNew: () => { onSaveNew(draft); close(); },
-          onRemove: () => {
-            if (window.confirm(`Êtes-vous sûr de vouloir supprimer le prêt « ${active.label} » ?`)) {
-              onRemove(active.id);
-              close();
-            }
-          },
+          onRemove: () => setConfirmRemove(true),
           onExport: () => exportPdf(active),
           onExportCsv: () => { const x = csvExporter(); if (x) x(active); },
           onAddToTreasury
         })
-        : null);
+        : null,
+      h(ConfirmDialog, {
+        open: confirmRemove && !!active,
+        title: 'Supprimer le prêt',
+        message: active ? `Êtes-vous sûr de vouloir supprimer le prêt « ${active.label} » ?` : '',
+        confirmLabel: 'Supprimer',
+        onCancel: () => setConfirmRemove(false),
+        onConfirm: () => {
+          setConfirmRemove(false);
+          if (active) onRemove(active.id);
+          close();
+        }
+      }));
   }
 
   exports.LoansPanel = LoansPanel;

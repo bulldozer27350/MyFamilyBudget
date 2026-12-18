@@ -9,7 +9,26 @@
     useEffect,
     useRef
   } = React;
-  const C = exports.C || window.BudgetApp && window.BudgetApp.C || {};
+  const BA = typeof window !== 'undefined' ? (window.BudgetApp = window.BudgetApp || {}) : exports;
+  const C = exports.C || BA.C || {};
+  const radius = exports.radius || BA.radius || { sm: 4, md: 8, lg: 12, xl: 16, pill: 999 };
+  const space = exports.space || BA.space || { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
+  const duration = exports.duration || BA.duration || { fast: "0.15s", base: "0.2s", slow: "0.25s" };
+  const controlState = exports.controlState || BA.controlState || {
+    hoverOverlay: "rgba(0, 0, 0, 0.05)",
+    activeOverlay: "rgba(0, 0, 0, 0.1)",
+    disabledOpacity: 0.5,
+    transition: "background-color 0.15s ease"
+  };
+  const progressBarTokens = exports.progressBar || BA.progressBar || {
+    height: 10,
+    radius: 999,
+    track: C.panelAlt || "#EFEAE0",
+    transition: "width 0.25s ease"
+  };
+  const fontSize = exports.fontSize || BA.fontSize || { xs: 11, sm: 12.5, base: 13, md: 16, lg: 20, xl: 24 };
+  const fontWeight = exports.fontWeight || BA.fontWeight || { regular: 400, medium: 600, strong: 700 };
+  const lineHeight = exports.lineHeight || BA.lineHeight || { tight: 1.3, base: 1.45, loose: 1.6 };
 
   // Délai (ms) avant qu'une saisie clavier ne soit répercutée au parent (state + sauvegarde /
   // synchronisation serveur). Évite un appel réseau à chaque frappe sur les champs texte/nombre.
@@ -252,7 +271,8 @@
         borderRadius: 6,
         display: "flex",
         alignItems: "center",
-        fontSize: 15
+        fontSize: 15,
+        transition: controlState.transition
       },
       onMouseEnter: e => e.currentTarget.style.background = danger ? C.brickSoft || "#F4E4DF" : C.panelAlt || "#EFEAE0",
       onMouseLeave: e => e.currentTarget.style.background = "transparent"
@@ -331,11 +351,18 @@
     onCell,
     onAdd,
     onRemove,
-    renderRowActions
+    renderRowActions,
+    emptyMessage,
+    maxHeight,
+    sortConfig,
+    onSort
   }) {
+    const showActions = !!(onRemove || renderRowActions);
+    const list = rows || [];
     return /*#__PURE__*/React.createElement("div", {
       style: {
-        overflowX: "auto"
+        overflowX: "auto",
+        ...(maxHeight ? { maxHeight, overflowY: "auto" } : {})
       }
     }, /*#__PURE__*/React.createElement("table", {
       style: {
@@ -343,51 +370,74 @@
         borderCollapse: "collapse",
         fontSize: 13
       }
-    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, columns.map(c => /*#__PURE__*/React.createElement("th", {
-      key: c.key,
-      title: c.title,
-      style: {
-        textAlign: c.align || "left",
-        fontSize: 11,
-        letterSpacing: 0.4,
-        textTransform: "uppercase",
-        color: C.inkSoft || "#6B7278",
-        fontWeight: 600,
-        padding: "0 6px 8px",
-        borderBottom: `1px solid ${C.line || "#DED6C4"}`,
-        cursor: c.title ? "help" : undefined
-      }
-    }, c.label)), /*#__PURE__*/React.createElement("th", {
+    }, /*#__PURE__*/React.createElement("thead", {
+      style: maxHeight ? {
+        position: "sticky",
+        top: 0,
+        background: C.panel || "#FFFFFF",
+        zIndex: 1
+      } : undefined
+    }, /*#__PURE__*/React.createElement("tr", null, columns.map(c => {
+      const isSorted = sortConfig && sortConfig.key === c.key;
+      const canSort = !!(onSort && c.sortable !== false);
+      return /*#__PURE__*/React.createElement("th", {
+        key: c.key,
+        title: c.title,
+        onClick: canSort ? () => onSort(c.key) : undefined,
+        style: {
+          textAlign: c.align || "left",
+          fontSize: 11,
+          letterSpacing: 0.4,
+          textTransform: "uppercase",
+          color: isSorted ? (C.pine || "#2F5D50") : (C.inkSoft || "#6B7278"),
+          fontWeight: 600,
+          padding: "0 6px 8px",
+          borderBottom: `1px solid ${C.line || "#DED6C4"}`,
+          cursor: canSort ? "pointer" : (c.title ? "help" : undefined),
+          userSelect: canSort ? "none" : undefined,
+          whiteSpace: "nowrap"
+        }
+      }, c.label, isSorted ? (sortConfig.dir === "asc" ? " ▲" : " ▼") : "");
+    }), showActions && /*#__PURE__*/React.createElement("th", {
       style: {
         width: 32,
         borderBottom: `1px solid ${C.line || "#DED6C4"}`
       }
-    }))), /*#__PURE__*/React.createElement("tbody", null, (rows || []).map(row => /*#__PURE__*/React.createElement("tr", {
-      key: row.id,
+    }))), /*#__PURE__*/React.createElement("tbody", null, list.length === 0 && emptyMessage ? /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
+      colSpan: columns.length + (showActions ? 1 : 0),
+      style: {
+        padding: "16px 8px",
+        textAlign: "center",
+        color: C.inkSoft || "#6B7278",
+        fontSize: fontSize.sm
+      }
+    }, emptyMessage)) : list.map((row, rowIdx) => /*#__PURE__*/React.createElement("tr", {
+      key: row.id ?? rowIdx,
       style: {
         borderBottom: `1px solid ${C.line || "#DED6C4"}`
       }
     }, columns.map(c => {
       let val = row[c.key];
-      let onChange = v => onCell(row.id, c.key, v);
+      let onChange = v => onCell && onCell(row.id, c.key, v);
       if (c.type === "percent") {
         val = fractionToPercentInput(val);
-        onChange = v => onCell(row.id, c.key, percentInputToFraction(v));
+        onChange = v => onCell && onCell(row.id, c.key, percentInputToFraction(v));
       }
+      const isReadonly = c.type === "readonly" || c.readOnly;
       return /*#__PURE__*/React.createElement("td", {
         key: c.key,
         style: {
-          padding: "2px 6px"
+          padding: isReadonly ? "6px 6px" : "2px 6px"
         }
-      }, c.type === "readonly" || c.readOnly ? /*#__PURE__*/React.createElement("div", {
+      }, isReadonly ? /*#__PURE__*/React.createElement("div", {
         style: {
           textAlign: c.align || "left",
-          fontFamily: c.mono !== false ? "'IBM Plex Mono', monospace" : "inherit",
+          fontFamily: c.mono ? "'IBM Plex Mono', monospace" : "inherit",
           fontSize: 13,
-          padding: "6px 4px",
-          color: C.inkSoft || "#6B7278"
+          padding: "4px 2px",
+          color: (typeof c.color === "function" ? c.color(row) : c.color) || (C.ink || "#232A2E")
         }
-      }, val ?? "") : /*#__PURE__*/React.createElement(Field, {
+      }, c.render ? c.render(row) : (val ?? "")) : /*#__PURE__*/React.createElement(Field, {
         type: c.type === "percent" ? "number" : c.type,
         value: val,
         onChange: onChange,
@@ -396,7 +446,7 @@
         mono: c.type === "number" || c.type === "percent",
         placeholder: c.placeholder
       }));
-    }), /*#__PURE__*/React.createElement("td", {
+    }), showActions && /*#__PURE__*/React.createElement("td", {
       style: {
         whiteSpace: "nowrap"
       }
@@ -406,11 +456,11 @@
         alignItems: "center",
         justifyContent: "flex-end"
       }
-    }, renderRowActions && renderRowActions(row), /*#__PURE__*/React.createElement(IconBtn, {
+    }, renderRowActions && renderRowActions(row), onRemove && /*#__PURE__*/React.createElement(IconBtn, {
       title: "Supprimer la ligne",
       danger: true,
       onClick: () => onRemove(row.id)
-    }, "✕"))))))), /*#__PURE__*/React.createElement("button", {
+    }, "✕"))))))), onAdd && /*#__PURE__*/React.createElement("button", {
       onClick: onAdd,
       style: {
         marginTop: 12,
@@ -467,6 +517,300 @@
       }
     }, sub));
   }
+
+  function Button({
+    variant,
+    primary,
+    onClick,
+    disabled = false,
+    type = "button",
+    title,
+    children,
+    style,
+    size = "md"
+  }) {
+    const [hovered, setHovered] = useState(false);
+    const [active, setActive] = useState(false);
+    const resolvedVariant = variant || (primary ? "primary" : "secondary");
+
+    const variantStyles = {
+      primary: {
+        background: C.pine || "#2F5D50",
+        color: "#FFFFFF",
+        border: `1px solid ${C.pine || "#2F5D50"}`
+      },
+      secondary: {
+        background: C.panel || "#FFFFFF",
+        color: C.ink || "#232A2E",
+        border: `1px solid ${C.line || "#DED6C4"}`
+      },
+      danger: {
+        background: C.brickSoft || "#F4E4DF",
+        color: C.brick || "#A8503C",
+        border: `1px solid ${C.brick || "#A8503C"}`
+      },
+      link: {
+        background: "transparent",
+        color: C.pine || "#2F5D50",
+        border: "1px solid transparent"
+      }
+    };
+    const vStyle = variantStyles[resolvedVariant] || variantStyles.secondary;
+    const pad = size === "sm"
+      ? `${space.xs + 1}px ${space.sm + 2}px`
+      : `${space.sm}px ${space.md + 2}px`;
+
+    const overlayShadow = !disabled && active
+      ? `inset 0 0 0 999px ${controlState.activeOverlay}`
+      : (!disabled && hovered ? `inset 0 0 0 999px ${controlState.hoverOverlay}` : undefined);
+
+    return /*#__PURE__*/React.createElement("button", {
+      type: type,
+      onClick: disabled ? undefined : onClick,
+      disabled: disabled,
+      title: title,
+      onMouseEnter: () => !disabled && setHovered(true),
+      onMouseLeave: () => {
+        setHovered(false);
+        setActive(false);
+      },
+      onMouseDown: () => !disabled && setActive(true),
+      onMouseUp: () => setActive(false),
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.xs + 2,
+        padding: pad,
+        borderRadius: radius.md,
+        fontSize: fontSize.sm,
+        fontWeight: fontWeight.medium,
+        lineHeight: lineHeight.tight,
+        cursor: disabled ? "default" : "pointer",
+        opacity: disabled ? controlState.disabledOpacity : 1,
+        transition: controlState.transition,
+        boxShadow: overlayShadow,
+        ...vStyle,
+        ...style
+      }
+    }, children);
+  }
+
+  function Toggle({
+    checked,
+    value,
+    onChange,
+    disabled = false,
+    ariaLabel,
+    label,
+    style
+  }) {
+    const [hovered, setHovered] = useState(false);
+    const isChecked = checked !== undefined ? !!checked : !!value;
+
+    const control = /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      role: "switch",
+      "aria-checked": isChecked,
+      "aria-label": ariaLabel || (typeof label === "string" ? label : undefined),
+      disabled: disabled,
+      onClick: () => !disabled && onChange && onChange(!isChecked),
+      onMouseEnter: () => !disabled && setHovered(true),
+      onMouseLeave: () => setHovered(false),
+      style: {
+        position: "relative",
+        width: 44,
+        height: 24,
+        borderRadius: radius.pill,
+        border: "none",
+        padding: 0,
+        cursor: disabled ? "default" : "pointer",
+        flexShrink: 0,
+        background: isChecked ? (C.pine || "#2F5D50") : (C.line || "#DED6C4"),
+        opacity: disabled ? controlState.disabledOpacity : 1,
+        boxShadow: !disabled && hovered ? `inset 0 0 0 999px ${controlState.hoverOverlay}` : undefined,
+        transition: controlState.transition,
+        ...style
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: {
+        position: "absolute",
+        top: 2,
+        left: isChecked ? 22 : 2,
+        width: 20,
+        height: 20,
+        borderRadius: "50%",
+        background: "#FFFFFF",
+        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.3)",
+        transition: `left ${duration.fast} ease`
+      }
+    }));
+
+    if (!label) return control;
+
+    return /*#__PURE__*/React.createElement("label", {
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: space.sm + 2,
+        cursor: disabled ? "default" : "pointer",
+        fontSize: fontSize.base,
+        color: C.ink || "#232A2E"
+      }
+    }, control, /*#__PURE__*/React.createElement("span", null, label));
+  }
+
+  function ProgressBar({
+    segments,
+    value,
+    pct,
+    color,
+    height,
+    style
+  }) {
+    const resolvedSegments = Array.isArray(segments)
+      ? segments
+      : [{ pct: value ?? pct ?? 0, color: color || C.pine || "#2F5D50" }];
+    const barHeight = height || progressBarTokens.height;
+
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: "100%",
+        height: barHeight,
+        background: progressBarTokens.track,
+        borderRadius: progressBarTokens.radius,
+        overflow: "hidden",
+        display: "flex",
+        ...style
+      }
+    }, resolvedSegments.map((seg, idx) => {
+      const clamped = Math.max(0, Math.min(100, Number(seg.pct) || 0));
+      return /*#__PURE__*/React.createElement("div", {
+        key: idx,
+        title: seg.title,
+        style: {
+          width: `${clamped}%`,
+          height: "100%",
+          background: seg.color || C.pine || "#2F5D50",
+          transition: progressBarTokens.transition
+        }
+      });
+    }));
+  }
+
+  function LoadingState({
+    message = "Chargement en cours…",
+    minHeight = 200,
+    style
+  }) {
+    return /*#__PURE__*/React.createElement("div", {
+      role: "status",
+      "aria-live": "polite",
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: minHeight,
+        padding: space.xl,
+        textAlign: "center",
+        color: C.inkSoft || "#6B7278",
+        fontSize: fontSize.base,
+        lineHeight: lineHeight.base,
+        ...style
+      }
+    }, message);
+  }
+
+  function EmptyState({
+    message = "Aucun élément à afficher.",
+    icon,
+    action,
+    minHeight = 120,
+    style
+  }) {
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.sm,
+        minHeight: minHeight,
+        padding: space.xxl,
+        textAlign: "center",
+        color: C.inkSoft || "#6B7278",
+        fontSize: fontSize.base,
+        lineHeight: lineHeight.base,
+        ...style
+      }
+    }, icon && /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize.lg }
+    }, icon), /*#__PURE__*/React.createElement("div", null, message), action);
+  }
+
+  function TabBar({
+    tabs = [],
+    activeKey,
+    onChange,
+    style
+  }) {
+    const tabRefs = useRef([]);
+
+    function handleKeyDown(e, index) {
+      if (!tabs.length) return;
+      let nextIdx = null;
+      if (e.key === "ArrowRight") nextIdx = (index + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (index - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        const nextTab = tabs[nextIdx];
+        if (nextTab && onChange) onChange(nextTab.key);
+        if (tabRefs.current[nextIdx] && typeof tabRefs.current[nextIdx].focus === "function") {
+          tabRefs.current[nextIdx].focus();
+        }
+      }
+    }
+
+    return /*#__PURE__*/React.createElement("div", {
+      role: "tablist",
+      style: {
+        display: "flex",
+        borderBottom: `1px solid ${C.line || "#DED6C4"}`,
+        marginBottom: space.xl + 2,
+        gap: 0,
+        flexWrap: "wrap",
+        ...style
+      }
+    }, tabs.map((tab, idx) => {
+      const isActive = tab.key === activeKey;
+      return /*#__PURE__*/React.createElement("button", {
+        key: tab.key,
+        ref: el => { tabRefs.current[idx] = el; },
+        type: "button",
+        role: "tab",
+        "aria-selected": isActive,
+        tabIndex: isActive ? 0 : -1,
+        disabled: !!tab.disabled,
+        onClick: () => !tab.disabled && onChange && onChange(tab.key),
+        onKeyDown: e => handleKeyDown(e, idx),
+        style: {
+          padding: "7px 18px",
+          fontSize: fontSize.base,
+          fontWeight: fontWeight.medium,
+          cursor: tab.disabled ? "default" : "pointer",
+          opacity: tab.disabled ? controlState.disabledOpacity : 1,
+          border: "none",
+          borderBottom: isActive ? `2px solid ${C.pine || "#2F5D50"}` : "2px solid transparent",
+          color: isActive ? (C.pine || "#2F5D50") : (C.inkSoft || "#6B7278"),
+          background: "none",
+          transition: `color ${duration.fast} ease, border-color ${duration.fast} ease`
+        }
+      }, tab.label);
+    }));
+  }
+
   exports.Field = Field;
   exports.PercentField = PercentField;
   exports.FieldHint = FieldHint;
@@ -474,4 +818,10 @@
   exports.SectionCard = SectionCard;
   exports.EditableTable = EditableTable;
   exports.KPI = KPI;
+  exports.Button = Button;
+  exports.Toggle = Toggle;
+  exports.ProgressBar = ProgressBar;
+  exports.LoadingState = LoadingState;
+  exports.EmptyState = EmptyState;
+  exports.TabBar = TabBar;
 })(typeof window !== 'undefined' ? window.BudgetApp = window.BudgetApp || {} : module.exports);

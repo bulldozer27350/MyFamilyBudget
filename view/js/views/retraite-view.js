@@ -20,7 +20,8 @@
     SectionCard,
     EditableTable,
     IconBtn,
-    KPI
+    KPI,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   function PersonRetraitePanel({
     data,
@@ -428,15 +429,9 @@
       }
     };
     if (loading) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: "200px",
-          color: C?.inkSoft || "#6B7278"
-        }
-      }, "Chargement des données de retraite...");
+      return /*#__PURE__*/React.createElement(LoadingState, {
+        message: "Chargement des données de retraite…"
+      });
     }
 
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {

@@ -23,6 +23,10 @@
   const {
     UpdateAvailableBanner
   } = exports.UpdateAvailableBanner ? exports : window.BudgetApp || {};
+  const {
+    ToastProvider,
+    ConfirmDialog
+  } = exports.ToastProvider ? exports : window.BudgetApp || {};
   const NAV_ITEMS = [{
     key: "overview",
     label: "Vue d'ensemble",
@@ -209,6 +213,7 @@
       badgeId: null
     });
     const [syncReviewOpen, setSyncReviewOpen] = useState(false);
+    const [confirmResetOpen, setConfirmResetOpen] = useState(false);
     const [showVideoWelcome, setShowVideoWelcome] = useState(() => {
       try { return !localStorage.getItem('mfb.videos.welcomed'); } catch (e) { return false; }
     });
@@ -327,7 +332,7 @@
     );
     // ─────────────────────────────────────────────────────────────────
 
-    return React.createElement("div", {
+    const appShell = React.createElement("div", {
       className: "app-container",
       style: {
         minHeight: "100vh",
@@ -510,7 +515,7 @@
     }), 
     React.createElement("button", {
       type: "button",
-      onClick: resetData,
+      onClick: () => setConfirmResetOpen(true),
       style: navBtnStyle,
       className: "sidebar-btn-secondary",
       title: "Réinitialiser"
@@ -584,7 +589,23 @@
     React.createElement(SyncReviewModal, {
       isOpen: syncReviewOpen,
       onClose: () => setSyncReviewOpen(false)
+    }),
+
+    /* ── Confirmation réinitialisation ── */
+    ConfirmDialog && React.createElement(ConfirmDialog, {
+      open: confirmResetOpen,
+      title: "Réinitialiser les données",
+      message: "Réinitialiser toutes les données aux valeurs d'exemple ?",
+      confirmLabel: "Réinitialiser",
+      variant: "danger",
+      onConfirm: () => {
+        setConfirmResetOpen(false);
+        resetData();
+      },
+      onCancel: () => setConfirmResetOpen(false)
     }));
+
+    return ToastProvider ? React.createElement(ToastProvider, null, appShell) : appShell;
   }
   exports.AppLayout = AppLayout;
   exports.NAV_ITEMS = NAV_ITEMS;

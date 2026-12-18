@@ -25,8 +25,19 @@
     eur
   } = exports.C ? exports : window.BudgetApp || {};
   const {
-    SectionCard
+    SectionCard,
+    Button: SharedButton
   } = exports.SectionCard ? exports : window.BudgetApp || {};
+  const Button = SharedButton || (({ onClick, disabled, children, primary }) => h('button', {
+    type: 'button', onClick, disabled,
+    style: {
+      padding: '7px 14px', borderRadius: 8,
+      border: `1px solid ${primary ? color('pine') : color('line')}`,
+      background: primary ? color('pine') : '#FFFFFF',
+      color: primary ? '#FFFFFF' : color('ink'),
+      fontSize: 12.5, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1
+    }
+  }, children));
 
   // ---------------------------------------------------------------------------
   // Utilitaires purs (exposés pour les tests)
@@ -249,28 +260,7 @@
     }, value));
   }
 
-  function Button({
-    onClick,
-    disabled,
-    children,
-    primary
-  }) {
-    return h('button', {
-      type: 'button',
-      onClick,
-      disabled,
-      style: {
-        padding: '7px 14px',
-        borderRadius: 7,
-        border: `1px solid ${primary ? color('pine') : color('line')}`,
-        background: primary ? color('pine') : '#FFFFFF',
-        color: primary ? '#FFFFFF' : color('ink'),
-        fontSize: 13,
-        cursor: disabled ? 'default' : 'pointer',
-        opacity: disabled ? 0.6 : 1
-      }
-    }, children);
-  }
+  // Composant Button importé depuis ui-base.js (avec repli local ci-dessus).
 
   // ---------------------------------------------------------------------------
   // Bloc « Marché »

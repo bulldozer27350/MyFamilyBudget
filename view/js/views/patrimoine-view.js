@@ -18,8 +18,15 @@
     EditableTable,
     Field,
     PercentField,
-    FieldHint
+    FieldHint,
+    Button
   } = exports.SectionCard ? exports : window.BudgetApp || {};
+  const {
+    Drawer,
+    Modal,
+    ConfirmDialog,
+    useToast
+  } = exports.Drawer ? exports : window.BudgetApp || {};
   const {
     LineChartJS,
     InteractivePlacementChart
@@ -203,6 +210,9 @@
     };
     // Vérifie l'impact de la suppression avant de la confirmer (DA-10 phase 1 / DT-01) : le
     // serveur reste tolérant, c'est ici que l'opérateur est prévenu de ce qui sera impacté.
+    const [confirmDeleteMsg, setConfirmDeleteMsg] = useState(null);
+    const [pendingDeleteImpactIds, setPendingDeleteImpactIds] = useState([]);
+
     const handleDelete = () => {
       const impact = computePlacementRemovalImpact({
         placements: [placement],
@@ -216,10 +226,8 @@
       if (impact.transfers.length > 0) {
         messageParts.push(`${impact.transfers.length} virement(s) enregistré(s) le référencent ; ils resteront dans l'historique mais ne correspondront plus à un compte existant.`);
       }
-      if (window.confirm(messageParts.join("\n\n"))) {
-        onRemove(placement.id, impact.objectifs.map(o => o.id));
-        onClose();
-      }
+      setPendingDeleteImpactIds(impact.objectifs.map(o => o.id));
+      setConfirmDeleteMsg(messageParts.join("\n\n"));
     };
     const handleCloseOrCancel = () => {
       if (isNew) {
@@ -235,82 +243,36 @@
       fontSize: 14,
       width: 140
     };
-    return /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 1000,
-        display: "flex",
-        justifyContent: "flex-end",
-        background: "rgba(0, 0, 0, 0.4)",
-        backdropFilter: "blur(2px)",
-        animation: "fadeIn 0.2s ease-out"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1
-      },
-      onClick: handleCloseOrCancel
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        width: 520,
-        maxWidth: "90vw",
-        height: "100%",
-        background: C?.panel || "#FFFFFF",
-        boxShadow: "-4px 0 24px rgba(0, 0, 0, 0.15)",
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Drawer, {
+      open: true,
+      onClose: handleCloseOrCancel,
+      title: isNew ? "Nouveau placement / compte" : "Détails & Édition du placement",
+      subtitle: placement.label || "Saisie des caractéristiques",
+      size: "md",
+      bodyStyle: {
         display: "flex",
         flexDirection: "column",
-        position: "relative",
-        animation: "slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
-      }
+        gap: 20
+      },
+      footer: /*#__PURE__*/React.createElement("div", {
+        style: {
+          width: "100%",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }
+      }, isNew ? /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: onCancelNew
+      }, "Annuler") : /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        onClick: handleDelete
+      }, "🗑️ Supprimer ce placement"), /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        onClick: isNew ? onSaveNew : onClose
+      }, isNew ? "✓ Créer le placement" : "✓ Enregistrer & Fermer"))
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        padding: "20px 24px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        background: C?.paper || "#F6F3EC"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-      style: {
-        margin: 0,
-        fontFamily: "'Newsreader', serif",
-        fontSize: 20,
-        color: C?.ink || "#232A2E",
-        fontWeight: 700
-      }
-    }, isNew ? "Nouveau placement / compte" : "Détails & Édition du placement"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, placement.label || "Saisie des caractéristiques")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: handleCloseOrCancel,
-      style: {
-        border: "none",
-        background: C?.panelAlt || "#EFEAE0",
-        borderRadius: "50%",
-        width: 34,
-        height: 34,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: 16,
-        color: C?.inkSoft || "#6B7278",
-        fontWeight: 700
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: "24px",
         display: "flex",
         flexDirection: "column",
         gap: 24
@@ -748,59 +710,18 @@
       value: placement.pausePriority,
       onChange: v => onCell(placement.id, "pausePriority", v),
       placeholder: "Ex: 1, 2..."
-    }))))))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 24px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        background: C?.paper || "#F6F3EC"
+    })))))))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: !!confirmDeleteMsg,
+      title: "Supprimer ce placement",
+      message: confirmDeleteMsg || "",
+      confirmLabel: "Supprimer",
+      onCancel: () => setConfirmDeleteMsg(null),
+      onConfirm: () => {
+        setConfirmDeleteMsg(null);
+        onRemove(placement.id, pendingDeleteImpactIds);
+        onClose();
       }
-    }, isNew ? /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: onCancelNew,
-      style: {
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        color: C?.inkSoft || "#6B7278",
-        borderRadius: 8,
-        padding: "10px 16px",
-        cursor: "pointer",
-        fontSize: 13,
-        fontWeight: 600
-      }
-    }, "Annuler") : /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: handleDelete,
-      style: {
-        border: "none",
-        background: C?.brickSoft || "#F4E4DF",
-        color: C?.brick || "#A8503C",
-        borderRadius: 8,
-        padding: "10px 16px",
-        cursor: "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      }
-    }, "🗑️ Supprimer ce placement"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: isNew ? onSaveNew : onClose,
-      style: {
-        border: "none",
-        background: C?.pine || "#2F5D50",
-        color: "#FFF",
-        borderRadius: 8,
-        padding: "10px 24px",
-        cursor: "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        boxShadow: "0 2px 6px rgba(0,0,0,0.1)"
-      }
-    }, isNew ? "✓ Créer le placement" : "✓ Enregistrer & Fermer"))));
+    }));
   }
 
   /**
@@ -841,99 +762,24 @@
     }, [placementId, useConstantEuros]);
     if (!placementId) return null;
     const history = (placement?.history || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
-    return /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 1000,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "rgba(0, 0, 0, 0.45)",
-        backdropFilter: "blur(2px)",
-        padding: 20,
-        animation: "fadeIn 0.2s ease-out"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "absolute",
-        inset: 0
-      },
-      onClick: onClose
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "relative",
-        width: 880,
-        maxWidth: "95vw",
-        maxHeight: "90vh",
-        background: C?.panel || "#FFFFFF",
-        borderRadius: 12,
-        boxShadow: "0 12px 40px rgba(0, 0, 0, 0.25)",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "18px 24px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        background: C?.paper || "#F6F3EC"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h3", {
-      style: {
-        margin: 0,
-        fontFamily: "'Newsreader', serif",
-        fontSize: 20,
-        color: C?.ink || "#232A2E",
-        fontWeight: 700
-      }
-    }, "Historique — ", placement?.label || "…"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, "Valeurs réelles constatées et projections pessimiste / correcte / optimiste", useConstantEuros && /*#__PURE__*/React.createElement("span", {
-      style: {
-        marginLeft: 8,
-        fontSize: 10.5,
-        fontWeight: 700,
-        textTransform: "uppercase",
-        letterSpacing: 0.3,
-        color: C?.pine || "#2F5D50",
-        background: C?.pineSoft || "#E3ECE8",
-        padding: "2px 6px",
-        borderRadius: 4
-      }
-    }, "Euros constants (réglage de la vue principale)"))), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: onClose,
-      style: {
-        border: "none",
-        background: C?.panelAlt || "#EFEAE0",
-        borderRadius: "50%",
-        width: 34,
-        height: 34,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: 16,
-        color: C?.inkSoft || "#6B7278",
-        fontWeight: 700
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 24
-      }
+    return /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: onClose,
+      size: "lg",
+      title: `Historique — ${placement?.label || "…"}`,
+      subtitle: /*#__PURE__*/React.createElement("span", null, "Valeurs réelles constatées et projections pessimiste / correcte / optimiste", useConstantEuros && /*#__PURE__*/React.createElement("span", {
+        style: {
+          marginLeft: 8,
+          fontSize: 10.5,
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: 0.3,
+          color: C?.pine || "#2F5D50",
+          background: C?.pineSoft || "#E3ECE8",
+          padding: "2px 6px",
+          borderRadius: 4
+        }
+      }, "Euros constants (réglage de la vue principale)"))
     }, !loaded ? /*#__PURE__*/React.createElement("div", {
       style: {
         color: C?.inkSoft || "#6B7278",
@@ -982,7 +828,7 @@
       onCell: (id, field, value) => BudgetApi.updatePlacementHistoryEntry(placementId, id, field, value),
       onRemove: id => BudgetApi.removePlacementHistoryEntry(placementId, id),
       onAdd: () => BudgetApi.addPlacementHistoryEntry(placementId)
-    }))))));
+    }))));
   }
 
   function PatrimoineView({
@@ -1000,6 +846,8 @@
     // (même source que rawData.objectifs dans analyse-view.js) uniquement pour avertir
     // l'opérateur de l'impact d'une suppression de placement (DA-10 phase 1 / DT-01) — jamais
     // pour les modifier autrement qu'en retirant une allocation devenue orpheline.
+    const { showToast } = useToast ? useToast() : { showToast: () => {} };
+    const [pendingTreasuryConfirm, setPendingTreasuryConfirm] = useState(null);
     const [objectifs, setObjectifs] = useState([]);
     useEffect(() => {
       let cancelled = false;
@@ -1119,7 +967,7 @@
         tresorerie = await BudgetApi.getTresorerie();
       } catch (err) {
         console.error("Erreur de lecture de la Trésorerie avant ajout de la mensualité du prêt :", err);
-        window.alert("Impossible de lire le tableau de trésorerie pour l'instant. Réessayez depuis la page Trésorerie.");
+        showToast("Impossible de lire le tableau de trésorerie pour l'instant. Réessayez depuis la page Trésorerie.", { type: "error" });
         return;
       }
       const existingCharges = tresorerie?.charges || [];
@@ -1128,14 +976,19 @@
       const warning = possibleDuplicate
         ? `Une dépense récurrente nommée « ${draft.label} » existe déjà dans le tableau de trésorerie.\n\nL'application ne vérifie pas si cet ajout correspond à un doublon (même prêt ajouté sous un autre nom, montant modifié depuis, etc.) : c'est à vous de confirmer.\n\nAjouter quand même une nouvelle ligne « ${draft.label} » ?`
         : `Ceci va ajouter une nouvelle dépense récurrente « ${draft.label} » (${eur(draft.monthly)} / mois, certaine) au tableau de trésorerie.\n\nL'application ne vérifie pas si cet ajout a déjà été fait précédemment : à vous de vous assurer qu'aucune ligne n'existe déjà pour ce prêt.\n\nConfirmer l'ajout ?`;
-      if (!window.confirm(warning)) return;
+      setPendingTreasuryConfirm({ draft, existingCharges, warning });
+    };
 
+    const confirmAddLoanMonthlyToTreasury = async () => {
+      if (!pendingTreasuryConfirm) return;
+      const { draft, existingCharges } = pendingTreasuryConfirm;
+      setPendingTreasuryConfirm(null);
       const existingIds = new Set(existingCharges.map(c => c.id));
       await BudgetApi.addTresorerieLigne("charges", {});
       const after = await BudgetApi.getTresorerie();
       const createdRow = (after?.charges || []).find(c => !existingIds.has(c.id));
       if (!createdRow) {
-        window.alert("La dépense récurrente n'a pas pu être créée. Réessayez depuis la page Trésorerie.");
+        showToast("La dépense récurrente n'a pas pu être créée. Réessayez depuis la page Trésorerie.", { type: "error" });
         return;
       }
       await Promise.all([
@@ -1146,7 +999,7 @@
         BudgetApi.updateTresorerieLigne("charges", createdRow.id, "end", draft.end),
         BudgetApi.updateTresorerieLigne("charges", createdRow.id, "notes", draft.notes)
       ]);
-      window.alert(`« ${draft.label} » a été ajouté au tableau de trésorerie (section Charges récurrentes).`);
+      showToast(`« ${draft.label} » a été ajouté au tableau de trésorerie (section Charges récurrentes).`, { type: "success" });
     };
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(SectionCard, {
       title: "Évolution du patrimoine — 3 scénarios",
@@ -1350,7 +1203,15 @@
       onCell: (id, field, value) => BudgetApi.updatePatrimoineLigne("realEstate", id, field, value, realEstate.find(r => r.id === id) || null),
       onRemove: id => BudgetApi.removePatrimoineLigne("realEstate", id),
       onAdd: () => BudgetApi.addPatrimoineLigne("realEstate")
-    })));
+    })), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: !!pendingTreasuryConfirm,
+      title: "Ajouter la mensualité à la Trésorerie",
+      message: pendingTreasuryConfirm ? pendingTreasuryConfirm.warning : "",
+      confirmLabel: "Confirmer l'ajout",
+      danger: false,
+      onCancel: () => setPendingTreasuryConfirm(null),
+      onConfirm: confirmAddLoanMonthlyToTreasury
+    }));
   }
   exports.PatrimoineView = PatrimoineView;
   exports.PlacementCard = PlacementCard;

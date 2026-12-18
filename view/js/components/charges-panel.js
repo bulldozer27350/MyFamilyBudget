@@ -31,8 +31,13 @@
   const h = React.createElement;
   const BA = exports.C ? exports : (window.BudgetApp || {});
   const C = BA.C || {};
-  const { Field, PercentField, IconBtn } = BA;
+  const { Field, PercentField, IconBtn, Button, Toggle, Drawer } = BA;
   const eur = BA.eur || (v => `${Number(v) || 0} €`);
+  const radius = BA.radius || { sm: 4, md: 8, lg: 12, xl: 16, pill: 999 };
+  const space = BA.space || { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
+  const fontFamily = BA.fontFamily || { sans: "'Source Sans Pro', sans-serif", serif: "'Newsreader', Georgia, serif", mono: "'IBM Plex Mono', monospace" };
+  const fontSize = BA.fontSize || { xs: 11, sm: 12.5, base: 13, md: 16, lg: 20, xl: 24 };
+  const fontWeight = BA.fontWeight || { regular: 400, medium: 600, strong: 700 };
 
   // ---------------------------------------------------------------------------
   // Styles & petits composants partagés (mêmes tokens que loans-panel.js / objectif-card.js)
@@ -48,11 +53,7 @@
   const panel = C.panel || '#FFFFFF';
   const panelAlt = C.panelAlt || '#EFEAE0';
 
-  const inputBox = { border: `1px solid ${line}`, borderRadius: 7, padding: '2px 6px', background: '#fff' };
-  const buttonBase = { fontSize: 12.5, borderRadius: 7, padding: '7px 12px', cursor: 'pointer', fontWeight: 600, border: 'none' };
-  const primaryButton = { ...buttonBase, background: pine, color: '#fff' };
-  const softButton = { ...buttonBase, background: pineSoft, color: pine };
-  const dangerButton = { ...buttonBase, background: 'transparent', color: brick, border: `1px solid ${brick}` };
+  const inputBox = { border: `1px solid ${line}`, borderRadius: radius.md, padding: '2px 6px', background: panel };
 
   function Labeled({ label, hint, children }) {
     return h('div', null,
@@ -62,8 +63,8 @@
   }
 
   function Block({ title, children }) {
-    return h('div', { style: { background: paper, borderRadius: 10, padding: 16, border: `1px solid ${line}`, marginBottom: 16 } },
-      h('div', { style: { fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: pine, marginBottom: 12 } }, title),
+    return h('div', { style: { background: paper, borderRadius: radius.lg, padding: space.lg, border: `1px solid ${line}`, marginBottom: space.lg } },
+      h('div', { style: { fontSize: fontSize.sm, fontWeight: fontWeight.strong, textTransform: 'uppercase', letterSpacing: 0.5, color: pine, marginBottom: space.md } }, title),
       children);
   }
 
@@ -81,22 +82,6 @@
       if (!isNaN(end) && today > end) return false;
     }
     return true;
-  }
-
-  /** Interrupteur à bascule (remplace la case à cocher native, peu lisible pour un champ isolé). */
-  function Switch({ value, onChange }) {
-    return h('button', {
-      type: 'button', role: 'switch', 'aria-checked': !!value, onClick: () => onChange(!value),
-      style: {
-        position: 'relative', width: 44, height: 24, borderRadius: 999, border: 'none', padding: 0,
-        cursor: 'pointer', flexShrink: 0, background: value ? pine : line, transition: 'background 150ms ease'
-      }
-    }, h('span', {
-      style: {
-        position: 'absolute', top: 2, left: value ? 22 : 2, width: 20, height: 20, borderRadius: '50%',
-        background: '#fff', boxShadow: '0 1px 2px rgba(0, 0, 0, 0.3)', transition: 'left 150ms ease'
-      }
-    }));
   }
 
   const MONTH_LABELS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
@@ -137,9 +122,8 @@
             }),
             label);
         })),
-      h('button', {
-        type: 'button', onClick: () => onChange(''),
-        style: { ...softButton, padding: '4px 10px', fontSize: 11.5 }
+      h(Button, {
+        variant: 'secondary', size: 'sm', onClick: () => onChange('')
       }, 'Tout sélectionner'));
   }
 
@@ -179,53 +163,49 @@
 
   function ChargeDrawer({ row, categoryOptions, onChange, onClose, onRemove }) {
     if (!row) return null;
-    return h('div', { style: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1000, display: 'flex', justifyContent: 'flex-end', background: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(2px)' } },
-      h('div', { style: { flex: 1 }, onClick: onClose }),
-      h('div', { style: { width: 560, maxWidth: '92vw', height: '100%', background: panel, boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.15)', display: 'flex', flexDirection: 'column' } },
-        h('div', { style: { padding: '18px 24px', borderBottom: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: paper } },
+    return h(Drawer, {
+      open: !!row,
+      onClose: onClose,
+      title: row.label || 'Charge récurrente',
+      subtitle: 'Montant, échéances et période d\'activité',
+      size: 'md',
+      footer: h('div', { style: { width: '100%', display: 'flex', justifyContent: 'space-between', gap: space.sm } },
+        h(Button, { variant: 'danger', onClick: onRemove }, 'Supprimer'),
+        h(Button, { variant: 'primary', onClick: onClose }, 'Fermer'))
+    },
+      h(Block, { title: '1. Identification' },
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.md, marginBottom: space.md } },
+          h(Labeled, { label: 'Libellé' },
+            h(Field, { type: 'text', value: toTextOrEmpty(row.label), onChange: v => onChange('label', v) })),
+          h(Labeled, { label: 'Catégorie bancaire' },
+            h(Field, { type: 'select', value: toTextOrEmpty(row.categoryId), onChange: v => onChange('categoryId', v), options: categoryOptions }))),
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: space.lg } },
           h('div', null,
-            h('h3', { style: { margin: 0, fontFamily: "'Newsreader', serif", fontSize: 20, color: ink } }, row.label || 'Charge récurrente'),
-            h('div', { style: { fontSize: 12, color: inkSoft, marginTop: 2 } }, 'Montant, échéances et période d\'activité')),
-          h('button', { type: 'button', onClick: onClose, 'aria-label': 'Fermer', style: { border: 'none', background: 'transparent', fontSize: 20, cursor: 'pointer', color: inkSoft } }, '✕')),
+            h('div', { style: { fontSize: fontSize.base, fontWeight: fontWeight.medium, color: ink } }, 'Charge certaine'),
+            h('div', { style: { fontSize: fontSize.xs, color: inkSoft, marginTop: 2, maxWidth: 400 } }, 'Montant et date connus à l\'avance : éligible à l\'import direct dans les opérations en cours de Pointage, mois par mois.')),
+          h(Toggle, { checked: !!row.certain, onChange: v => onChange('certain', v), ariaLabel: 'Charge certaine' }))),
 
-        h('div', { style: { flex: 1, overflowY: 'auto', padding: 24 } },
-          h(Block, { title: '1. Identification' },
-            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 } },
-              h(Labeled, { label: 'Libellé' },
-                h(Field, { type: 'text', value: toTextOrEmpty(row.label), onChange: v => onChange('label', v) })),
-              h(Labeled, { label: 'Catégorie bancaire' },
-                h(Field, { type: 'select', value: toTextOrEmpty(row.categoryId), onChange: v => onChange('categoryId', v), options: categoryOptions }))),
-            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 } },
-              h('div', null,
-                h('div', { style: { fontSize: 13, fontWeight: 600, color: ink } }, 'Charge certaine'),
-                h('div', { style: { fontSize: 10.5, color: inkSoft, marginTop: 2, maxWidth: 400 } }, 'Montant et date connus à l\'avance : éligible à l\'import direct dans les opérations en cours de Pointage, mois par mois.')),
-              h(Switch, { value: !!row.certain, onChange: v => onChange('certain', v) }))),
+      h(Block, { title: '2. Montant et échéances' },
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.md, marginBottom: space.md } },
+          h(Labeled, { label: '€ / mois' },
+            h(Field, { type: 'number', mono: true, align: 'right', value: row.monthly, onChange: v => onChange('monthly', v) })),
+          h(Labeled, { label: 'Croissance annuelle %', hint: 'Sans taux saisi, la charge suit l\'inflation ; mettez 0 % pour la geler explicitement.' },
+            h(PercentField, { mono: true, align: 'right', value: row.growthRate, onChange: v => onChange('growthRate', v) }))),
+        h('label', { style: { display: 'block', fontSize: fontSize.xs, color: inkSoft, marginBottom: space.xs + 2 } }, 'Mois d\'échéance'),
+        h(DueMonthsGrid, { value: row.dueMonthsDisplay, onChange: v => onChange('dueMonthsDisplay', v) }),
+        h('div', { style: { fontSize: fontSize.xs, color: inkSoft, marginTop: space.sm } },
+          'Soit ', h('strong', null, row.amountPerOccurrence ?? ''), ' par échéance (', parseDueMonths(row.dueMonthsDisplay).size, ' fois par an).')),
 
-          h(Block, { title: '2. Montant et échéances' },
-            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 } },
-              h(Labeled, { label: '€ / mois' },
-                h(Field, { type: 'number', mono: true, align: 'right', value: row.monthly, onChange: v => onChange('monthly', v) })),
-              h(Labeled, { label: 'Croissance annuelle %', hint: 'Sans taux saisi, la charge suit l\'inflation ; mettez 0 % pour la geler explicitement.' },
-                h(PercentField, { mono: true, align: 'right', value: row.growthRate, onChange: v => onChange('growthRate', v) }))),
-            h('label', { style: { display: 'block', fontSize: 11, color: inkSoft, marginBottom: 6 } }, 'Mois d\'échéance'),
-            h(DueMonthsGrid, { value: row.dueMonthsDisplay, onChange: v => onChange('dueMonthsDisplay', v) }),
-            h('div', { style: { fontSize: 10.5, color: inkSoft, marginTop: 8 } },
-              'Soit ', h('strong', null, row.amountPerOccurrence ?? ''), ' par échéance (', parseDueMonths(row.dueMonthsDisplay).size, ' fois par an).')),
+      h(Block, { title: '3. Période d\'activité' },
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: space.md } },
+          h(Labeled, { label: 'Début' },
+            h(Field, { type: 'date', value: toTextOrEmpty(row.start), onChange: v => onChange('start', v) })),
+          h(Labeled, { label: 'Fin' },
+            h(Field, { type: 'date', value: toTextOrEmpty(row.end), onChange: v => onChange('end', v) })))),
 
-          h(Block, { title: '3. Période d\'activité' },
-            h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
-              h(Labeled, { label: 'Début' },
-                h(Field, { type: 'date', value: toTextOrEmpty(row.start), onChange: v => onChange('start', v) })),
-              h(Labeled, { label: 'Fin' },
-                h(Field, { type: 'date', value: toTextOrEmpty(row.end), onChange: v => onChange('end', v) })))),
-
-          h(Block, { title: '4. Commentaire' },
-            h(Labeled, { label: 'Notes' },
-              h(Field, { type: 'text', value: toTextOrEmpty(row.notes), onChange: v => onChange('notes', v) })))),
-
-        h('div', { style: { padding: '14px 24px', borderTop: `1px solid ${line}`, display: 'flex', justifyContent: 'space-between', gap: 8, background: paper } },
-          h('button', { type: 'button', onClick: onRemove, style: dangerButton }, 'Supprimer'),
-          h('button', { type: 'button', onClick: onClose, style: primaryButton }, 'Fermer'))));
+      h(Block, { title: '4. Commentaire' },
+        h(Labeled, { label: 'Notes' },
+          h(Field, { type: 'text', value: toTextOrEmpty(row.notes), onChange: v => onChange('notes', v) }))));
   }
 
   // ---------------------------------------------------------------------------
@@ -276,9 +256,10 @@
           h('tbody', null, (rows || []).length === 0
             ? h('tr', null, h('td', { colSpan: 5, style: { padding: '10px 6px', color: inkSoft, fontStyle: 'italic' } }, 'Aucune charge récurrente enregistrée pour l\'instant.'))
             : rows.map(row => h(ChargeRow, { key: row.id, row, onOpen: () => setOpenId(row.id), onRemove }))))),
-      h('button', {
-        type: 'button', onClick: add,
-        style: { marginTop: 12, display: 'flex', alignItems: 'center', gap: 6, ...softButton }
+      h(Button, {
+        variant: 'secondary',
+        onClick: add,
+        style: { marginTop: space.md, background: pineSoft, color: pine, border: 'none' }
       }, '+ Ajouter une dépense récurrente'),
       active
         ? h(ChargeDrawer, {

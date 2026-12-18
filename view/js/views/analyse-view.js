@@ -26,7 +26,9 @@
   const {
     SectionCard,
     KPI,
-    EditableTable
+    EditableTable,
+    TabBar,
+    ProgressBar
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     AllocationChartJS
@@ -1148,17 +1150,6 @@
       bg: "#EFF6FF",
       border: "#BFDBFE"
     };
-    const TAB_STYLE = active => ({
-      padding: "7px 18px",
-      fontSize: 13,
-      fontWeight: 600,
-      cursor: "pointer",
-      borderBottom: active ? `2px solid ${C?.pine || "#2F5D50"}` : `2px solid transparent`,
-      color: active ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
-      background: "none",
-      border: "none",
-      transition: "all 0.15s"
-    });
     if (transactions.length === 0) {
       return /*#__PURE__*/React.createElement("div", {
         style: {
@@ -1230,46 +1221,38 @@
       value: 12
     }, "12 derniers mois"), /*#__PURE__*/React.createElement("option", {
       value: 0
-    }, "Toute la période"))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        marginBottom: 22,
-        gap: 0
-      }
-    }, [{
-      key: "overview",
-      label: "📊 Vue Générale"
-    }, {
-      key: "landing",
-      label: "🎯 Atterrissage du Mois"
-    }, {
-      key: "monthly",
-      label: "📅 Historique Mensuel"
-    }, {
-      key: "drift",
-      label: "📉 Dérives par Ligne"
-    }, {
-      key: "diagnostic",
-      label: "🩺 Diagnostic"
-    }, {
-      key: "objectifs",
-      label: "🎯 Objectifs"
-    }, {
-      key: "fiscal",
-      label: "💼 Fiscal & Prêts"
-    }, {
-      key: "provisions",
-      label: "📦 Provisions"
-    }, {
-      key: "custom",
-      label: "🔎 Filtre Personnalisé"
-    }].map(t => /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      key: t.key,
-      onClick: () => setActiveTab(t.key),
-      style: TAB_STYLE(activeTab === t.key)
-    }, t.label))), activeTab === "overview" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    }, "Toute la période"))), /*#__PURE__*/React.createElement(TabBar, {
+      tabs: [{
+        key: "overview",
+        label: "📊 Vue Générale"
+      }, {
+        key: "landing",
+        label: "🎯 Atterrissage du Mois"
+      }, {
+        key: "monthly",
+        label: "📅 Historique Mensuel"
+      }, {
+        key: "drift",
+        label: "📉 Dérives par Ligne"
+      }, {
+        key: "diagnostic",
+        label: "🩺 Diagnostic"
+      }, {
+        key: "objectifs",
+        label: "🎯 Objectifs"
+      }, {
+        key: "fiscal",
+        label: "💼 Fiscal & Prêts"
+      }, {
+        key: "provisions",
+        label: "📦 Provisions"
+      }, {
+        key: "custom",
+        label: "🔎 Filtre Personnalisé"
+      }],
+      activeKey: activeTab,
+      onChange: setActiveTab
+    }), activeTab === "overview" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 14,
@@ -1568,23 +1551,10 @@
           borderRadius: "50%",
           background: sm.dot
         }
-      }), sm.label))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          height: 8,
-          background: C?.panelAlt || "#EFEAE0",
-          borderRadius: 4,
-          overflow: "hidden"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          height: "100%",
-          width: `${pct}%`,
-          background: barColor,
-          borderRadius: 4,
-          transition: "width 0.4s ease",
-          maxWidth: "100%"
-        }
-      })), /*#__PURE__*/React.createElement("div", {
+      }), sm.label))), /*#__PURE__*/React.createElement(ProgressBar, {
+        value: pct,
+        color: barColor
+      }), /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
           justifyContent: "space-between",

@@ -13,8 +13,14 @@
     C,
     eur,
     eurExact,
-    uid
+    uid,
+    modalWidth,
+    fontWeight
   } = exports.C ? exports : window.BudgetApp || {};
+  const {
+    useToast,
+    ConfirmDialog
+  } = exports.useToast ? exports : window.BudgetApp || {};
   const {
     parseCSVText,
     parseDateWithFormat,
@@ -198,7 +204,8 @@
     const [matchingOp, setMatchingOp] = useState(null);
     const [matchingSearch, setMatchingSearch] = useState("");
     const [categorizationConflict, setCategorizationConflict] = useState(null);
-    const [toast, setToast] = useState(null);
+    const [confirmDeleteOpId, setConfirmDeleteOpId] = useState(null);
+    const toastCtx = useToast ? useToast() : { showToast: () => {} };
     const [showReliquats, setShowReliquats] = useState(true);
 
     // États spécifiques à l'import des encours CB
@@ -373,12 +380,11 @@
       setSelMonth(today.getMonth() + 1);
     };
     const showToast = (message, actionLabel = null, actionFn = null) => {
-      setToast({
+      toastCtx.showToast({
         message,
         actionLabel,
         actionFn
       });
-      setTimeout(() => setToast(null), 6000);
     };
 
     // PROV-21 (voir doc/architecture/29-backlog-import-previsions-operations-en-cours.md) :
@@ -637,11 +643,11 @@
       e.preventDefault();
       const amtNum = parseFloat(String(modalData.amount).replace(",", "."));
       if (isNaN(amtNum) || amtNum <= 0) {
-        alert("Veuillez saisir un montant supérieur à 0.");
+        toastCtx.showToast("Veuillez saisir un montant supérieur à 0.", { type: "warning" });
         return;
       }
       if (!modalData.label.trim()) {
-        alert("Veuillez saisir un libellé ou bénéficiaire.");
+        toastCtx.showToast("Veuillez saisir un libellé ou bénéficiaire.", { type: "warning" });
         return;
       }
       const signedAmount = (modalData.isDebit ? -1 : 1) * Math.abs(amtNum);
@@ -754,8 +760,15 @@
       }
     };
 
-    const handleDeleteOp = async opId => {
-      if (window.confirm("Supprimer définitivement cette opération engagée ?")) {
+    const handleDeleteOp = opId => {
+      setConfirmDeleteOpId(opId);
+    };
+
+    const confirmDeleteOp = () => {
+      const opId = confirmDeleteOpId;
+      setConfirmDeleteOpId(null);
+      if (!opId) return;
+      if (true) {
         if (update) {
           update("bankImport", b => ({
             ...b,
@@ -1407,50 +1420,7 @@
       borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
       verticalAlign: "middle"
     };
-    return /*#__PURE__*/React.createElement(React.Fragment, null, toast && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        bottom: 24,
-        right: 24,
-        zIndex: 1500,
-        background: C?.navy || "#28394A",
-        color: "#fff",
-        padding: "12px 18px",
-        borderRadius: 10,
-        boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        fontSize: 13,
-        animation: "fadeIn 0.2s ease-out"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, toast.message), toast.actionLabel && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => {
-        toast.actionFn && toast.actionFn();
-        setToast(null);
-      },
-      style: {
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        borderRadius: 6,
-        padding: "4px 10px",
-        fontSize: 12,
-        fontWeight: 700,
-        cursor: "pointer"
-      }
-    }, toast.actionLabel), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setToast(null),
-      style: {
-        background: "none",
-        border: "none",
-        color: "#9FB0BE",
-        cursor: "pointer",
-        fontSize: 16
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         justifyContent: "space-between",
@@ -1668,7 +1638,7 @@
       style: {
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: 20,
-        fontWeight: 800,
+        fontWeight: fontWeight?.strong || 700,
         color: soldeDisponibleReel >= 0 ? C?.pine || "#2F5D50" : "#DC2626"
       }
     }, eurExact(soldeDisponibleReel)), /*#__PURE__*/React.createElement("div", {
@@ -2449,8 +2419,8 @@
         background: C?.panel || "#FFFFFF",
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 14,
-        width: "100%",
-        maxWidth: 580,
+        width: modalWidth?.md || 640,
+        maxWidth: "92vw",
         maxHeight: "90vh",
         display: "flex",
         flexDirection: "column",
@@ -3015,8 +2985,8 @@
         background: C?.panel || "#FFFFFF",
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 14,
-        width: "100%",
-        maxWidth: 680,
+        width: modalWidth?.md || 640,
+        maxWidth: "92vw",
         maxHeight: "88vh",
         display: "flex",
         flexDirection: "column",
@@ -3268,8 +3238,8 @@
           background: C?.panel || "#FFFFFF",
           border: `1px solid ${C?.line || "#DED6C4"}`,
           borderRadius: 14,
-          width: "100%",
-          maxWidth: 560,
+          width: modalWidth?.md || 640,
+          maxWidth: "92vw",
           maxHeight: "88vh",
           display: "flex",
           flexDirection: "column",
@@ -3339,8 +3309,8 @@
         background: C?.panel || "#FFFFFF",
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 14,
-        width: "100%",
-        maxWidth: 820,
+        width: modalWidth?.lg || 880,
+        maxWidth: "92vw",
         maxHeight: "90vh",
         display: "flex",
         flexDirection: "column",
@@ -3688,8 +3658,8 @@
           background: C?.panel || "#FFFFFF",
           border: `1px solid ${C?.line || "#DED6C4"}`,
           borderRadius: 14,
-          width: "100%",
-          maxWidth: 620,
+          width: modalWidth?.md || 640,
+          maxWidth: "92vw",
           maxHeight: "90vh",
           display: "flex",
           flexDirection: "column",
@@ -3857,8 +3827,8 @@
         background: C?.panel || "#FFFFFF",
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 14,
-        width: "100%",
-        maxWidth: 780,
+        width: modalWidth?.lg || 880,
+        maxWidth: "92vw",
         maxHeight: "85vh",
         display: "flex",
         flexDirection: "column",
@@ -4021,8 +3991,8 @@
         background: C?.panel || "#FFFFFF",
         border: `1px solid ${C?.line || "#DED6C4"}`,
         borderRadius: 14,
-        width: "100%",
-        maxWidth: 880,
+        width: modalWidth?.lg || 880,
+        maxWidth: "92vw",
         maxHeight: "88vh",
         display: "flex",
         flexDirection: "column",
@@ -4265,7 +4235,14 @@
         color: C?.inkSoft || "#6B7278",
         cursor: "pointer"
       }
-    }, "Fermer")))));
+    }, "Fermer")))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: !!confirmDeleteOpId,
+      title: "Supprimer l'opération",
+      message: "Supprimer définitivement cette opération engagée ?",
+      confirmLabel: "Supprimer",
+      onCancel: () => setConfirmDeleteOpId(null),
+      onConfirm: confirmDeleteOp
+    }));
   }
   exports.PendingOperationsView = PendingOperationsView;
   exports.OP_TYPES = OP_TYPES;

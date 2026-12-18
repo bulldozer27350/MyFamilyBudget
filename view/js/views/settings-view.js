@@ -14,7 +14,10 @@
   } = exports.computePivotBalance ? exports : window.BudgetApp || {};
   const {
     SectionCard,
-    EditableTable
+    EditableTable,
+    TabBar,
+    Toggle,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     HelpBadge
@@ -445,25 +448,19 @@
       /*#__PURE__*/React.createElement("div", { style: cardBoxStyle },
         /*#__PURE__*/React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 10 } },
           "Synchronisation automatique"),
-        /*#__PURE__*/React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 10 } },
-          /*#__PURE__*/React.createElement("input", {
-            type: "checkbox",
+        /*#__PURE__*/React.createElement("div", { style: { marginBottom: 10 } },
+          /*#__PURE__*/React.createElement(Toggle, {
             checked: !!syncSettings.syncOnStartup,
-            onChange: e => saveSyncSettings({ syncOnStartup: e.target.checked })
-          }),
-          /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: C?.ink || "#232A2E" } },
-            "Synchroniser au lancement de l'application")
+            onChange: v => saveSyncSettings({ syncOnStartup: v }),
+            label: "Synchroniser au lancement de l'application"
+          })
         ),
         /*#__PURE__*/React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" } },
-          /*#__PURE__*/React.createElement("label", { style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" } },
-            /*#__PURE__*/React.createElement("input", {
-              type: "checkbox",
-              checked: !!syncSettings.periodicSyncEnabled,
-              onChange: e => saveSyncSettings({ periodicSyncEnabled: e.target.checked })
-            }),
-            /*#__PURE__*/React.createElement("span", { style: { fontSize: 12.5, color: C?.ink || "#232A2E" } },
-              "Synchronisation périodique toutes les")
-          ),
+          /*#__PURE__*/React.createElement(Toggle, {
+            checked: !!syncSettings.periodicSyncEnabled,
+            onChange: v => saveSyncSettings({ periodicSyncEnabled: v }),
+            label: "Synchronisation périodique toutes les"
+          }),
           /*#__PURE__*/React.createElement("input", {
             type: "number",
             min: 1,
@@ -669,53 +666,30 @@
     }, []);
 
     if (loading) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: 20,
-          textAlign: "center",
-          color: C?.inkSoft || "#6B7278"
-        }
-      }, "Chargement des paramètres...");
+      return /*#__PURE__*/React.createElement(LoadingState, {
+        message: "Chargement des paramètres…"
+      });
     }
 
     const data = settingsData;
     const retireYear = data?.retireYear || 1985 + 64;
     const years = data?.years || [retireYear];
-    const TAB_STYLE = active => ({
-      padding: "7px 18px",
-      fontSize: 13,
-      fontWeight: 600,
-      cursor: "pointer",
-      borderBottom: active ? `2px solid ${C?.pine || "#2F5D50"}` : `2px solid transparent`,
-      color: active ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
-      background: "none",
-      border: "none",
-      transition: "all 0.15s"
-    });
     return /*#__PURE__*/React.createElement(SectionCard, {
       title: "Paramètres"
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        marginBottom: 22,
-        gap: 0
-      }
-    }, [{
-      key: "general",
-      label: "⚙️ Général"
-    }, {
-      key: "notifications",
-      label: "🔔 Notifications"
-    }, {
-      key: "bankConnection",
-      label: "🏦 Connexion bancaire"
-    }].map(t => /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      key: t.key,
-      onClick: () => setActiveTab(t.key),
-      style: TAB_STYLE(activeTab === t.key)
-    }, t.label))), activeTab === "general" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(TabBar, {
+      tabs: [{
+        key: "general",
+        label: "⚙️ Général"
+      }, {
+        key: "notifications",
+        label: "🔔 Notifications"
+      }, {
+        key: "bankConnection",
+        label: "🏦 Connexion bancaire"
+      }],
+      activeKey: activeTab,
+      onChange: setActiveTab
+    }), activeTab === "general" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 30,
@@ -1023,24 +997,11 @@
         flexWrap: "wrap",
         alignItems: "center"
       }
-    }, /*#__PURE__*/React.createElement("label", {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        cursor: "pointer"
-      }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!data?.settings?.sweepEnabled,
-      onChange: e => updateSettingsField("sweepEnabled", e.target.checked)
-    }), /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 12.5,
-        color: C?.ink || "#232A2E",
-        fontWeight: 600
-      }
-    }, "Activer le virement automatique")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      onChange: v => updateSettingsField("sweepEnabled", v),
+      label: "Activer le virement automatique"
+    }), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12,
         color: C?.inkSoft || "#6B7278",
@@ -1212,15 +1173,11 @@
       style: { fontSize: 12.5, color: "#B3261E", marginBottom: 12 }
     }, notifError),
 
-    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement("label", {
-      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.debitThresholdEnabled,
-      onChange: e => saveNotifField({ debitThresholdEnabled: e.target.checked })
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
-    }, "Débit important")), notifSettings?.debitThresholdEnabled && /*#__PURE__*/React.createElement("div", {
+      onChange: v => saveNotifField({ debitThresholdEnabled: v }),
+      label: "Débit important"
+    }), notifSettings?.debitThresholdEnabled && /*#__PURE__*/React.createElement("div", {
       style: { marginTop: 8, marginLeft: 26 }
     }, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginBottom: 6 }
@@ -1232,15 +1189,11 @@
       style: inputStyle
     }))),
 
-    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement("label", {
-      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.balanceFloorEnabled,
-      onChange: e => saveNotifField({ balanceFloorEnabled: e.target.checked })
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
-    }, "Solde du compte courant")), notifSettings?.balanceFloorEnabled && /*#__PURE__*/React.createElement("div", {
+      onChange: v => saveNotifField({ balanceFloorEnabled: v }),
+      label: "Solde du compte courant"
+    }), notifSettings?.balanceFloorEnabled && /*#__PURE__*/React.createElement("div", {
       style: { marginTop: 8, marginLeft: 26 }
     }, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginBottom: 6 }
@@ -1252,27 +1205,19 @@
       style: inputStyle
     }))),
 
-    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement("label", {
-      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.objectifReachableEnabled,
-      onChange: e => saveNotifField({ objectifReachableEnabled: e.target.checked })
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
-    }, "Objectif atteignable")), /*#__PURE__*/React.createElement("div", {
+      onChange: v => saveNotifField({ objectifReachableEnabled: v }),
+      label: "Objectif atteignable"
+    }), /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginLeft: 26, marginTop: 4 }
     }, "Prévient dès qu'un objectif devient entièrement couvert par ses comptes alloués.")),
 
-    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement("label", {
-      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.periodicExpenseDueEnabled,
-      onChange: e => saveNotifField({ periodicExpenseDueEnabled: e.target.checked })
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
-    }, "Échéance périodique à venir")), /*#__PURE__*/React.createElement("div", {
+      onChange: v => saveNotifField({ periodicExpenseDueEnabled: v }),
+      label: "Échéance périodique à venir"
+    }), /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginLeft: 26, marginTop: 4 }
     }, "Alerte avant le mois d'échéance d'une dépense récurrente non mensuelle (assurance, impôts…).")),
 
@@ -1280,15 +1225,11 @@
       style: { marginTop: 24, paddingTop: 18, borderTop: `1px solid ${C?.line || "#DED6C4"}` }
     }, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 8 }
-    }, "Plage horaire silencieuse"), /*#__PURE__*/React.createElement("label", {
-      style: { display: "flex", alignItems: "center", gap: 8, cursor: "pointer", marginBottom: 8 }
-    }, /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
+    }, "Plage horaire silencieuse"), /*#__PURE__*/React.createElement("div", { style: { marginBottom: 8 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.quietHoursEnabled,
-      onChange: e => saveNotifField({ quietHoursEnabled: e.target.checked })
-    }), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 12.5, color: C?.ink || "#232A2E", fontWeight: 600 }
-    }, "Suspendre les notifications automatiques la nuit")), notifSettings?.quietHoursEnabled && /*#__PURE__*/React.createElement("div", {
+      onChange: v => saveNotifField({ quietHoursEnabled: v }),
+      label: "Suspendre les notifications automatiques la nuit"
+    })), notifSettings?.quietHoursEnabled && /*#__PURE__*/React.createElement("div", {
       style: { display: "flex", gap: 16, marginLeft: 26, alignItems: "flex-end" }
     }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginBottom: 6 }

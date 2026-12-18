@@ -21,8 +21,17 @@
   } = exports.calculateDetailedFinancialTimeline ? exports : window.BudgetApp || {};
   const {
     SectionCard,
-    KPI
+    KPI,
+    Button,
+    ProgressBar,
+    EmptyState,
+    EditableTable
   } = exports.SectionCard ? exports : window.BudgetApp || {};
+  const {
+    radius,
+    space,
+    fontSize
+  } = exports.radius ? exports : window.BudgetApp || {};
   const {
     LineChartJS,
     AllocationChartJS,
@@ -77,22 +86,13 @@
         fontWeight: 600,
         color: C?.ink || "#232A2E"
       }
-    }, pct.toFixed(0), "%")), /*#__PURE__*/React.createElement("div", {
+    }, pct.toFixed(0), "%")), /*#__PURE__*/React.createElement(ProgressBar, {
+      value: pct,
+      color: color,
       style: {
-        height: 12,
-        background: C?.line || "#DED6C4",
-        borderRadius: 6,
-        overflow: "hidden",
         marginBottom: 4
       }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        height: "100%",
-        width: `${pct}%`,
-        background: color,
-        transition: "width 0.5s ease"
-      }
-    })), /*#__PURE__*/React.createElement("div", {
+    }), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
         color: C?.inkSoft || "#6B7278"
@@ -323,13 +323,10 @@
         value: "corr"
       }, "Correct"), /*#__PURE__*/React.createElement("option", {
         value: "opti"
-      }, "Optimiste")), /*#__PURE__*/React.createElement("button", {
-        onClick: exportCSV,
-        style: {
-          ...btnSmStyle,
-          color: C?.pine || "#2F5D50",
-          fontWeight: 600
-        }
+      }, "Optimiste")), /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "sm",
+        onClick: exportCSV
       }, "⬇ Exporter CSV"))
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -349,98 +346,61 @@
       style: {
         color: C?.pine || "#2F5D50"
       }
-    }, scenario === "pess" ? "pessimiste" : scenario === "opti" ? "optimiste" : "correct")), activeFilterCount > 0 && /*#__PURE__*/React.createElement("button", {
-      onClick: () => setFilters({}),
-      style: btnSmStyle
-    }, "✕ Réinitialiser les filtres")), events.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    }, scenario === "pess" ? "pessimiste" : scenario === "opti" ? "optimiste" : "correct")), activeFilterCount > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      onClick: () => setFilters({})
+    }, "✕ Réinitialiser les filtres")), events.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      message: "Aucun mouvement prévu avec les données actuelles."
+    }) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
-        color: C?.inkSoft || "#6B7278",
-        fontSize: 12.5
+        display: "grid",
+        gridTemplateColumns: `repeat(${columns.length}, minmax(90px, 1fr))`,
+        gap: space?.xs || 4,
+        marginBottom: space?.sm || 8
       }
-    }, "Aucun mouvement prévu avec les données actuelles.") : /*#__PURE__*/React.createElement("div", {
-      style: {
-        maxHeight: 520,
-        overflow: "auto",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 8
-      }
-    }, /*#__PURE__*/React.createElement("table", {
-      style: {
-        width: "100%",
-        borderCollapse: "collapse",
-        fontSize: 12,
-        minWidth: 980
-      }
-    }, /*#__PURE__*/React.createElement("thead", {
-      style: {
-        position: "sticky",
-        top: 0,
-        background: C?.panelAlt || "#EFEAE0",
-        zIndex: 1
-      }
-    }, /*#__PURE__*/React.createElement("tr", null, columns.map(col => /*#__PURE__*/React.createElement("th", {
+    }, columns.map(col => /*#__PURE__*/React.createElement("input", {
       key: col.key,
-      onClick: () => handleSort(col.key),
-      title: "Cliquer pour trier",
-      style: {
-        textAlign: col.align,
-        padding: "8px 7px",
-        color: sortConfig.key === col.key ? C?.pine || "#2F5D50" : C?.inkSoft || "#6B7278",
-        fontSize: 10.5,
-        textTransform: "uppercase",
-        letterSpacing: 0.3,
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        whiteSpace: "nowrap",
-        cursor: "pointer",
-        userSelect: "none"
-      }
-    }, col.label, sortConfig.key === col.key ? sortConfig.dir === "asc" ? " ▲" : " ▼" : ""))), /*#__PURE__*/React.createElement("tr", null, columns.map(col => /*#__PURE__*/React.createElement("th", {
-      key: col.key,
-      style: {
-        padding: "4px 7px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0"
-      }
-    }, /*#__PURE__*/React.createElement("input", {
       type: "text",
       value: filters[col.key] || "",
       onChange: e => setFilters(f => ({
         ...f,
         [col.key]: e.target.value
       })),
-      placeholder: "Filtrer…",
+      placeholder: `Filtrer ${col.label.toLowerCase()}…`,
       style: {
         width: "100%",
-        fontSize: 11,
-        padding: "3px 6px",
+        fontSize: fontSize?.xs || 11,
+        padding: "4px 6px",
         border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 4,
+        borderRadius: radius?.sm || 4,
         background: C?.panel || "#FFFFFF",
-        textAlign: col.align,
         boxSizing: "border-box"
       }
-    }))))), /*#__PURE__*/React.createElement("tbody", null, visibleEvents.length === 0 ? /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", {
-      colSpan: columns.length,
+    }))), /*#__PURE__*/React.createElement("div", {
       style: {
-        padding: "16px 7px",
-        textAlign: "center",
-        color: C?.inkSoft || "#6B7278"
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.md || 8,
+        padding: space?.sm || 8
       }
-    }, "Aucun mouvement ne correspond aux filtres.")) : visibleEvents.map((e, i) => /*#__PURE__*/React.createElement("tr", {
-      key: `${e.timestamp}-${i}`,
-      style: {
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`
-      }
-    }, columns.map(col => /*#__PURE__*/React.createElement("td", {
-      key: col.key,
-      style: {
-        padding: "7px",
-        textAlign: col.align,
-        whiteSpace: col.key === "date" ? "nowrap" : undefined,
-        fontFamily: col.numeric ? "'IBM Plex Mono', monospace" : undefined,
-        color: col.key === "amount" ? C?.brick || "#A8503C" : col.key === "comment" && !e.comment ? "transparent" : undefined
-      }
-    }, col.display(e)))))))), filteredSortedEvents.length > 60 && /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(EditableTable, {
+      columns: columns.map(col => ({
+        key: col.key,
+        label: col.label,
+        align: col.align,
+        type: "readonly",
+        mono: !!col.numeric,
+        sortable: true,
+        title: "Cliquer pour trier",
+        color: col.key === "amount" ? (C?.brick || "#A8503C") : undefined,
+        render: col.display
+      })),
+      rows: visibleEvents.map((e, i) => ({ ...e, id: `${e.timestamp}-${i}` })),
+      maxHeight: 520,
+      sortConfig: sortConfig,
+      onSort: handleSort,
+      emptyMessage: "Aucun mouvement ne correspond aux filtres."
+    }))), filteredSortedEvents.length > 60 && /*#__PURE__*/React.createElement("div", {
       style: {
         marginTop: 10,
         display: "flex",
@@ -449,9 +409,10 @@
         fontSize: 11.5,
         color: C?.inkSoft || "#6B7278"
       }
-    }, /*#__PURE__*/React.createElement("span", null, showAll ? `Affichage des ${filteredSortedEvents.length} mouvements` : `Affichage des 60 premiers mouvements sur ${filteredSortedEvents.length}`), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setShowAll(v => !v),
-      style: btnSmStyle
+    }, /*#__PURE__*/React.createElement("span", null, showAll ? `Affichage des ${filteredSortedEvents.length} mouvements` : `Affichage des 60 premiers mouvements sur ${filteredSortedEvents.length}`), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      onClick: () => setShowAll(v => !v)
     }, showAll ? "Réduire" : "Afficher tout")), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
@@ -559,16 +520,13 @@
         fontSize: 12.5,
         background: C?.panel || "#FFFFFF"
       }
-    }), isProjected && /*#__PURE__*/React.createElement("button", {
+    }), isProjected && /*#__PURE__*/React.createElement(Button, {
+      variant: "link",
+      size: "sm",
       onClick: () => setSimDate(todayISO),
       style: {
-        fontSize: 11,
-        color: C?.pine || "#2F5D50",
-        background: "none",
-        border: "none",
-        cursor: "pointer",
-        textDecoration: "underline",
-        padding: 0
+        padding: 0,
+        textDecoration: "underline"
       }
     }, "revenir à aujourd'hui")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -599,22 +557,17 @@
       value: "pie"
     }, "Camembert"), /*#__PURE__*/React.createElement("option", {
       value: "hist"
-    }, "Histogramme")))), viewMode === "bars" && /*#__PURE__*/React.createElement("div", {
+    }, "Histogramme")))), viewMode === "bars" && /*#__PURE__*/React.createElement(ProgressBar, {
+      segments: allocation.map(item => ({
+        pct: item.pct,
+        color: item.color,
+        title: `${item.label} : ${item.pct.toFixed(1)}%`
+      })),
+      height: 14,
       style: {
-        display: "flex",
-        height: 14,
-        borderRadius: 7,
-        overflow: "hidden",
         marginBottom: 16
       }
-    }, allocation.map(item => /*#__PURE__*/React.createElement("div", {
-      key: item.label,
-      style: {
-        width: `${item.pct}%`,
-        background: item.color
-      },
-      title: `${item.label} : ${item.pct.toFixed(1)}%`
-    }))), (viewMode === "pie" || viewMode === "hist") && /*#__PURE__*/React.createElement("div", {
+    }), (viewMode === "pie" || viewMode === "hist") && /*#__PURE__*/React.createElement("div", {
       style: {
         marginBottom: 16
       }
@@ -997,15 +950,10 @@
         justifyContent: "flex-end",
         marginBottom: 10
       }
-    }, /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: handleExportPatrimoinePDF,
-      style: {
-        ...btnSmStyle,
-        fontSize: 12,
-        padding: "6px 12px",
-        color: C?.pine || "#2F5D50",
-        fontWeight: 600
-      },
       title: "Ouvre un aperçu imprimable du bilan patrimonial — choisissez « Microsoft Print to PDF » dans la boîte d'impression pour l'enregistrer en PDF"
     }, "📄 Exporter le bilan (PDF)")), /*#__PURE__*/React.createElement("div", {
       style: {

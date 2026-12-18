@@ -20,6 +20,16 @@
     chargeMonthlyForYear,
     incomeMonthlyForYear
   } = exports.chargeMonthlyForYear ? exports : window.BudgetApp || {};
+  const {
+    LoadingState,
+    EmptyState,
+    EditableTable,
+    Button
+  } = exports.LoadingState ? exports : window.BudgetApp || {};
+  const {
+    Popover,
+    Modal
+  } = exports.Popover ? exports : window.BudgetApp || {};
   const inputStyle = {
     border: `1px solid ${C?.line || "#DED6C4"}`,
     borderRadius: 7,
@@ -649,6 +659,11 @@
     };
     const totalPrevu = rows.reduce((s, r) => s + r.monthly, 0);
     const totalReel = rows.reduce((s, r) => s + r.reel, 0);
+    if (loading) {
+      return /*#__PURE__*/React.createElement(LoadingState, {
+        message: "Chargement du pointage…"
+      });
+    }
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1217,23 +1232,15 @@
           whiteSpace: "nowrap"
         }
       }, "✕ Délier"))));
-    })))), panelLine && /*#__PURE__*/React.createElement("div", {
+    })))), panelLine && /*#__PURE__*/React.createElement(Popover, {
+      open: true,
+      onClose: () => setPanelLine(null),
+      width: 360,
       style: {
-        width: 360,
-        flexShrink: 0,
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 10,
-        background: C?.panel || "#FFFFFF",
-        display: "flex",
-        flexDirection: "column",
-        position: "fixed",
         top: panelTop ?? 16,
         left: panelLeft ?? 0,
         maxHeight: panelMaxHeight ?? "calc(100vh - 32px)",
-        transition: "top 0.15s ease-out",
-        overflow: "hidden",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
-        zIndex: 20
+        transition: "top 0.15s ease-out"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -1551,179 +1558,46 @@
         border: "none",
         cursor: "pointer"
       }
-    }, "Valider & Suivant ➔")))), showUnpointedModal && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.45)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: 20
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: "100%",
-        maxWidth: 760,
-        maxHeight: "85vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.navy || "#28394A",
-        textTransform: "capitalize"
-      }
-    }, "🔍 Dépenses bancaires non pointées — ", monthLabel), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, monthBankSummary.unpointedCount, " mouvement(s) non associé(s) au budget (", eur(monthBankSummary.unpointedExpenses), " de débits)")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowUnpointedModal(false),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 16
-      }
-    }, monthTxs.filter(t => !pointedTxIds.has(t.id)).length === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: {
-        textAlign: "center",
-        padding: 30,
-        color: C?.pine || "#2F5D50",
-        fontWeight: 600
-      }
-    }, "🎉 Toutes les transactions de ce mois sont associées à votre budget !") : /*#__PURE__*/React.createElement("table", {
-      style: {
-        width: "100%",
-        borderCollapse: "collapse",
-        fontSize: 12.5
-      }
-    }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
-      style: {
-        borderBottom: `2px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0"
-      }
-    }, /*#__PURE__*/React.createElement("th", {
-      style: {
-        padding: "8px 10px",
-        textAlign: "left",
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "Date"), /*#__PURE__*/React.createElement("th", {
-      style: {
-        padding: "8px 10px",
-        textAlign: "left",
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "Catégorie"), /*#__PURE__*/React.createElement("th", {
-      style: {
-        padding: "8px 10px",
-        textAlign: "left",
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "Libellé Relevé Bancaire"), /*#__PURE__*/React.createElement("th", {
-      style: {
-        padding: "8px 10px",
-        textAlign: "right",
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "Montant (€)"))), /*#__PURE__*/React.createElement("tbody", null, monthTxs.filter(t => !pointedTxIds.has(t.id)).sort((a, b) => a.date < b.date ? -1 : 1).map(tx => {
-      const cat = categories.find(c => c.id === tx.categoryId);
-      return /*#__PURE__*/React.createElement("tr", {
-        key: tx.id,
-        style: {
-          borderBottom: `1px solid ${C?.line || "#DED6C4"}`
-        }
-      }, /*#__PURE__*/React.createElement("td", {
-        style: {
-          padding: "9px 10px",
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: 11.5,
-          color: C?.inkSoft || "#6B7278",
-          whiteSpace: "nowrap"
-        }
-      }, tx.date), /*#__PURE__*/React.createElement("td", {
-        style: {
-          padding: "9px 10px",
-          fontSize: 12,
-          color: C?.inkSoft || "#6B7278",
-          whiteSpace: "nowrap"
-        }
-      }, cat?.label || "—"), /*#__PURE__*/React.createElement("td", {
-        style: {
-          padding: "9px 10px",
-          fontWeight: 600,
-          color: C?.ink || "#232A2E"
-        },
-        title: tx.label
-      }, tx.label), /*#__PURE__*/React.createElement("td", {
-        style: {
-          padding: "9px 10px",
-          textAlign: "right",
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontWeight: 700,
-          color: tx.amount < 0 ? C?.brick || "#A8503C" : C?.pine || "#2F5D50",
-          whiteSpace: "nowrap"
-        }
-      }, eurExact(tx.amount)));
-    })))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowUnpointedModal(false),
-      style: {
-        padding: "8px 18px",
-        borderRadius: 8,
-        fontSize: 12.5,
-        fontWeight: 700,
-        background: C?.navy || "#28394A",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "✓ Fermer")))));
+    }, "Valider & Suivant ➔")))), showUnpointedModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: () => setShowUnpointedModal(false),
+      size: "lg",
+      title: `🔍 Dépenses bancaires non pointées — ${monthLabel}`,
+      subtitle: `${monthBankSummary.unpointedCount} mouvement(s) non associé(s) au budget (${eur(monthBankSummary.unpointedExpenses)} de débits)`,
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        onClick: () => setShowUnpointedModal(false)
+      }, "✓ Fermer")
+    }, monthTxs.filter(t => !pointedTxIds.has(t.id)).length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      message: "🎉 Toutes les transactions de ce mois sont associées à votre budget !"
+    }) : /*#__PURE__*/React.createElement(EditableTable, {
+      columns: [{
+        key: "date",
+        label: "Date",
+        type: "readonly",
+        mono: true
+      }, {
+        key: "catLabel",
+        label: "Catégorie",
+        type: "readonly"
+      }, {
+        key: "label",
+        label: "Libellé Relevé Bancaire",
+        type: "readonly"
+      }, {
+        key: "amount",
+        label: "Montant (€)",
+        type: "readonly",
+        align: "right",
+        mono: true,
+        color: row => row.amount < 0 ? (C?.brick || "#A8503C") : (C?.pine || "#2F5D50"),
+        render: row => eurExact(row.amount)
+      }],
+      rows: monthTxs.filter(t => !pointedTxIds.has(t.id)).sort((a, b) => a.date < b.date ? -1 : 1).map(tx => ({
+        ...tx,
+        catLabel: categories.find(c => c.id === tx.categoryId)?.label || "—"
+      }))
+    })));
   }
   exports.PointageView = PointageView;
 })(typeof window !== 'undefined' ? window.BudgetApp = window.BudgetApp || {} : module.exports);

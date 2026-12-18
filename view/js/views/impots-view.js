@@ -12,8 +12,13 @@
   const {
     SectionCard,
     EditableTable,
-    KPI
+    KPI,
+    Button,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
+  const {
+    ConfirmDialog
+  } = exports.ConfirmDialog ? exports : window.BudgetApp || {};
   const {
     LineChartJS
   } = exports.LineChartJS ? exports : window.BudgetApp || {};
@@ -24,6 +29,7 @@
     const [impotsData, setImpotsData] = React.useState(null);
     const [loading, setLoading] = React.useState(true);
     const [error, setError] = React.useState(null);
+    const [confirmReset, setConfirmReset] = React.useState(false);
 
     // Charger les données via l'API asynchrone
     React.useEffect(() => {
@@ -77,28 +83,14 @@
     };
 
     const handleResetBrackets = () => {
-      if (window.confirm("Réinitialiser les tranches d'imposition au barème légal officiel français (0%, 11%, 30%, 41%, 45%) ?")) {
-        BudgetApp.BudgetApi.resetDefaultTaxBrackets().then(() => {
-          BudgetApp.BudgetApi.getImpots().then(setImpotsData);
-        });
-      }
+      setConfirmReset(true);
     };
 
     if (loading) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          minHeight: "60vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          color: C?.inkSoft || "#6B7278",
-          fontFamily: "sans-serif",
-          fontSize: 14
-        }
-      }, "Chargement des données fiscales…"));
+      return /*#__PURE__*/React.createElement(LoadingState, {
+        message: "Chargement des données fiscales…",
+        minHeight: "60vh"
+      });
     }
 
     if (error) {
@@ -257,18 +249,13 @@
       /*#__PURE__*/React.createElement(SectionCard, {
         title: "Barème progressif de l'impôt (par part)",
         subtitle: "Barème officiel français par défaut — tranches progressives calculées par part fiscale (quotient familial)",
-        right: /*#__PURE__*/React.createElement("button", {
-          type: "button",
+        right: /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          size: "sm",
           onClick: handleResetBrackets,
           style: {
-            fontSize: 12,
             color: C?.pine || "#2F5D50",
-            background: C?.pineSoft || "#E3ECE8",
-            border: `1px solid ${C?.line || "#DED6C4"}`,
-            borderRadius: 6,
-            padding: "6px 12px",
-            cursor: "pointer",
-            fontWeight: 600
+            background: C?.pineSoft || "#E3ECE8"
           }
         }, "↺ Rétablir barème officiel 2025/2026")
       },
@@ -507,7 +494,21 @@
             notes: ""
           }))
         })
-      )
+      ),
+      /*#__PURE__*/React.createElement(ConfirmDialog, {
+        open: confirmReset,
+        title: "Rétablir le barème officiel",
+        message: "Réinitialiser les tranches d'imposition au barème légal officiel français (0%, 11%, 30%, 41%, 45%) ?",
+        confirmLabel: "Réinitialiser",
+        danger: false,
+        onCancel: () => setConfirmReset(false),
+        onConfirm: () => {
+          setConfirmReset(false);
+          BudgetApp.BudgetApi.resetDefaultTaxBrackets().then(() => {
+            BudgetApp.BudgetApi.getImpots().then(setImpotsData);
+          });
+        }
+      })
     );
   }
 
