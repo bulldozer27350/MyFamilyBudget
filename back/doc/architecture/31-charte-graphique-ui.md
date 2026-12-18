@@ -4,7 +4,7 @@ Statut : 🟡 à valider
 
 Périmètre : exclusivement le front-end `view/` (vanilla JS + React, sans build). Aucun changement
 back-end. Ce document ne modifie aucun écran : il fixe les règles qui serviront ensuite à les
-reprendre un par un (chantier séparé, voir §12).
+reprendre un par un (chantier séparé, voir §15).
 
 Méthode : chaque constat ci-dessous s'appuie sur une occurrence réelle du dépôt, référencée
 `fichier.js:ligne`, relevée par lecture du code au moment de la rédaction (pas une supposition).
@@ -30,13 +30,27 @@ contextuel, bandeau système) — ne soit oublié par les règles retenues.
 | Lecture seule vs édition d'un tableau | `<table>` HTML natif en lecture seule, sans rapport visuel avec `EditableTable` | 7 fichiers avec `<table>` brut | `overview-view.js`, `cashflow-view.js`, `analyse-view.js`, `pointage-view.js` |
 | Palette d'un rapport imprimable | Palette parallèle, non dérivée des tokens, propre aux deux rapports | 12 couleurs supplémentaires, non réutilisées ailleurs | `amortization-report.js:170-198` : `#C9A227`, `#FFF9E6`, `#F1F6F3`, `#ECE6D8`, `#8A9096`, `#E4F0EA`, `#C9BFA6`, `#E7EEF8`, `#1F4E79`, `#FFF2D6`, `#7A5B00`, `#4A5257` |
 | Largeur réactive (mobile) des overlays | 3 fichiers seulement combinent une largeur cible **et** un plafond `vw` | 3 sur 9+ | `charges-panel.js`, `loans-panel.js`, `objectif-card.js` (`maxWidth: '92vw'`) ont le réflexe ; `sync-status-panel.js:268`, `import-view.js:414/1392`, `pointage-view.js:1575`, `pending-view.js` (9 modales) ne l'ont pas |
+| Bouton d'action primaire | 49 déclarations inline indépendantes, chacune avec son propre padding/rayon/taille | 49 occurrences, 12 fichiers | `analyse-view.js`, `cashflow-view.js`, `import-view.js`, `impots-view.js`, `overview-view.js`, `patrimoine-view.js`, `pending-view.js`, `pointage-view.js`, `retraite-view.js`, `settings-view.js`, `help-modal.js`, `sync-status-panel.js` ; un seul fichier a factorisé un composant `Button` local, non partagé : `loan-advice-panel.js:252` |
+| Espacement (`padding` inline) | Dizaines de paires voisines mais jamais égales | ex. `"8px 10px"` ×40, `"9px 10px"` ×15, `"8px 14px"` ×13, `"9px 14px"` ×14 | toutes vues confondues — même symptôme que les rayons, jamais traité |
+| Explication d'un champ/élément à l'utilisateur | 3 mécanismes concurrents : `title` HTML natif (infobulle navigateur, non stylée), `FieldHint` (infobulle stylée maison), mini-rendu markdown privé à l'aide en ligne | `title` : 120+ occurrences dans 10/10 vues ; `FieldHint` : 1 vue sur 10 | `FieldHint` : `ui-base.js:186`, utilisé uniquement par `patrimoine-view.js` ; `title` : toutes les vues (ex. `analyse-view.js` : 26 occurrences) ; mini-rendu markdown (gras/italique/code) : `help-modal.js:875` |
+| Onglets internes à un écran | Classe CSS dédiée jamais consommée, fonction de style dupliquée à l'identique | `.nav-tab-btn` (`components.css:196`) : 0 usage JS ; `TAB_STYLE` : 2 copies identiques | `analyse-view.js:1151` et `settings-view.js:684` définissent chacune leur propre `TAB_STYLE`, strictement identique à l'autre et aux règles mortes de `.nav-tab-btn` ; `help-modal.js` a un 2ᵉ patron de navigation, structurellement différent (liste latérale de sections, pas une barre horizontale) |
+| Bascule on/off (réglage booléen) | Composant `Switch` stylisé (pilule) **vs** case à cocher native, pour le même type de réglage | `Switch` : 1 implémentation, 1 fichier ; case à cocher native : 8+ réglages dans l'écran le plus concerné par les bascules | `charges-panel.js:87` (`Switch`) vs `settings-view.js` (8+ `type: "checkbox"`, dont `sweepEnabled` à la ligne 1034) |
+| Barre de progression / jauge | 3 implémentations indépendantes, hauteur/rayon/couleur de piste/durée de transition tous différents | 3 fichiers, 0 composant partagé | `objectif-card.js:128` (hauteur 10px, rayon 999 = pilule, piste `panelAlt`) ; `analyse-view.js:1575` (hauteur 8px, rayon 4px, piste `panelAlt`, transition 0.4s) ; `overview-view.js:88` (hauteur 12px, rayon 6px, piste **`line`** — plus foncée que les deux autres —, transition 0.5s) |
+| Iconographie | Aucun système d'icônes ; glyphes Unicode et emoji choisis au cas par cas, sans inventaire ni sens figé | `view/icons/` ne contient que la favicon de l'app | glyphes UI : `✕` (supprimer), `▾` (replier), `ⓘ` (aide) ; emoji de l'aide en ligne : 🚀 💡 🎯 ⏳, sans lien avec les glyphes ci-dessus ni entre eux |
+| État de chargement initial d'une vue | 3 rendus différents ; 3 vues sans aucun rendu (écran vide possible le temps du chargement) | 3 patrons + 3 vues muettes | `settings-view.js:671` (texte centré, `padding: 20`), `retraite-view.js:430` (bloc flex centré, `minHeight: 200px`), `impots-view.js:87` (bloc flex centré, `minHeight: 60vh`) ; aucun rendu conditionné à `loading` : `pointage-view.js`, `analyse-view.js`, `pending-view.js` |
+| Palette des graphiques (`charts.js`) | Réutilise correctement les 6 couleurs de marque, mais ajoute 6 couleurs supplémentaires non déclarées pour les séries multiples | 6 couleurs hors charte | `#D9534F`, `#D35400`, `#8E44AD`, `#6B3FA0`, `#17A2B8`, `#4A7C59` — légitime (5 tons sémantiques ne distinguent pas 10 catégories), mais ni nommées ni figées |
 
 Constat transverse : la quasi-totalité de l'interface est rendue en React avec des styles inline
 (`style={{...}}`), pas en CSS. Les tokens de couleur existent déjà et sont globalement bien
-respectés côté JS (`tokens.js`, objet `C`, repris en fallback partout : `C.pine || "#2F5D50"`).
-En revanche, **aucun token équivalent n'existe pour les rayons, ombres, z-index, largeurs figées,
-flous et durées d'animation** : chaque écran les invente localement, au pixel près, ce qui explique
-la dispersion ci-dessus bien plus qu'un manque de rigueur ponctuel.
+respectés côté JS (`tokens.js`, objet `C`, repris en fallback partout : `C.pine || "#2F5D50"`), et
+leur usage *sémantique* (pine=positif, brick=négatif, gold=attention) est déjà sain partout où il a
+été vérifié — y compris dans des composants non audités lors de la première version de ce document
+(`sync-status-panel.js:44-45`, `update-banner.js:48-49`, le bloc de verdict de
+`loan-advice-panel.js:416`). En revanche, **aucun token équivalent n'existe pour les rayons, ombres,
+z-index, largeurs figées, flous, espacements et durées d'animation**, et **aucun composant partagé
+n'existe pour le bouton, la bascule on/off, la jauge, l'état de chargement/vide, l'onglet interne ou
+l'info-bulle** : chaque écran les invente localement, au pixel près, ce qui explique la dispersion
+ci-dessus bien plus qu'un manque de rigueur ponctuel.
 
 ## 2. Principes directeurs
 
@@ -50,7 +64,7 @@ la dispersion ci-dessus bien plus qu'un manque de rigueur ponctuel.
    Les §5 à §9 fixent des grilles de décision explicites, applicables à tout nouvel écran sans
    déduction.
 4. **Zéro API navigateur native dans le code applicatif.** `window.alert`, `window.confirm`,
-   `window.prompt` sont interdits en dehors des deux rapports imprimables (§10, cas particulier).
+   `window.prompt` sont interdits en dehors des deux rapports imprimables (§9, cas particulier).
 5. **Le mobile n'est pas un cas particulier traité après coup.** Toute surface superposée
    (modale, tiroir, panneau contextuel) doit définir sa largeur cible **et** son plafond relatif au
    viewport dans la même déclaration.
@@ -111,6 +125,10 @@ const overlay = {
 const drawerWidth = { sm: 420, md: 560, lg: 720 }; // + maxWidth: "92vw" systématique
 const modalWidth  = { sm: 420, md: 640, lg: 880 }; // + maxWidth: "92vw" systématique
 const duration = { fast: "0.15s", base: "0.2s", slow: "0.25s" };
+const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 }; // padding/gap — remplace les
+                                                                   // paires voisines jamais égales
+                                                                   // relevées en §1 ("8px 10px" vs
+                                                                   // "9px 10px" vs "8px 14px"...)
 ```
 
 Ces constantes seront exportées par `tokens.js` au même titre que `C`, pour que chaque composant
@@ -118,7 +136,31 @@ partagé (§4) les consomme au lieu de recopier un chiffre. La valeur numérique
 token a été choisie en reprenant, à chaque fois que c'était possible, **la valeur déjà la plus
 fréquente dans le code existant** plutôt qu'une valeur arbitraire (ex. `blur(3px)`, largeur de
 tiroir 560px, voile `.55` proche de la moyenne des `.4/.45/.5/.65` relevés) — pour limiter l'écart
-visuel perçu par l'utilisateur au moment de la reprise des écrans.
+visuel perçu par l'utilisateur au moment de la reprise des écrans. `space` ne couvre que le
+`padding`/`gap` des composants ; les marges entre grands blocs de page (`SectionCard`, `KPI`)
+restent celles déjà en place (`marginBottom: 20/22`), non remises en cause.
+
+### 3.3 Palette catégorielle (graphiques multi-séries)
+
+Les 6 couleurs de marque (§3.1) distinguent un *statut* (positif/négatif/attention/neutre), pas des
+*catégories arbitraires* (ex. 8 postes de dépense sur un même graphique) — `charts.js` a donc
+raison d'en ajouter. La dispersion relevée en §1 ne porte pas sur ce principe, mais sur l'absence de
+liste figée : à déclarer une fois pour toutes dans `tokens.js`, en reprenant telles quelles les 6
+couleurs déjà utilisées (aucune n'est à inventer) :
+
+```js
+const chartCategorical = [
+  "#2F5D50", // pine (déjà utilisé comme 1er ton de marque)
+  "#A8503C", // brick
+  "#93802E", // gold
+  "#28394A", // navy
+  "#D9534F", "#D35400", "#8E44AD", "#6B3FA0", "#17A2B8", "#4A7C59" // tons déjà en usage dans charts.js
+];
+```
+
+Règle d'usage : un graphique à catégories pioche dans `chartCategorical`, dans l'ordre, sans sauter
+de ton ; un graphique à statut (positif/négatif/estimé) continue d'utiliser les tokens sémantiques
+du §3.1, jamais cette palette.
 
 ## 4. Composants partagés à faire exister (un seul par fonction)
 
@@ -131,10 +173,15 @@ visuel perçu par l'utilisateur au moment de la reprise des écrans.
 | `Popover` | Panneau contextuel flottant, non bloquant, ancré à un déclencheur, fermeture au clic extérieur | le panneau flottant déjà présent dans `pointage-view.js:1229` (bon pattern, à généraliser et nommer, pas à réinventer) |
 | `Banner` | Bandeau persistant en haut de page, non superposé par défaut | fusion de `update-banner.js` et du bandeau résumé de `sync-status-panel.js` (voir §8.3) |
 | `EditableTable` (existant, `ui-base.js`) | Tableau unique, lecture seule ou éditable selon les colonnes | tous les `<table>` HTML bruts hors rapports imprimables (§5) |
+| `Button` | Bouton d'action, 4 variantes (§10) | les 49 déclarations inline d'un bouton primaire (§1) ; base reprise de `loan-advice-panel.js:252` |
+| `Toggle` | Bascule on/off stylisée (§11) | le `Switch` de `charges-panel.js:87` (généralisé) et les cases à cocher natives utilisées pour un réglage booléen dans `settings-view.js` |
+| `ProgressBar` | Jauge de progression (§11) | les 3 implémentations indépendantes de `objectif-card.js`, `analyse-view.js`, `overview-view.js` |
+| `LoadingState` / `EmptyState` | Attente de données / liste vide (§12.3) | les 3 rendus différents de `settings-view.js`, `retraite-view.js`, `impots-view.js`, et l'absence de rendu dans `pointage-view.js`, `analyse-view.js`, `pending-view.js` |
+| `TabBar` | Barre d'onglets horizontale interne à un écran (§12.4) | les copies identiques de `TAB_STYLE` (`analyse-view.js:1151`, `settings-view.js:684`) et la classe CSS `.nav-tab-btn` jamais consommée |
 
-`SectionCard` et `KPI` (`ui-base.js`) sont déjà corrects et uniques — rien à changer, ils servent de
-patron de référence pour la manière de livrer un composant partagé (tokens en fallback, une seule
-implémentation, consommé par toutes les vues).
+`SectionCard`, `KPI` et `Field`/`EditableTable` (`ui-base.js`) sont déjà corrects et uniques — rien
+à changer, ils servent de patron de référence pour la manière de livrer un composant partagé
+(tokens en fallback, une seule implémentation, consommé par toutes les vues).
 
 ## 5. Tableaux : lecture seule vs édition
 
@@ -150,7 +197,7 @@ leur propre `<table>`).
 Exception assumée et documentée : les deux rapports imprimables (`amortization-report.js`,
 `patrimoine-report.js`) restent en HTML/CSS autonome, car ce sont des documents destinés à
 l'impression dans une fenêtre dédiée (`window.open` + `document.write`), pas des écrans interactifs
-— voir §10.
+— voir §9.
 
 ## 6. Liste d'entités : tuile ou tableau ?
 
@@ -163,7 +210,7 @@ Grille de décision, à appliquer sans exception à toute nouvelle liste de donn
 | Actions disponibles par élément | Plusieurs actions riches (voir détail, simuler, supprimer, dupliquer…) justifiant un tiroir de détail par élément | Une ou deux actions simples (modifier une cellule, supprimer la ligne) |
 | Hétérogénéité des éléments | Les éléments diffèrent fortement entre eux (ex. un prêt amortissable vs un prêt in fine) | Les éléments sont structurellement identiques (mêmes colonnes pour tous) |
 
-Application rétroactive (à traiter dans le chantier de reprise, §12, pas ici) : les prêts
+Application rétroactive (à traiter dans le chantier de reprise, §15, pas ici) : les prêts
 (`loans-panel.js`) et les objectifs (`objectif-card.js`) correspondent au profil « tuile » (peu de
 champs dominants, actions riches, forte hétérogénéité : prêt amortissable/in fine/relais, objectif
 d'épargne/de remboursement) — **ce choix est confirmé**, pas remis en cause. Les charges
@@ -256,7 +303,120 @@ règles :
   pas pu s'ouvrir) — c'est un message système du navigateur à propos du navigateur, pas un retour
   métier de l'application.
 
-## 10. Accessibilité et mobile — exigences communes aux nouveaux composants partagés
+## 10. Boutons
+
+**Règle unique : un seul composant `Button`, 4 variantes.** Base reprise du composant local déjà
+existant (`loan-advice-panel.js:252`), qui a déjà la bonne idée (un prop booléen pour la variante
+forte) — généralisé en 4 variantes plutôt qu'une seule :
+
+| Variante | Usage | Fond | Texte | Bordure |
+|---|---|---|---|---|
+| `primary` | L'action attendue de l'écran (« Enregistrer », « Ajouter une ligne ») — une seule par bloc visible à la fois | `pine` | blanc | aucune |
+| `secondary` | Action alternative, non destructive (« Annuler », « Exporter ») | `panel` (blanc) | `ink` | `line` |
+| `danger` | Action destructive dans son contexte propre (pas la confirmation elle-même, qui reste `ConfirmDialog`, §7.1) | `brick` ou `brickSoft` selon l'emphase voulue | `brick` ou blanc | selon le fond |
+| `link` | Action secondaire à très faible emphase, en ligne dans du texte ou une barre d'outils | transparent | `pine` | aucune |
+
+Taille et espacement : `padding` tiré de `space` (§3.2) — `"${space.sm}px ${space.md+2}px"` par
+défaut — et `radius.md` (§3.2), pas une valeur libre par bouton. `IconBtn` (`ui-base.js:237`, déjà
+correct et unique) reste le composant dédié aux boutons *icône seule* (ex. supprimer une ligne de
+tableau) — `Button` ne le remplace pas, il couvre les boutons avec un libellé textuel.
+
+## 11. Bascules on/off et barres de progression
+
+### 11.1 Bascule on/off (`Toggle`)
+
+Un réglage booléen (« activer la synchronisation automatique », « notifications activées ») utilise
+toujours le composant `Toggle` (généralisation du `Switch` déjà existant dans `charges-panel.js:87`
+— **pas** une case à cocher native, aussi correcte soit-elle fonctionnellement. Les 8+ cases à
+cocher de `settings-view.js` (ex. `sweepEnabled`, ligne 1034) sont exactement le cas d'usage visé
+par `Toggle` : c'est l'écran qui concentre le plus de réglages booléens de toute l'application, donc
+celui où l'incohérence actuelle (case native partout, sauf dans `charges-panel.js`) se voit le plus.
+Une case à cocher native reste légitime uniquement quand la sémantique est « sélectionner », pas
+« activer » (ex. sélection multiple de lignes dans un tableau pour une action groupée) — distinction
+à trancher au cas par cas lors de la reprise d'écran, pas ici.
+
+### 11.2 Barre de progression (`ProgressBar`)
+
+Un seul composant `ProgressBar`, paramétré par une liste de segments `{ pct, color }` (pour
+couvrir aussi bien une jauge mono-segment, ex. `overview-view.js`, qu'une jauge bicolore comme celle
+de `objectif-card.js:128`, liquide + illiquide). Valeurs figées une fois pour toutes (au lieu des 3
+jeux de hauteur/rayon/piste/transition relevés en §1) :
+
+```js
+const progressBar = {
+  height: 10,                               // valeur médiane des 3 relevées (8/10/12)
+  radius: radius.pill,                      // cohérent avec les badges (déjà en pilule, §3.1)
+  track: C.panelAlt,                        // écarte `line`, plus sombre et moins lisible en fond de jauge
+  transition: `width ${duration.slow} ease` // 0.25s, cohérent avec duration (§3.2)
+};
+```
+
+## 12. Aide en ligne, info-bulles et navigation interne (onglets)
+
+### 12.1 Info-bulle vs texte d'aide
+
+Deux mécanismes suffisent, chacun avec un rôle strict — le `title` HTML natif n'est **pas** éliminé,
+il est cantonné à son seul usage légitime :
+
+| Besoin | Mécanisme | Pourquoi |
+|---|---|---|
+| Désambiguïser un texte tronqué ou une abréviation (ex. l'en-tête d'une colonne resserrée) | `title` HTML natif | Coût nul, comportement natif acceptable pour un besoin aussi mineur ; déjà l'usage réel de `EditableTable` (`ui-base.js:348/358`) |
+| Expliquer une notion, une règle de calcul, un champ métier (tout ce qui dépasse la simple désambiguïsation) | `FieldHint` (`ui-base.js:186`), généralisé à toutes les vues qui en ont besoin, pas seulement `patrimoine-view.js` | Rendu stylé, cohérent avec la charte, déjà conçu pour ça |
+
+Un `title` qui contient une phrase explicative complète (pas juste un mot tronqué) est un signe qu'il
+aurait dû être un `FieldHint` — à corriger au fil de la reprise d'écran, pas listé exhaustivement ici
+(120+ occurrences, le détail appartient au backlog du chantier, §15).
+
+### 12.2 Aide en ligne (`help-modal.js`, `help-content.js`)
+
+Le mini-rendu markdown de `help-modal.js:875` (gras/italique/code via `dangerouslySetInnerHTML`)
+reste propre à l'aide en ligne — c'est le seul endroit de l'application qui a besoin de texte enrichi
+à partir d'une chaîne, et le dupliquer ailleurs serait prématuré tant qu'aucun autre écran n'en a
+l'usage. Seule obligation : la couleur codée en dur `#EFEAE0` du style inline du `<code>`
+(`help-modal.js:875`) doit devenir `C.panelAlt` (même valeur, conforme au §3.1, juste plus la
+dupliquer en hexadécimal).
+
+Les emoji utilisés comme puces (🚀 💡 🎯 ⏳) dans le contenu d'aide restent acceptés **dans ce
+contexte précis** (texte éditorial long, pas un composant d'interface) — ils ne sont pas soumis à la
+règle d'iconographie du §12.4, qui porte sur les glyphes d'interface (boutons, badges), pas sur la
+rédaction du contenu d'aide.
+
+### 12.3 État de chargement et liste vide
+
+Deux composants, toujours rendus avant tout autre contenu de la vue, jamais un écran silencieux :
+
+- `LoadingState` : bloc centré (`display: flex, minHeight` adapté au contexte — pleine vue ou
+  bloc interne), texte « Chargement en cours… », couleur `inkSoft`. Remplace les 3 rendus
+  divergents (`settings-view.js:671`, `retraite-view.js:430`, `impots-view.js:87`) et surtout
+  comble l'absence de rendu dans `pointage-view.js`, `analyse-view.js`, `pending-view.js` — ces
+  3 vues peuvent aujourd'hui afficher un écran vide le temps du premier chargement.
+- `EmptyState` : même structure, message contextualisé (reprend le réflexe déjà présent dans
+  `import-view.js:1668`, `emptyLabel: "Aucune transaction pour ce filtre."`), généralisé à toute
+  liste/tableau susceptible d'être vide.
+
+### 12.4 Onglets internes (`TabBar`) et iconographie
+
+Un seul composant `TabBar` reprend exactement le style déjà dupliqué à l'identique dans
+`analyse-view.js:1151` et `settings-view.js:684` (`TAB_STYLE`) — c'est la **bonne** apparence
+visuelle, déjà conforme à la classe CSS `.nav-tab-btn` (`components.css:196`) qu'elle finira par
+rendre inutile (à retirer du CSS une fois `TabBar` en place partout, pour ne pas garder une règle
+morte à côté du composant actif). Le système de navigation de `help-modal.js` (liste latérale de
+sections, pas une barre horizontale) reste un second patron légitime, propre à un navigateur d'aide
+multi-sections — documenté ici comme un choix assumé, pas un oubli à corriger.
+
+Iconographie : l'application n'a pas de bibliothèque d'icônes et n'en a pas besoin pour son volume
+actuel de glyphes (`✕`, `▾`, `ⓘ`, `⏳`). Ce document fige la liste existante comme l'inventaire
+officiel — un nouveau besoin d'icône réutilise un glyphe déjà en liste avant d'en introduire un
+nouveau, et toute introduction d'un nouveau glyphe est actée ici, dans ce tableau :
+
+| Glyphe | Signification figée | Premier usage |
+|---|---|---|
+| `✕` | Supprimer / fermer | `ui-base.js:412` (`IconBtn`, suppression de ligne) |
+| `▾` | Replier / déplier une section | `ui-base.js:298` (`SectionCard` repliable) |
+| `ⓘ` | Ouvrir une explication (`FieldHint`) | `ui-base.js:204` |
+| `⏳` | Donnée estimée ou en cours, pas encore validée | `analyse-view.js:1545` (contribution en cours), repris pour tout badge « estimé » |
+
+## 13. Accessibilité et mobile — exigences communes aux nouveaux composants partagés
 
 - Focus piégé et restitué (`Modal`, `Drawer`, `ConfirmDialog`) : à l'ouverture, le focus va au
   premier élément interactif ; à la fermeture, il revient au déclencheur. Fermeture possible par
@@ -268,11 +428,23 @@ règles :
 - Seuil mobile unique : `@media (max-width: 900px)`, déjà utilisé pour la sidebar
   (`layout.css:253`) — tout nouveau comportement « plein écran sous un seuil » (Drawer, Popover)
   réutilise ce même seuil plutôt que d'en introduire un autre.
+- `Toggle` (§11.1) porte `role="switch"` et `aria-checked`, pas seulement un style visuel sur une
+  case à cocher masquée — sans quoi un lecteur d'écran continue d'annoncer « case à cocher » pour un
+  composant qui se présente visuellement comme une bascule.
+- `TabBar` (§12.4) porte `role="tablist"` sur le conteneur et `role="tab"` + `aria-selected` sur
+  chaque bouton ; la navigation au clavier (flèches gauche/droite pour changer d'onglet) est gérée
+  une seule fois dans ce composant, pas réimplémentée par vue.
+- `LoadingState` (§12.3) porte `aria-live="polite"` pour être annoncé sans détourner le focus ;
+  `EmptyState` n'a pas besoin de `aria-live` (il remplace un contenu déjà présent, pas une mise à
+  jour silencieuse).
 
-## 11. Gouvernance — éviter que la dispersion ne revienne
+## 14. Gouvernance — éviter que la dispersion ne revienne
 
-- Les 7 composants partagés du §4 vivent dans un seul fichier (`view/js/components/overlays.js`,
-  à créer), au même titre que `ui-base.js` pour les formulaires/tableaux/cartes.
+- Les composants partagés *nouveaux* du §4 (`Modal`, `Drawer`, `ConfirmDialog`, `ToastProvider`,
+  `Popover`, `Banner`, `Button`, `Toggle`, `ProgressBar`, `LoadingState`, `EmptyState`, `TabBar`)
+  vivent dans un ou deux fichiers (`view/js/components/overlays.js` pour les 6 premiers,
+  `view/js/components/ui-base.js` étendu pour les 6 suivants, puisqu'ils prolongent directement ce
+  que ce fichier fait déjà pour `Field`/`EditableTable`/`SectionCard`/`KPI`).
 - Une revue de patch qui introduit un nouveau `position: 'fixed'`, un nouveau `window.alert`/
   `window.confirm`, ou une valeur de rayon/ombre/z-index en dur doit être refusée par principe,
   sauf dérogation documentée dans ce fichier (cas des rapports imprimables, §9).
@@ -280,11 +452,12 @@ règles :
   aucune des grilles de décision ci-dessus — il ne doit jamais devenir obsolète silencieusement,
   comme cela a pu arriver pour la cohérence visuelle initiale.
 
-## 12. Et après ce document
+## 15. Et après ce document
 
 Ce document ne modifie aucun écran. Il sert de référence au chantier de reprise des écrans
-(création des composants partagés du §4, extension de `tokens.js` du §3.2, puis écran par écran :
-remplacement des `window.alert`/`window.confirm`, convergence des largeurs/flous/z-index,
-convergence tuile/tableau là où la grille du §6 l'exige). Ce chantier sera séquencé en patchs
-indépendants dans un backlog dédié, sur le même principe que les chantiers RF/VT/DB/SILO déjà en
-place (voir `back/doc/architecture/README.md`) — non traité dans ce patch.
+(création des composants partagés du §4, extension de `tokens.js` des §3.2/§3.3, puis écran par
+écran : remplacement des `window.alert`/`window.confirm`, convergence des largeurs/flous/z-index,
+convergence tuile/tableau là où la grille du §6 l'exige, convergence bouton/bascule/jauge/état de
+chargement là où les §10 à §12 l'exigent). Ce chantier sera séquencé en patchs indépendants dans un
+backlog dédié, sur le même principe que les chantiers RF/VT/DB/SILO déjà en place (voir
+`back/doc/architecture/README.md`) — non traité dans ce patch.
