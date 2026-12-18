@@ -97,8 +97,6 @@ test.describe('Reinitialisation (POST /budget/reset)', () => {
     await page.goto(FRONT + '/overview.html');
     await waitForReactMount(page);
 
-    page.on('dialog', async d => { await d.accept(); });
-
     const backendResetCall = page.waitForResponse(
       res => (res.url().includes('/budget/reset') || res.url().includes('/api/v1/budget/reset')) && res.request().method() === 'POST',
       { timeout: 20000 }
@@ -106,6 +104,7 @@ test.describe('Reinitialisation (POST /budget/reset)', () => {
 
     const resetBtn = page.getByRole('button', { name: /r[ée]initialiser/i });
     await resetBtn.click();
+    await page.getByRole('dialog').getByRole('button', { name: /r[ée]initialiser/i }).click();
 
     const res = await backendResetCall;
     expect(res.status()).toBe(200);
