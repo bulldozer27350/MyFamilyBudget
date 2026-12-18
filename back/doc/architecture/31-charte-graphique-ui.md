@@ -39,6 +39,9 @@ contextuel, bandeau système) — ne soit oublié par les règles retenues.
 | Iconographie | Aucun système d'icônes ; glyphes Unicode et emoji choisis au cas par cas, sans inventaire ni sens figé | `view/icons/` ne contient que la favicon de l'app | glyphes UI : `✕` (supprimer), `▾` (replier), `ⓘ` (aide) ; emoji de l'aide en ligne : 🚀 💡 🎯 ⏳, sans lien avec les glyphes ci-dessus ni entre eux |
 | État de chargement initial d'une vue | 3 rendus différents ; 3 vues sans aucun rendu (écran vide possible le temps du chargement) | 3 patrons + 3 vues muettes | `settings-view.js:671` (texte centré, `padding: 20`), `retraite-view.js:430` (bloc flex centré, `minHeight: 200px`), `impots-view.js:87` (bloc flex centré, `minHeight: 60vh`) ; aucun rendu conditionné à `loading` : `pointage-view.js`, `analyse-view.js`, `pending-view.js` |
 | Palette des graphiques (`charts.js`) | Réutilise correctement les 6 couleurs de marque, mais ajoute 6 couleurs supplémentaires non déclarées pour les séries multiples | 6 couleurs hors charte | `#D9534F`, `#D35400`, `#8E44AD`, `#6B3FA0`, `#17A2B8`, `#4A7C59` — légitime (5 tons sémantiques ne distinguent pas 10 catégories), mais ni nommées ni figées |
+| Police de caractères (`fontFamily`) | `variables.css` déclare déjà `--font-serif`/`--font-mono`/`--font-sans`, mais `tokens.js` (objet `C`, consommé par le JS) n'expose aucun équivalent | 6+ fichiers recopient la chaîne en dur | `'Newsreader', serif` recopié tel quel dans `ui-base.js:309`, `objectif-card.js:126/207`, `loans-panel.js:148/302`, `tresorerie-header.js:64/76`, `help-modal.js:728/826/858` ; `'IBM Plex Mono', monospace` recopié dans `ui-base.js:78/121/385/456`, `loans-panel.js:129/230`, `charges-panel.js:159` |
+| Taille de police (`fontSize` inline) | 17 valeurs distinctes en usage, aucune échelle déclarée | 700+ occurrences | `11` (144×), `11.5` (100×), `12` (179×), `12.5` (127×), `13` (77×), `14` (30×), `10.5` (28×), `16`/`20` (22× chacun), `18`/`10` (18× chacun), `13.5` (10×), `15`/`22` (7× chacun), `17` (6×), `24` (5×), `9` (1×) — même symptôme que les rayons en style inline, jamais traité pour le texte |
+| État interactif d'un contrôle (survol / désactivé) | Chaque composant réimplémente son propre `onMouseEnter`/`onMouseLeave` ; l'opacité « désactivé » diverge déjà d'un fichier à l'autre | 8 fichiers pour le survol, 2 valeurs différentes pour l'opacité désactivée | Survol ad hoc : `ui-base.js:257-258` (`IconBtn`), `loans-panel.js`, `objectif-card.js`, `tresorerie-header.js`, `analyse-view.js`, `patrimoine-view.js`, `pointage-view.js`, `help-modal.js` ; opacité désactivée : `loans-panel.js:200` (`0.5`) vs `loan-advice-panel.js:269-270` (`0.6`) pour le même type de bouton |
 
 Constat transverse : la quasi-totalité de l'interface est rendue en React avec des styles inline
 (`style={{...}}`), pas en CSS. Les tokens de couleur existent déjà et sont globalement bien
@@ -47,10 +50,15 @@ leur usage *sémantique* (pine=positif, brick=négatif, gold=attention) est déj
 été vérifié — y compris dans des composants non audités lors de la première version de ce document
 (`sync-status-panel.js:44-45`, `update-banner.js:48-49`, le bloc de verdict de
 `loan-advice-panel.js:416`). En revanche, **aucun token équivalent n'existe pour les rayons, ombres,
-z-index, largeurs figées, flous, espacements et durées d'animation**, et **aucun composant partagé
-n'existe pour le bouton, la bascule on/off, la jauge, l'état de chargement/vide, l'onglet interne ou
-l'info-bulle** : chaque écran les invente localement, au pixel près, ce qui explique la dispersion
-ci-dessus bien plus qu'un manque de rigueur ponctuel.
+z-index, largeurs figées, flous, espacements, durées d'animation, polices et tailles de texte**, et
+**aucun composant partagé n'existe pour le bouton, la bascule on/off, la jauge, l'état de
+chargement/vide, l'onglet interne ou l'info-bulle**, ni de règle commune pour leurs états de survol
+ou de désactivation : chaque écran les invente localement, au pixel près, ce qui explique la
+dispersion ci-dessus bien plus qu'un manque de rigueur ponctuel. À l'inverse, le focus clavier est
+déjà traité une bonne fois pour toutes au niveau global (`base.css:36-44` : `input:focus`/
+`select:focus`/`textarea:focus` avec anneau `box-shadow` + bordure `pine`, `button:focus-visible`
+avec contour `pine`) — c'est le seul état d'interaction qui n'a *pas* besoin d'être repris dans les
+composants partagés du §4, qui doivent au contraire veiller à ne pas le recouvrir.
 
 ## 2. Principes directeurs
 
@@ -129,6 +137,14 @@ const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 }; // padding/gap 
                                                                    // paires voisines jamais égales
                                                                    // relevées en §1 ("8px 10px" vs
                                                                    // "9px 10px" vs "8px 14px"...)
+const controlState = {
+  hoverOverlay: "rgba(0, 0, 0, 0.05)",  // assombrissement constant au survol, quelle que soit la variante
+  activeOverlay: "rgba(0, 0, 0, 0.1)",  // idem au clic maintenu
+  disabledOpacity: 0.5                  // valeur déjà la plus répandue (loans-panel.js:200) — remplace
+                                         // le 0.5 vs 0.6 relevé en §1 ; ne s'applique jamais au focus
+                                         // clavier, déjà géré globalement (voir §1, constat transverse)
+};
+const toast = { visibleMs: 6000 }; // reprend tel quel le délai déjà en place dans pending-view.js:381
 ```
 
 Ces constantes seront exportées par `tokens.js` au même titre que `C`, pour que chaque composant
@@ -161,6 +177,44 @@ const chartCategorical = [
 Règle d'usage : un graphique à catégories pioche dans `chartCategorical`, dans l'ordre, sans sauter
 de ton ; un graphique à statut (positif/négatif/estimé) continue d'utiliser les tokens sémantiques
 du §3.1, jamais cette palette.
+
+### 3.4 Typographie
+
+Même lacune que le §3.2, mais pour le texte : `variables.css` déclare déjà trois familles de police
+(`--font-serif`, `--font-mono`, `--font-sans`, voir `variables.css:14-17`), correctement consommées
+par le CSS pur (`base.css:7`, `components.css:21/58/82`, `layout.css:94`) — mais `tokens.js` (objet
+`C`, consommé par le JS, qui porte l'essentiel de l'UI) n'en expose aucun équivalent, exactement le
+même défaut de miroir déjà relevé pour `navyDark`/`navyLight` en §3.1. Conséquence : 6+ fichiers
+recopient la chaîne `"'Newsreader', serif"` ou `"'IBM Plex Mono', monospace"` en dur (§1), et la
+taille de police (`fontSize` inline) n'a jamais eu d'échelle, d'où 17 valeurs différentes en usage
+(§1). À ajouter dans `tokens.js` (miroir dans `variables.css` déjà fait pour les familles, à créer
+pour l'échelle de taille) :
+
+```js
+const fontFamily = {
+  sans: "'Source Sans Pro', 'Helvetica Neue', Arial, sans-serif", // texte courant (= --font-sans)
+  serif: "'Newsreader', Georgia, serif", // titres de carte/tiroir, montants mis en avant (= --font-serif)
+  mono: "'IBM Plex Mono', monospace"     // valeurs numériques tabulaires (= --font-mono)
+};
+const fontSize = {
+  xs: 11,    // libellés secondaires, méta-information (valeur déjà la plus fréquente avec 12 : 144 occ.)
+  sm: 12.5,  // texte courant des tableaux et listes (valeur déjà la plus fréquente : 127 occ.)
+  base: 13,  // texte de corps standard
+  md: 16,    // sous-titres de section, montant mis en avant dans une carte
+  lg: 20,    // titre de tiroir/modale (`h3`)
+  xl: 24     // chiffre clé isolé (KPI), usage rare et volontairement distinct
+};
+```
+
+Règle d'usage : `fontFamily.serif` reprend l'usage déjà cohérent constaté dans le code (titres de
+tuile/tiroir, montants mis en avant) ; `fontFamily.mono` reste réservé aux valeurs numériques
+alignées en colonne (montants, taux) ; `fontFamily.sans` est la valeur par défaut, héritée du
+`<body>` (`base.css:7`), à ne préciser en JS que dans les rares cas où un ancêtre impose une autre
+police. `fontSize` ne couvre que le texte des composants partagés du §4 ; un texte déjà correctement
+dimensionné par une règle CSS existante (ex. `components.css`) n'est pas remis en cause par cette
+échelle. Comme pour les tokens du §3.2, l'échelle retient autant que possible une valeur déjà
+largement majoritaire dans le code existant plutôt qu'une valeur arbitraire, pour limiter l'écart
+visuel perçu lors de la reprise des écrans.
 
 ## 4. Composants partagés à faire exister (un seul par fonction)
 
@@ -264,7 +318,12 @@ reste donc largement en dessous.
 
 `pending-view.js:1397-1452` contient déjà une implémentation de toast correcte et complète (message + action optionnelle + fermeture), simplement locale à cette vue. Elle devient l'implémentation de
 référence du composant partagé, déplacée telle quelle (sans redesign) vers un module commun
-consommé par toutes les vues qui utilisaient `window.alert()` à la place (§1).
+consommé par toutes les vues qui utilisaient `window.alert()` à la place (§1). Deux comportements
+déjà présents dans cette implémentation de référence sont conservés à l'identique par
+`ToastProvider`, car ils sont implicites dans le code actuel et doivent être explicités pour ne pas
+se perdre lors du déplacement : fermeture automatique après `toast.visibleMs` (6000 ms, §3.2,
+`pending-view.js:381`) et un seul toast visible à la fois — un nouvel appel à `useToast()` remplace
+le toast en cours plutôt que de l'empiler (pas de file d'attente à introduire).
 
 ### 8.2 Pourquoi pas de bandeau en haut *et* de toast en bas pour la même information
 
@@ -317,9 +376,22 @@ forte) — généralisé en 4 variantes plutôt qu'une seule :
 | `link` | Action secondaire à très faible emphase, en ligne dans du texte ou une barre d'outils | transparent | `pine` | aucune |
 
 Taille et espacement : `padding` tiré de `space` (§3.2) — `"${space.sm}px ${space.md+2}px"` par
-défaut — et `radius.md` (§3.2), pas une valeur libre par bouton. `IconBtn` (`ui-base.js:237`, déjà
-correct et unique) reste le composant dédié aux boutons *icône seule* (ex. supprimer une ligne de
-tableau) — `Button` ne le remplace pas, il couvre les boutons avec un libellé textuel.
+défaut —, `fontSize.sm` (§3.4) et `radius.md` (§3.2), pas une valeur libre par bouton. `IconBtn`
+(`ui-base.js:237`, déjà correct et unique) reste le composant dédié aux boutons *icône seule* (ex.
+supprimer une ligne de tableau) — `Button` ne le remplace pas, il couvre les boutons avec un libellé
+textuel.
+
+États interactifs : `Button`, `IconBtn` et `Toggle` (§11.1) partagent la même mécanique d'état,
+tirée de `controlState` (§3.2) plutôt que réinventée par composant — c'est déjà l'esprit de
+l'implémentation actuelle d'`IconBtn` (`ui-base.js:257-258`, via `onMouseEnter`/`onMouseLeave`),
+généralisée aux trois composants au lieu d'être ad hoc à un seul :
+
+| État | Règle |
+|---|---|
+| Survol (hover) | Le fond s'assombrit de `controlState.hoverOverlay`, superposé à la couleur de fond de la variante (ex. `pine` + voile sombre pour `primary`, `transparent` + voile sombre pour `link`) |
+| Appui (active) | Idem avec `controlState.activeOverlay`, plus prononcé |
+| Désactivé (disabled) | `opacity: controlState.disabledOpacity` (0.5) et `cursor: 'default'`, jamais une autre valeur d'opacité par bouton (cas relevé en §1 : 0.5 vs 0.6) |
+| Focus clavier | Non réimplémenté : hérité de la règle globale `button:focus-visible` (`base.css:42-44`) déjà appliquée à tout élément `<button>`, y compris `Button`/`IconBtn`/`Toggle` dès lors qu'ils rendent un `<button>` natif |
 
 ## 11. Bascules on/off et barres de progression
 
@@ -333,7 +405,10 @@ par `Toggle` : c'est l'écran qui concentre le plus de réglages booléens de to
 celui où l'incohérence actuelle (case native partout, sauf dans `charges-panel.js`) se voit le plus.
 Une case à cocher native reste légitime uniquement quand la sémantique est « sélectionner », pas
 « activer » (ex. sélection multiple de lignes dans un tableau pour une action groupée) — distinction
-à trancher au cas par cas lors de la reprise d'écran, pas ici.
+à trancher au cas par cas lors de la reprise d'écran, pas ici. `Toggle` suit les mêmes états
+interactifs que `Button` (survol/appui/désactivé via `controlState`, focus hérité de la règle
+globale — §10) ; seul l'état « activé/désactivé » lui-même (le booléen piloté) lui est propre et
+reste porté par la couleur `pine`/`line` déjà en place dans `charges-panel.js:87`.
 
 ### 11.2 Barre de progression (`ProgressBar`)
 
@@ -437,6 +512,10 @@ nouveau, et toute introduction d'un nouveau glyphe est actée ici, dans ce table
 - `LoadingState` (§12.3) porte `aria-live="polite"` pour être annoncé sans détourner le focus ;
   `EmptyState` n'a pas besoin de `aria-live` (il remplace un contenu déjà présent, pas une mise à
   jour silencieuse).
+- Focus visible : déjà couvert globalement (`base.css:36-44`, §1) pour tout `<input>`/`<select>`/
+  `<textarea>` et tout `<button>` — aucun composant partagé du §4 ne doit redéfinir `outline` ou le
+  masquer ; `Modal`/`Drawer`/`ConfirmDialog` n'ont donc qu'à piéger et restituer le focus (ci-dessus),
+  pas à styler son indicateur visuel.
 
 ## 14. Gouvernance — éviter que la dispersion ne revienne
 
@@ -446,8 +525,10 @@ nouveau, et toute introduction d'un nouveau glyphe est actée ici, dans ce table
   `view/js/components/ui-base.js` étendu pour les 6 suivants, puisqu'ils prolongent directement ce
   que ce fichier fait déjà pour `Field`/`EditableTable`/`SectionCard`/`KPI`).
 - Une revue de patch qui introduit un nouveau `position: 'fixed'`, un nouveau `window.alert`/
-  `window.confirm`, ou une valeur de rayon/ombre/z-index en dur doit être refusée par principe,
-  sauf dérogation documentée dans ce fichier (cas des rapports imprimables, §9).
+  `window.confirm`, une valeur de rayon/ombre/z-index en dur, une famille ou une taille de police en
+  dur (`fontFamily`/`fontSize` hors `fontFamily.*`/`fontSize.*`, §3.4), ou un `onMouseEnter`/
+  `onMouseLeave`/`opacity` d'état ad hoc en dehors de `controlState` (§3.2) doit être refusée par
+  principe, sauf dérogation documentée dans ce fichier (cas des rapports imprimables, §9).
 - Ce document est mis à jour à chaque fois qu'un nouveau cas d'usage apparaît et ne rentre dans
   aucune des grilles de décision ci-dessus — il ne doit jamais devenir obsolète silencieusement,
   comme cela a pu arriver pour la cohérence visuelle initiale.
@@ -455,7 +536,7 @@ nouveau, et toute introduction d'un nouveau glyphe est actée ici, dans ce table
 ## 15. Et après ce document
 
 Ce document ne modifie aucun écran. Il sert de référence au chantier de reprise des écrans
-(création des composants partagés du §4, extension de `tokens.js` des §3.2/§3.3, puis écran par
+(création des composants partagés du §4, extension de `tokens.js` des §3.2/§3.3/§3.4, puis écran par
 écran : remplacement des `window.alert`/`window.confirm`, convergence des largeurs/flous/z-index,
 convergence tuile/tableau là où la grille du §6 l'exige, convergence bouton/bascule/jauge/état de
 chargement là où les §10 à §12 l'exigent). Ce chantier sera séquencé en patchs indépendants dans un
