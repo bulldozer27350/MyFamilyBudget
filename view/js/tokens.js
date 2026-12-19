@@ -18,6 +18,7 @@
     gold: "#93802E",
     goldSoft: "#F0EAD3",
     navy: "#28394A",
+    navySoft: "#E6ECF2",
     navyDark: "#1E2B38",
     navyLight: "#46586A",
     navyTextMuted: "#9FB0BE",

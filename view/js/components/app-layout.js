@@ -25,8 +25,12 @@
   } = exports.UpdateAvailableBanner ? exports : window.BudgetApp || {};
   const {
     ToastProvider,
-    ConfirmDialog
+    ConfirmDialog,
+    Banner
   } = exports.ToastProvider ? exports : window.BudgetApp || {};
+  const {
+    Button
+  } = exports.Button ? exports : window.BudgetApp || {};
   const NAV_ITEMS = [{
     key: "overview",
     label: "Vue d'ensemble",
@@ -542,37 +546,21 @@
     React.createElement(SyncStatusBanner, { onOpenReview: () => setSyncReviewOpen(true) }),
     React.createElement(UpdateAvailableBanner),
     /* ── Bannière première ouverture : vidéos disponibles ── */
-    showVideoWelcome && React.createElement("div", {
-      style: {
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        gap: 12, flexWrap: "wrap",
-        background: "#2F5D50", color: "#fff",
-        padding: "10px 20px", fontSize: 13, lineHeight: 1.4,
-        borderBottom: "2px solid #1E4038"
-      }
-    },
-      React.createElement("span", null, "🎬 ",
-        React.createElement("strong", null, "Bienvenue !"),
-        " Des vidéos tutoriels sont disponibles dans Aide en Ligne pour vous guider pas à pas."
-      ),
-      React.createElement("div", { style: { display: "flex", gap: 8, flexShrink: 0 } },
-        React.createElement("button", {
-          onClick: () => { dismissVideoWelcome(); openHelp("videos"); },
-          style: {
-            padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700,
-            background: "#fff", color: "#2F5D50", border: "none", cursor: "pointer"
-          }
-        }, "▶ Voir les vidéos"),
-        React.createElement("button", {
-          onClick: dismissVideoWelcome,
-          style: {
-            padding: "5px 10px", borderRadius: 20, fontSize: 12,
-            background: "rgba(255,255,255,0.15)", color: "#fff",
-            border: "1px solid rgba(255,255,255,0.3)", cursor: "pointer"
-          }
-        }, "✕")
-      )
-    ),
+    showVideoWelcome && (Banner
+      ? React.createElement(Banner, {
+          variant: "success",
+          onDismiss: dismissVideoWelcome,
+          actions: Button && React.createElement(Button, {
+            variant: "primary",
+            size: "sm",
+            pill: true,
+            onClick: () => { dismissVideoWelcome(); openHelp("videos"); }
+          }, "▶ Voir les vidéos")
+        }, React.createElement("span", null, "🎬 ",
+          React.createElement("strong", null, "Bienvenue !"),
+          " Des vidéos tutoriels sont disponibles dans Aide en Ligne pour vous guider pas à pas."
+        ))
+      : null),
     typeof children === "function" ? children({
       openHelp
     }) : children), 

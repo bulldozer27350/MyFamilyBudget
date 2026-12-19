@@ -67,10 +67,10 @@
    *  Couleurs par chapitre (badges, bordures…)
    * ─────────────────────────────────────────────────── */
   const CHAPTER_COLORS = {
-    ch0: { bg: "#E8F4FD", border: "#5BAEE0", text: "#1A5C87" },
-    ch1: { bg: "#FFF3E0", border: "#F5A623", text: "#7A4B00" },
-    ch2: { bg: "#E9F5EC", border: "#4CAF77", text: "#1A5C33" },
-    ch3: { bg: "#F3E8FD", border: "#9B59B6", text: "#5A1A87" }
+    ch0: { bg: C?.navySoft || "#E6ECF2", border: C?.navy || "#28394A", text: C?.navy || "#28394A" },
+    ch1: { bg: C?.goldSoft || "#F0EAD3", border: C?.gold || "#93802E", text: C?.gold || "#93802E" },
+    ch2: { bg: C?.pineSoft || "#E3ECE8", border: C?.pine || "#2F5D50", text: C?.pine || "#2F5D50" },
+    ch3: { bg: C?.brickSoft || "#F4E4DF", border: C?.brick || "#A8503C", text: C?.brick || "#A8503C" }
   };
 
   /* ───────────────────────────────────────────────────

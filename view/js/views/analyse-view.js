@@ -296,17 +296,17 @@
       const isProvisioned = ms.provisioned;
       let dotColor, textColor, bgColor;
       if (isDue) {
-        dotColor = "#DC2626";
-        textColor = "#DC2626";
-        bgColor = "#FEF2F2";
+        dotColor = (C?.brick || "#A8503C");
+        textColor = (C?.brick || "#A8503C");
+        bgColor = (C?.brickSoft || "#F4E4DF");
       } else if (isProvisioned) {
-        dotColor = "#16A34A";
-        textColor = "#16A34A";
-        bgColor = "#F0FDF4";
+        dotColor = (C?.pine || "#2F5D50");
+        textColor = (C?.pine || "#2F5D50");
+        bgColor = (C?.pineSoft || "#E3ECE8");
       } else {
-        dotColor = "#D97706";
-        textColor = "#D97706";
-        bgColor = "#FFFBEB";
+        dotColor = (C?.gold || "#93802E");
+        textColor = (C?.gold || "#93802E");
+        bgColor = (C?.goldSoft || "#F0EAD3");
       }
       const amtStr = (amount >= 0 ? "+" : "") + (eur ? eur(amount) : amount);
       return React.createElement("td", {
@@ -362,9 +362,9 @@
         React.createElement("strong", { style: { color: C?.ink || "#232A2E" } }, "Comment lire ce tableau ?"),
         React.createElement("br"),
         "Chaque ligne représente une charge périodique pour laquelle vous provisionnez de l'argent chaque mois. ",
-        React.createElement("span", { style: { color: "#16A34A", fontWeight: 600 } }, "● En vert"), " : la mensualité a bien été mise de côté ce mois-ci (provision confirmée). ",
-        React.createElement("span", { style: { color: "#D97706", fontWeight: 600 } }, "● En orange"), " : la mensualité n'a pas encore été provisionnée. ",
-        React.createElement("span", { style: { color: "#DC2626", fontWeight: 600 } }, "● En rouge"), " : c'est un mois d'échéance — l'argent sort du compte fictif. ",
+        React.createElement("span", { style: { color: (C?.pine || "#2F5D50"), fontWeight: 600 } }, "● En vert"), " : la mensualité a bien été mise de côté ce mois-ci (provision confirmée). ",
+        React.createElement("span", { style: { color: (C?.gold || "#93802E"), fontWeight: 600 } }, "● En orange"), " : la mensualité n'a pas encore été provisionnée. ",
+        React.createElement("span", { style: { color: (C?.brick || "#A8503C"), fontWeight: 600 } }, "● En rouge"), " : c'est un mois d'échéance — l'argent sort du compte fictif. ",
         React.createElement("br"),
         "Le montant affiché est ",
         React.createElement("strong", null, "positif (+)"),
@@ -797,15 +797,15 @@
           datasets: [{
             label: "Budget Prévu",
             data: monthlyCompareData.map(d => Math.round(d.budgeted)),
-            backgroundColor: "#2563EB33",
-            borderColor: "#2563EB",
+            backgroundColor: "rgba(40, 57, 74, 0.16)",
+            borderColor: (C?.navy || "#28394A"),
             borderWidth: 1.5,
             borderRadius: 4
           }, {
             label: "Réel Constaté (pointé)",
             data: monthlyCompareData.map(d => d.hasPointing ? Math.round(d.reel) : null),
-            backgroundColor: "#16A34A55",
-            borderColor: "#16A34A",
+            backgroundColor: "rgba(47, 93, 80, 0.25)",
+            borderColor: (C?.pine || "#2F5D50"),
             borderWidth: 1.5,
             borderRadius: 4
           }]
@@ -947,37 +947,37 @@
     const getStatusMeta = (status, kind = "charge") => {
       if (status === "match") return {
         label: "Conforme",
-        dot: "#2563EB",
-        bg: "#EFF6FF",
-        border: "#BFDBFE"
+        dot: (C?.navy || "#28394A"),
+        bg: (C?.navySoft || "#E6ECF2"),
+        border: (C?.navy || "#28394A")
       };
       if (status === "pending") return {
         label: "Non pointé",
-        dot: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A"
+        dot: (C?.gold || "#93802E"),
+        bg: (C?.goldSoft || "#F0EAD3"),
+        border: (C?.gold || "#93802E")
       };
       if (status === "economy") {
         return {
           label: kind === "revenu" ? "Surplus (+)" : "Économie (-)",
-          dot: "#16A34A",
-          bg: "#F0FDF4",
-          border: "#BBF7D0"
+          dot: (C?.pine || "#2F5D50"),
+          bg: (C?.pineSoft || "#E3ECE8"),
+          border: (C?.pine || "#2F5D50")
         };
       }
       if (status === "over") {
         return {
           label: kind === "revenu" ? "Déficit (-)" : "Dépassement (+)",
-          dot: "#DC2626",
-          bg: "#FEF2F2",
-          border: "#FECACA"
+          dot: (C?.brick || "#A8503C"),
+          bg: (C?.brickSoft || "#F4E4DF"),
+          border: (C?.brick || "#A8503C")
         };
       }
       return {
         label: status,
-        dot: "#666",
+        dot: (C?.inkSoft || "#6B7278"),
         bg: "#fff",
-        border: "#ccc"
+        border: (C?.line || "#DED6C4")
       };
     };
     const hdrCell = (key, label, align = "left") => ({
@@ -1141,14 +1141,14 @@
     });
     const originMeta = origin => origin === "pending" ? {
       label: "En attente",
-      dot: "#D97706",
-      bg: "#FFFBEB",
-      border: "#FDE68A"
+      dot: (C?.gold || "#93802E"),
+      bg: (C?.goldSoft || "#F0EAD3"),
+      border: (C?.gold || "#93802E")
     } : {
       label: "Comptabilisé",
-      dot: "#2563EB",
-      bg: "#EFF6FF",
-      border: "#BFDBFE"
+      dot: (C?.navy || "#28394A"),
+      bg: (C?.navySoft || "#E6ECF2"),
+      border: (C?.navy || "#28394A")
     };
     if (transactions.length === 0) {
       return /*#__PURE__*/React.createElement("div", {
@@ -1445,7 +1445,7 @@
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: 16,
         fontWeight: 700,
-        color: landingTotalReel > landingTotalBudget ? "#DC2626" : "#16A34A"
+        color: landingTotalReel > landingTotalBudget ? (C?.brick || "#A8503C") : (C?.pine || "#2F5D50")
       }
     }, eur(landingTotalReel))))), landingData.length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
@@ -1461,7 +1461,7 @@
     }, landingData.map(row => {
       const sm = getStatusMeta(row.status, row.kind);
       const pct = Math.min(100, row.budgeted > 0 ? row.reel / row.budgeted * 100 : 0);
-      const barColor = row.status === "match" ? "#2563EB" : row.status === "economy" ? "#16A34A" : row.status === "over" ? "#DC2626" : C?.line || "#DED6C4";
+      const barColor = row.status === "match" ? (C?.navy || "#28394A") : row.status === "economy" ? (C?.pine || "#2F5D50") : row.status === "over" ? (C?.brick || "#A8503C") : C?.line || "#DED6C4";
       return /*#__PURE__*/React.createElement("div", {
         key: row.id,
         style: {
@@ -1516,9 +1516,9 @@
       }, row.hasPendingContrib && /*#__PURE__*/React.createElement("span", {
         style: {
           fontSize: 10.5,
-          color: "#D97706",
-          background: "#FFFBEB",
-          border: "1px solid #FDE68A",
+          color: (C?.gold || "#93802E"),
+          background: (C?.goldSoft || "#F0EAD3"),
+          border: `1px solid ${C?.gold || "#93802E"}`,
           borderRadius: 6,
           padding: "1px 6px",
           fontWeight: 600,
@@ -1564,7 +1564,7 @@
         }
       }, /*#__PURE__*/React.createElement("span", null, pct.toFixed(1), "% consommé"), row.status !== "pending" && /*#__PURE__*/React.createElement("span", {
         style: {
-          color: row.status === "over" ? "#DC2626" : row.status === "economy" ? "#16A34A" : "#2563EB",
+          color: row.status === "over" ? (C?.brick || "#A8503C") : row.status === "economy" ? (C?.pine || "#2F5D50") : (C?.navy || "#28394A"),
           fontWeight: 600
         }
       }, row.reel >= row.budgeted ? "+" : "", eur(row.reel - row.budgeted))));
@@ -1629,7 +1629,7 @@
         textAlign: "right",
         fontSize: 11,
         fontWeight: 700,
-        color: "#2563EB",
+        color: (C?.navy || "#28394A"),
         background: C?.panelAlt || "#EFEAE0"
       }
     }, "Budget Prévu"), /*#__PURE__*/React.createElement("th", {
@@ -1638,7 +1638,7 @@
         textAlign: "right",
         fontSize: 11,
         fontWeight: 700,
-        color: "#16A34A",
+        color: (C?.pine || "#2F5D50"),
         background: C?.panelAlt || "#EFEAE0"
       }
     }, "Réel Pointé"), /*#__PURE__*/React.createElement("th", {
@@ -1664,7 +1664,7 @@
       const tolerance = Math.max(10, row.budgeted * 0.02);
       const status = !row.hasPointing ? "pending" : Math.abs(ecart) <= tolerance ? "match" : ecart < 0 ? "economy" : "over";
       const sm = getStatusMeta(status, "charge");
-      const ecartColor = status === "match" ? "#2563EB" : status === "economy" ? "#16A34A" : status === "over" ? "#DC2626" : C?.inkSoft || "#6B7278";
+      const ecartColor = status === "match" ? (C?.navy || "#28394A") : status === "economy" ? (C?.pine || "#2F5D50") : status === "over" ? (C?.brick || "#A8503C") : C?.inkSoft || "#6B7278";
       return /*#__PURE__*/React.createElement("tr", {
         key: row.monthISO,
         style: {
@@ -1681,14 +1681,14 @@
           padding: "8px 12px",
           textAlign: "right",
           fontFamily: "'IBM Plex Mono', monospace",
-          color: "#2563EB"
+          color: (C?.navy || "#28394A")
         }
       }, eur(row.budgeted)), /*#__PURE__*/React.createElement("td", {
         style: {
           padding: "8px 12px",
           textAlign: "right",
           fontFamily: "'IBM Plex Mono', monospace",
-          color: row.hasPointing ? "#16A34A" : C?.inkSoft || "#6B7278"
+          color: row.hasPointing ? (C?.pine || "#2F5D50") : C?.inkSoft || "#6B7278"
         }
       }, row.hasPointing ? eur(row.reel) : "—"), /*#__PURE__*/React.createElement("td", {
         style: {
@@ -1772,7 +1772,7 @@
       }
     }, "Aucune ligne budgétaire trouvée.")), displayDriftRows.map(row => {
       const sm = getStatusMeta(row.status, row.kind);
-      const ecartColor = row.status === "match" ? "#2563EB" : row.status === "economy" ? "#16A34A" : row.status === "over" ? "#DC2626" : C?.inkSoft || "#6B7278";
+      const ecartColor = row.status === "match" ? (C?.navy || "#28394A") : row.status === "economy" ? (C?.pine || "#2F5D50") : row.status === "over" ? (C?.brick || "#A8503C") : C?.inkSoft || "#6B7278";
       const cellS = {
         padding: "9px 10px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
@@ -1837,7 +1837,7 @@
           textAlign: "right",
           fontFamily: "'IBM Plex Mono', monospace",
           fontWeight: row.avg3m !== null ? 700 : 400,
-          color: row.avg3m !== null ? "#2563EB" : C?.inkSoft || "#6B7278"
+          color: row.avg3m !== null ? (C?.navy || "#28394A") : C?.inkSoft || "#6B7278"
         }
       }, row.avg3m !== null ? eur(row.avg3m) : "—", row.months > 0 && /*#__PURE__*/React.createElement("div", {
         style: {

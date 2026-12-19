@@ -13,7 +13,10 @@
   const {
     C,
     eurExact,
-    uid
+    uid,
+    radius,
+    space,
+    fontSize
   } = exports.C ? exports : window.BudgetApp || {};
   const {
     parseCSVText,
@@ -30,6 +33,8 @@
     SectionCard,
     EditableTable,
     Button,
+    Badge,
+    Callout,
     EmptyState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
@@ -222,12 +227,13 @@
       style: {
         color: C?.ink || "#232A2E"
       }
-    }, hasMore ? `${visibleRows.length} / ${filteredSorted.length}` : filteredSorted.length), activeFilterCount > 0 ? ` sur ${(rows || []).length}` : ""), activeFilterCount > 0 && /*#__PURE__*/React.createElement("button", {
+    }, hasMore ? `${visibleRows.length} / ${filteredSorted.length}` : filteredSorted.length), activeFilterCount > 0 ? ` sur ${(rows || []).length}` : ""), activeFilterCount > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: () => {
         setFilters({});
         externalFilters.forEach(ef => ef.onChange(""));
-      },
-      style: btnSmStyle
+      }
     }, "✕ Réinitialiser les filtres")), (rows || []).length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
         color: C?.inkSoft || "#6B7278",
@@ -287,12 +293,12 @@
         textAlign: "center",
         color: C?.inkSoft || "#6B7278"
       }
-    }, "Aucune ligne ne correspond aux filtres.")) : visibleRows.map(r => renderRow(r))))), hasMore && /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, "Aucune ligne ne correspond aux filtres.")) : visibleRows.map(r => renderRow(r))))), hasMore && /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: () => setVisibleCount(c => c + pageSize),
       style: {
-        ...btnSmStyle,
-        marginTop: 10
+        marginTop: space?.sm + 2 || 10
       }
     }, `Afficher ${Math.min(pageSize, filteredSorted.length - visibleRows.length)} ligne(s) de plus (${filteredSorted.length - visibleRows.length} restante(s))`));
   }
@@ -513,20 +519,11 @@
         fontSize: 12,
         color: C?.inkSoft || "#6B7278"
       }
-    }, "€"), splits.length > 1 && !isBalanced && reliquat > 0 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, "€"), splits.length > 1 && !isBalanced && reliquat > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "xs",
       onClick: () => fillRemaining(s.id),
-      title: "Ajuster avec le reste à ventiler",
-      style: {
-        fontSize: 10,
-        padding: "2px 5px",
-        borderRadius: 4,
-        border: `1px solid ${C?.pine || "#2F5D50"}`,
-        background: C?.pineSoft || "#E3ECE8",
-        color: C?.pine || "#2F5D50",
-        cursor: "pointer",
-        whiteSpace: "nowrap"
-      }
+      title: "Ajuster avec le reste à ventiler"
     }, "🪄 Reste"))), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 10px"
@@ -570,17 +567,13 @@
         padding: "8px 10px",
         textAlign: "center"
       }
-    }, splits.length > 1 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, splits.length > 1 && /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "xs",
       onClick: () => removeLine(s.id),
       style: {
-        background: "none",
         border: "none",
-        color: C?.brick || "#A8503C",
-        cursor: "pointer",
-        fontSize: 14,
-        fontWeight: 700,
-        padding: "2px 6px"
+        color: C?.brick || "#A8503C"
       },
       title: "Supprimer cette sous-ligne"
     }, "✕"))))))), /*#__PURE__*/React.createElement("div", {
@@ -590,18 +583,10 @@
         alignItems: "center",
         marginBottom: 16
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: addLine,
-      style: {
-        ...btnSmStyle,
-        padding: "6px 12px",
-        fontSize: 12,
-        fontWeight: 600,
-        color: C?.pine || "#2F5D50",
-        background: C?.pineSoft || "#E3ECE8",
-        borderColor: C?.pine || "#2F5D50"
-      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
+      onClick: addLine
     }, "➕ Ajouter une sous-ligne")), /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "12px 16px",
@@ -696,6 +681,7 @@
     const [importSummary, setImportSummary] = useState(null);
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [splitModalTx, setSplitModalTx] = useState(null);
+    const [rulePrompt, setRulePrompt] = useState(null);
 
     // --- Étape 4 : pagination serveur des transactions ---
     const TX_PAGE_SIZE = 100;
@@ -1149,25 +1135,14 @@
         display: "none"
       },
       onChange: e => handleFile(e.target.files[0])
-    })), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    })), /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "md",
       onClick: doSyncEnableBanking,
       disabled: isSyncing,
       title: "Récupère et importe les transactions récentes des comptes Enable Banking configurés",
       style: {
-        marginLeft: 10,
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "9px 16px",
-        borderRadius: 8,
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        cursor: isSyncing ? "not-allowed" : "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        color: isSyncing ? C?.inkSoft || "#6B7278" : C?.pine || "#2F5D50",
-        background: isSyncing ? C?.panelAlt || "#EFEAE0" : C?.pineSoft || "#E3ECE8",
-        opacity: isSyncing ? 0.7 : 1
+        marginLeft: space?.sm + 2 || 10
       }
     }, isSyncing ? "⏳ Synchronisation…" : "🏦 Synchroniser mes comptes"), syncMessage && /*#__PURE__*/React.createElement("div", {
       style: {
@@ -1261,51 +1236,29 @@
         gap: 10,
         alignItems: "center"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: doImport,
-      style: {
-        ...btnSmStyle,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        fontWeight: 600,
-        padding: "8px 16px"
-      }
-    }, "✓ Importer ", rawRows.length, " lignes"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      onClick: doImport
+    }, "✓ Importer ", rawRows.length, " lignes"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
       onClick: () => {
         setRawRows(null);
         setColRoles(null);
         setFileName("");
-      },
-      style: btnSmStyle
-    }, "Annuler"))), importSummary && /*#__PURE__*/React.createElement("div", {
+      }
+    }, "Annuler"))), importSummary && /*#__PURE__*/React.createElement(Callout, {
+      variant: importSummary.error ? "danger" : "success",
       style: {
-        fontSize: 12.5,
-        padding: "11px 16px",
-        borderRadius: 8,
-        background: importSummary.error ? C?.brickSoft || "#F4E4DF" : C?.pineSoft || "#E3ECE8",
-        color: importSummary.error ? C?.brick || "#A8503C" : C?.pine || "#2F5D50",
-        border: `1px solid ${importSummary.error ? C?.brick || "#A8503C" : C?.pine || "#2F5D50"}`,
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
         flexWrap: "wrap",
-        gap: 10
+        gap: space?.sm + 2 || 10
       }
-    }, /*#__PURE__*/React.createElement("div", null, importSummary.error || `${importSummary.imported} transaction(s) importée(s), ${importSummary.duplicates} doublon(s) déjà présent(s) ignoré(s), ${importSummary.autoCategorized} catégorisée(s) automatiquement.`), importSummary.ignoredDuplicates && importSummary.ignoredDuplicates.length > 0 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(true),
-      style: {
-        padding: "4px 10px",
-        borderRadius: 6,
-        fontSize: 11.5,
-        fontWeight: 700,
-        cursor: "pointer",
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none"
-      }
+    }, /*#__PURE__*/React.createElement("div", null, importSummary.error || `${importSummary.imported} transaction(s) importée(s), ${importSummary.duplicates} doublon(s) déjà présent(s) ignoré(s), ${importSummary.autoCategorized} catégorisée(s) automatiquement.`), importSummary.ignoredDuplicates && importSummary.ignoredDuplicates.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      onClick: () => setShowIgnoredModal(true)
     }, "🔍 Revoir les ", importSummary.duplicates, " doublon(s) ignoré(s)")), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement(Modal, {
       open: true,
       onClose: () => setShowIgnoredModal(false),
@@ -1391,19 +1344,10 @@
         padding: "9px 10px",
         textAlign: "center"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => forceImportDuplicate(tx),
-      style: {
-        padding: "4px 10px",
-        borderRadius: 6,
-        fontSize: 11.5,
-        fontWeight: 700,
-        cursor: "pointer",
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none"
-      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      onClick: () => forceImportDuplicate(tx)
     }, "➕ Importer quand même")))))))), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Catégories",
       subtitle: "Liste libre — créez les catégories de dépenses ou revenus nécessaires.",
@@ -1455,10 +1399,10 @@
       style: {
         marginBottom: 10
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: recalculateRules,
-      style: btnSmStyle
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      onClick: recalculateRules
     }, "↻ Réappliquer les règles aux transactions non catégorisées")), /*#__PURE__*/React.createElement(EditableTable, {
       columns: [{
         key: "matchText",
@@ -1504,17 +1448,12 @@
         { value: null, label: "Toutes" },
         { value: false, label: "⚠ Non catégorisées" },
         { value: true,  label: "✓ Catégorisées" }
-      ].map(opt => /*#__PURE__*/React.createElement("button", {
+      ].map(opt => /*#__PURE__*/React.createElement(Button, {
         key: String(opt.value),
-        type: "button",
-        onClick: () => { setTxCategorizedFilter(opt.value); setTxPage(0); },
-        style: {
-          fontSize: 12, padding: "4px 10px", borderRadius: 5, cursor: "pointer",
-          border: `1px solid ${txCategorizedFilter === opt.value ? (C?.pine || "#2F5D50") : (C?.line || "#DED6C4")}`,
-          background: txCategorizedFilter === opt.value ? (C?.pineSoft || "#E3ECE8") : (C?.panel || "#fff"),
-          fontWeight: txCategorizedFilter === opt.value ? 700 : 400,
-          color: C?.ink || "#232A2E"
-        }
+        variant: "secondary",
+        size: "sm",
+        active: txCategorizedFilter === opt.value,
+        onClick: () => { setTxCategorizedFilter(opt.value); setTxPage(0); }
       }, opt.label)),
       txLoading && /*#__PURE__*/React.createElement("span", {
         style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginLeft: 8 }
@@ -1659,81 +1598,102 @@
             gap: 8,
             flexWrap: "wrap"
           }
-        }, hasSplits ? /*#__PURE__*/React.createElement("span", {
-          style: {
-            fontSize: 12,
-            fontWeight: 700,
-            padding: "3px 8px",
-            borderRadius: 6,
-            background: C?.pineSoft || "#E3ECE8",
-            color: C?.pine || "#2F5D50",
-            border: `1px solid ${C?.pine || "#2F5D50"}`
-          }
+        }, hasSplits ? /*#__PURE__*/React.createElement(Badge, {
+          variant: "success",
+          pill: false
         }, `✂ Ventilée (${t.splits.length})`) : /*#__PURE__*/React.createElement("select", {
           value: t.categoryId || "",
           onChange: e => {
-            let ruleKeyword = null;
-            if (e.target.value) {
-              const suggestion = ruleKeyFromLabel(t.label);
-              const input = window.prompt(`Mot-clé à mémoriser pour classer automatiquement les prochaines transactions similaires dans cette catégorie. Laissez vide pour ne classer que cette transaction.`, suggestion);
-              ruleKeyword = input && input.trim() ? input.trim() : null;
+            const catId = e.target.value;
+            if (catId) {
+              setRulePrompt({
+                txId: t.id,
+                categoryId: catId,
+                keyword: ruleKeyFromLabel(t.label)
+              });
+            } else {
+              setTransactionCategory(t.id, catId, null);
             }
-            setTransactionCategory(t.id, e.target.value, ruleKeyword);
           },
           style: {
             fontSize: 12,
             padding: "4px 6px",
-            borderRadius: 5,
+            borderRadius: radius?.sm || 4,
             border: `1px solid ${C?.line || "#DED6C4"}`,
             cursor: "pointer",
             background: t.categoryId ? C?.panel || "#FFFFFF" : C?.goldSoft || "#F0EAD3"
           }
-        }, categoryOptions.map(o => /*#__PURE__*/React.createElement("option", o.value === "" ? { key: o.value, value: o.value } : { key: o.value, value: o.value }, o.label))), /*#__PURE__*/React.createElement("button", {
-          type: "button",
+        }, categoryOptions.map(o => /*#__PURE__*/React.createElement("option", o.value === "" ? { key: o.value, value: o.value } : { key: o.value, value: o.value }, o.label))), /*#__PURE__*/React.createElement(Button, {
+          variant: hasSplits ? "secondary" : "info",
+          size: "xs",
           onClick: () => setSplitModalTx(t),
-          title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories",
-          style: {
-            fontSize: 11.5,
-            padding: "3px 8px",
-            borderRadius: 5,
-            border: `1px solid ${C?.line || "#DED6C4"}`,
-            background: hasSplits ? C?.panelAlt || "#EFEAE0" : "#fff",
-            color: C?.navy || "#28394A",
-            cursor: "pointer",
-            fontWeight: 600,
-            whiteSpace: "nowrap"
-          }
+          title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories"
         }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"))));
       }
     }),
     /*#__PURE__*/React.createElement("div", {
       style: { display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginTop: 12 }
     },
-      /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "sm",
         disabled: txPage <= 0 || txLoading,
-        onClick: () => setTxPage(p => Math.max(0, p - 1)),
-        style: {
-          fontSize: 12, padding: "4px 12px", borderRadius: 5, cursor: txPage <= 0 ? "not-allowed" : "pointer",
-          border: `1px solid ${C?.line || "#DED6C4"}`, background: C?.panel || "#fff",
-          opacity: txPage <= 0 ? 0.5 : 1, color: C?.ink || "#232A2E"
-        }
+        onClick: () => setTxPage(p => Math.max(0, p - 1))
       }, "← Précédent"),
       /*#__PURE__*/React.createElement("span", {
         style: { fontSize: 12, color: C?.inkSoft || "#6B7278" }
       }, `Page ${txPage + 1} / ${txTotalPages}${txTotalElements > 0 ? ` (${txTotalElements} au total)` : ""}`),
-      /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "sm",
         disabled: txPage >= txTotalPages - 1 || txLoading,
-        onClick: () => setTxPage(p => Math.min(txTotalPages - 1, p + 1)),
-        style: {
-          fontSize: 12, padding: "4px 12px", borderRadius: 5,
-          cursor: txPage >= txTotalPages - 1 ? "not-allowed" : "pointer",
-          border: `1px solid ${C?.line || "#DED6C4"}`, background: C?.panel || "#fff",
-          opacity: txPage >= txTotalPages - 1 ? 0.5 : 1, color: C?.ink || "#232A2E"
-        }
+        onClick: () => setTxPage(p => Math.min(txTotalPages - 1, p + 1))
       }, "Suivant →")
-    )), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
+    )), rulePrompt && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Mémoriser une règle automatique",
+      subtitle: "Les prochaines transactions contenant ce mot-clé seront classées automatiquement dans cette catégorie.",
+      onClose: () => setRulePrompt(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => {
+            const { txId, categoryId } = rulePrompt;
+            setRulePrompt(null);
+            setTransactionCategory(txId, categoryId, null);
+          }
+        }, "Cette transaction uniquement"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          onClick: () => {
+            const { txId, categoryId, keyword } = rulePrompt;
+            const trimmed = keyword && keyword.trim() ? keyword.trim() : null;
+            setRulePrompt(null);
+            setTransactionCategory(txId, categoryId, trimmed);
+          }
+        }, "Enregistrer et classer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Mot-clé (laisser vide pour ne pas créer de règle) :"), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      autoFocus: true,
+      value: rulePrompt.keyword || "",
+      onChange: e => setRulePrompt(prev => prev ? { ...prev, keyword: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }))), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
       transaction: splitModalTx,
       categories: sortedCategories,
       onSave: async (txId, splits) => {

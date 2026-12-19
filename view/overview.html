@@ -96,14 +96,6 @@ function OverviewPage() {
       unsubscribe();
     };
   }, [useConstantEuros]);
-  if (!loaded || !overview) {
-    return /*#__PURE__*/React.createElement(LoadingState, {
-      minHeight: "100vh",
-      style: {
-        background: C?.paper || "#F6F3EC"
-      }
-    });
-  }
   return /*#__PURE__*/React.createElement(AppLayout, {
     currentSection: "overview",
     status: status,
@@ -114,22 +106,24 @@ function OverviewPage() {
     resetData: resetData
   }, ({
     openHelp
-  }) => /*#__PURE__*/React.createElement(OverviewView, {
-    data: overview.data,
-    years: overview.years,
-    useConstantEuros: overview.useConstantEuros,
-    fluxNetActuel: overview.fluxNetActuel,
-    patrimoineActuel: overview.patrimoineActuel,
-    retireYear: overview.retireYear,
-    patrimoine: overview.patrimoine,
-    pivotBalance: overview.pivotBalance,
-    retireCharges: overview.retireCharges,
-    totalPensions: overview.totalPensions,
-    retirePatrimoine: overview.retirePatrimoine,
-    fireRente: overview.fireRente,
-    financialOnlyRente: overview.financialOnlyRente,
-    openHelp: openHelp
-  }));
+  }) => (!loaded || !overview)
+    ? /*#__PURE__*/React.createElement(LoadingState)
+    : /*#__PURE__*/React.createElement(OverviewView, {
+        data: overview.data,
+        years: overview.years,
+        useConstantEuros: overview.useConstantEuros,
+        fluxNetActuel: overview.fluxNetActuel,
+        patrimoineActuel: overview.patrimoineActuel,
+        retireYear: overview.retireYear,
+        patrimoine: overview.patrimoine,
+        pivotBalance: overview.pivotBalance,
+        retireCharges: overview.retireCharges,
+        totalPensions: overview.totalPensions,
+        retirePatrimoine: overview.retirePatrimoine,
+        fireRente: overview.fireRente,
+        financialOnlyRente: overview.financialOnlyRente,
+        openHelp: openHelp
+      }));
 }
 ReactDOM.createRoot(document.getElementById("root")).render(/*#__PURE__*/React.createElement(OverviewPage, null));
   </script>

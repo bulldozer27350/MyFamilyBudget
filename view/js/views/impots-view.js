@@ -88,8 +88,7 @@
 
     if (loading) {
       return /*#__PURE__*/React.createElement(LoadingState, {
-        message: "Chargement des données fiscales…",
-        minHeight: "60vh"
+        message: "Chargement des données fiscales…"
       });
     }
 

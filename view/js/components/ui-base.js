@@ -521,6 +521,8 @@
   function Button({
     variant,
     primary,
+    active = false,
+    pill = false,
     onClick,
     disabled = false,
     type = "button",
@@ -530,8 +532,11 @@
     size = "md"
   }) {
     const [hovered, setHovered] = useState(false);
-    const [active, setActive] = useState(false);
-    const resolvedVariant = variant || (primary ? "primary" : "secondary");
+    const [isPressed, setIsPressed] = useState(false);
+    let resolvedVariant = variant || (primary ? "primary" : "secondary");
+    if (active && resolvedVariant === "secondary") {
+      resolvedVariant = "pineOutline";
+    }
 
     const variantStyles = {
       primary: {
@@ -544,10 +549,45 @@
         color: C.ink || "#232A2E",
         border: `1px solid ${C.line || "#DED6C4"}`
       },
+      ghost: {
+        background: "transparent",
+        color: C.inkSoft || "#6B7278",
+        border: `1px solid ${C.line || "#DED6C4"}`
+      },
+      pineOutline: {
+        background: C.pineSoft || "#E3ECE8",
+        color: C.pine || "#2F5D50",
+        border: `1px solid ${C.pine || "#2F5D50"}`
+      },
+      navy: {
+        background: C.navy || "#28394A",
+        color: "#FFFFFF",
+        border: `1px solid ${C.navy || "#28394A"}`
+      },
+      info: {
+        background: C.navySoft || "#E6ECF2",
+        color: C.navy || "#28394A",
+        border: `1px solid ${C.navy || "#28394A"}`
+      },
+      warning: {
+        background: C.goldSoft || "#F0EAD3",
+        color: C.gold || "#93802E",
+        border: `1px solid ${C.gold || "#93802E"}`
+      },
       danger: {
         background: C.brickSoft || "#F4E4DF",
         color: C.brick || "#A8503C",
         border: `1px solid ${C.brick || "#A8503C"}`
+      },
+      dangerSolid: {
+        background: C.brick || "#A8503C",
+        color: "#FFFFFF",
+        border: `1px solid ${C.brick || "#A8503C"}`
+      },
+      dashed: {
+        background: "transparent",
+        color: C.pine || "#2F5D50",
+        border: `1px dashed ${C.pine || "#2F5D50"}`
       },
       link: {
         background: "transparent",
@@ -556,11 +596,14 @@
       }
     };
     const vStyle = variantStyles[resolvedVariant] || variantStyles.secondary;
-    const pad = size === "sm"
-      ? `${space.xs + 1}px ${space.sm + 2}px`
-      : `${space.sm}px ${space.md + 2}px`;
+    const sizeMap = {
+      xs: { padding: `2px ${space.sm}px`, fontSize: fontSize.xs, borderRadius: radius.sm },
+      sm: { padding: `${space.xs + 1}px ${space.sm + 2}px`, fontSize: fontSize.sm, borderRadius: radius.md },
+      md: { padding: `${space.sm}px ${space.md + 2}px`, fontSize: fontSize.sm, borderRadius: radius.md }
+    };
+    const sStyle = sizeMap[size] || sizeMap.md;
 
-    const overlayShadow = !disabled && active
+    const overlayShadow = !disabled && isPressed
       ? `inset 0 0 0 999px ${controlState.activeOverlay}`
       : (!disabled && hovered ? `inset 0 0 0 999px ${controlState.hoverOverlay}` : undefined);
 
@@ -572,18 +615,18 @@
       onMouseEnter: () => !disabled && setHovered(true),
       onMouseLeave: () => {
         setHovered(false);
-        setActive(false);
+        setIsPressed(false);
       },
-      onMouseDown: () => !disabled && setActive(true),
-      onMouseUp: () => setActive(false),
+      onMouseDown: () => !disabled && setIsPressed(true),
+      onMouseUp: () => setIsPressed(false),
       style: {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
         gap: space.xs + 2,
-        padding: pad,
-        borderRadius: radius.md,
-        fontSize: fontSize.sm,
+        padding: sStyle.padding,
+        borderRadius: pill ? radius.pill : sStyle.borderRadius,
+        fontSize: sStyle.fontSize,
         fontWeight: fontWeight.medium,
         lineHeight: lineHeight.tight,
         cursor: disabled ? "default" : "pointer",
@@ -594,6 +637,76 @@
         ...style
       }
     }, children);
+  }
+
+  function Badge({
+    variant = "neutral",
+    size = "xs",
+    pill = true,
+    children,
+    title,
+    style
+  }) {
+    const tones = {
+      neutral: { background: C.panelAlt || "#EFEAE0", color: C.inkSoft || "#6B7278", border: `1px solid ${C.line || "#DED6C4"}` },
+      success: { background: C.pineSoft || "#E3ECE8", color: C.pine || "#2F5D50", border: `1px solid ${C.pine || "#2F5D50"}` },
+      warning: { background: C.goldSoft || "#F0EAD3", color: C.gold || "#93802E", border: `1px solid ${C.gold || "#93802E"}` },
+      danger: { background: C.brickSoft || "#F4E4DF", color: C.brick || "#A8503C", border: `1px solid ${C.brick || "#A8503C"}` },
+      info: { background: C.navySoft || "#E6ECF2", color: C.navy || "#28394A", border: `1px solid ${C.navy || "#28394A"}` },
+      solidSuccess: { background: C.pine || "#2F5D50", color: "#FFFFFF", border: `1px solid ${C.pine || "#2F5D50"}` },
+      solidDanger: { background: C.brick || "#A8503C", color: "#FFFFFF", border: `1px solid ${C.brick || "#A8503C"}` }
+    };
+    const tone = tones[variant] || tones.neutral;
+    const pad = size === "sm" ? `3px ${space.sm + 2}px` : `2px ${space.sm}px`;
+    return /*#__PURE__*/React.createElement("span", {
+      title: title,
+      style: {
+        display: "inline-flex",
+        alignItems: "center",
+        gap: space.xs,
+        padding: pad,
+        borderRadius: pill ? radius.pill : radius.sm,
+        fontSize: size === "sm" ? fontSize.sm : fontSize.xs,
+        fontWeight: fontWeight.medium,
+        lineHeight: lineHeight.tight,
+        whiteSpace: "nowrap",
+        ...tone,
+        ...style
+      }
+    }, children);
+  }
+
+  function Callout({
+    variant = "info",
+    title,
+    children,
+    actions,
+    style
+  }) {
+    const tones = {
+      info: { background: C.navySoft || "#E6ECF2", color: C.navy || "#28394A", borderColor: C.navy || "#28394A" },
+      success: { background: C.pineSoft || "#E3ECE8", color: C.pine || "#2F5D50", borderColor: C.pine || "#2F5D50" },
+      warning: { background: C.goldSoft || "#F0EAD3", color: C.gold || "#93802E", borderColor: C.gold || "#93802E" },
+      danger: { background: C.brickSoft || "#F4E4DF", color: C.brick || "#A8503C", borderColor: C.brick || "#A8503C" }
+    };
+    const tone = tones[variant] || tones.info;
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: tone.background,
+        color: tone.color,
+        border: `1px solid ${tone.borderColor}`,
+        borderLeft: `4px solid ${tone.borderColor}`,
+        borderRadius: radius.md,
+        padding: `${space.md}px ${space.lg}px`,
+        fontSize: fontSize.base,
+        lineHeight: lineHeight.base,
+        ...style
+      }
+    }, title && /*#__PURE__*/React.createElement("div", {
+      style: { fontWeight: fontWeight.strong, marginBottom: children ? space.xs : 0 }
+    }, title), children, actions && /*#__PURE__*/React.createElement("div", {
+      style: { marginTop: space.sm, display: "flex", gap: space.sm, flexWrap: "wrap" }
+    }, actions));
   }
 
   function Toggle({
@@ -700,7 +813,7 @@
 
   function LoadingState({
     message = "Chargement en cours…",
-    minHeight = 200,
+    minHeight = 260,
     style
   }) {
     return /*#__PURE__*/React.createElement("div", {
@@ -819,6 +932,8 @@
   exports.EditableTable = EditableTable;
   exports.KPI = KPI;
   exports.Button = Button;
+  exports.Badge = Badge;
+  exports.Callout = Callout;
   exports.Toggle = Toggle;
   exports.ProgressBar = ProgressBar;
   exports.LoadingState = LoadingState;

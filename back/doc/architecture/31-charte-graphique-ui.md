@@ -94,7 +94,7 @@ pratique mais n'était nulle part écrite noir sur blanc) :
 | Positif / validé / succès | `pine` / `pineSoft` | solde positif, badge de statut validé, bouton d'action constructive (« + Ajouter »), toast de succès |
 | Négatif / danger / suppression | `brick` / `brickSoft` | solde négatif, bouton/action destructive, badge d'alerte bloquante, toast d'erreur |
 | Attention / estimation / non bloquant | `gold` / `goldSoft` | badge « ⏳ Estimé », avertissement non bloquant, toast d'avertissement |
-| Information neutre / système | `navy` (+ `navyDark`, `navyLight`, `navyTextMuted`, `navyTextSubtle`) | bandeau système, toast neutre (information pure, aucun jugement positif/négatif) |
+| Information neutre / système | `navy` / `navySoft` (+ `navyDark`, `navyLight`, `navyTextMuted`, `navyTextSubtle`) | bandeau système, badge informatif, toast neutre, encart `Callout` informatif |
 | Texte et fond | `ink`, `inkSoft`, `paper`, `panel`, `panelAlt`, `line` | texte principal/secondaire, fonds de carte, séparateurs |
 
 Règle de non-régression : `C` (`tokens.js`) et `:root` (`variables.css`) doivent rester des miroirs
@@ -380,24 +380,54 @@ règles :
   pas pu s'ouvrir) — c'est un message système du navigateur à propos du navigateur, pas un retour
   métier de l'application.
 
-## 10. Boutons
+## 10. Boutons, badges et encarts
 
-**Règle unique : un seul composant `Button`, 4 variantes.** Base reprise du composant local déjà
-existant (`loan-advice-panel.js:252`), qui a déjà la bonne idée (un prop booléen pour la variante
-forte) — généralisé en 4 variantes plutôt qu'une seule :
+### 10.1 Boutons (`Button`)
+
+**Règle unique : un seul composant `Button` couvrant l'ensemble des variantes, tailles et formes utilisées dans l'application.** Aucun `<button>` applicatif ne redéfinit localement ses couleurs, rayons ou paddings (hors `IconBtn` et `TabBar`).
 
 | Variante | Usage | Fond | Texte | Bordure |
 |---|---|---|---|---|
-| `primary` | L'action attendue de l'écran (« Enregistrer », « Ajouter une ligne ») — une seule par bloc visible à la fois | `pine` | blanc | aucune |
-| `secondary` | Action alternative, non destructive (« Annuler », « Exporter ») | `panel` (blanc) | `ink` | `line` |
-| `danger` | Action destructive dans son contexte propre (pas la confirmation elle-même, qui reste `ConfirmDialog`, §7.1) | `brick` ou `brickSoft` selon l'emphase voulue | `brick` ou blanc | selon le fond |
-| `link` | Action secondaire à très faible emphase, en ligne dans du texte ou une barre d'outils | transparent | `pine` | aucune |
+| `primary` | Action attendue de l'écran (« Enregistrer », « + Ajouter », « Valider ») | `pine` | blanc | `pine` |
+| `secondary` | Action alternative standard (« Annuler », « Exporter », « Fermer ») | `panel` (blanc) | `ink` | `line` |
+| `ghost` | Action discrète ou neutre (« Réinitialiser filtre », « Masquer ») | transparent | `inkSoft` | `line` |
+| `pineOutline` | Action constructive secondaire / filtre actif / action positive en tableau | `pineSoft` | `pine` | `pine` |
+| `navy` | Action système / navigation forte | `navy` | blanc | `navy` |
+| `info` | Action informative / détail / consultation | `navySoft` | `navy` | `navy` |
+| `warning` | Action d'avertissement / vérification / remise en attente | `goldSoft` | `gold` | `gold` |
+| `danger` | Action destructive douce (ligne de tableau, suppression contextuelle) | `brickSoft` | `brick` | `brick` |
+| `dangerSolid` | Confirmation destructive forte (`ConfirmDialog`, écrasement) | `brick` | blanc | `brick` |
+| `dashed` | Bouton d'ajout en bas de liste (« + Ajouter une ventilation… ») | transparent | `pine` | `1px dashed pine` |
+| `link` | Action secondaire inline à très faible emphase | transparent | `pine` | transparente |
 
-Taille et espacement : `padding` tiré de `space` (§3.2) — `"${space.sm}px ${space.md+2}px"` par
-défaut —, `fontSize.sm` (§3.4) et `radius.md` (§3.2), pas une valeur libre par bouton. `IconBtn`
-(`ui-base.js:237`, déjà correct et unique) reste le composant dédié aux boutons *icône seule* (ex.
-supprimer une ligne de tableau) — `Button` ne le remplace pas, il couvre les boutons avec un libellé
-textuel.
+Tailles (`size`) et forme (`pill`, `active`) :
+- `size="xs"` : `padding: 2px 8px`, `fontSize.xs` (11px), `radius.sm` (4px) — actions compactes dans les cellules de tableau (`Import`, `Pending`, `Pointage`).
+- `size="sm"` : `padding: 5px 10px`, `fontSize.sm` (12.5px), `radius.md` (8px) — barres d'outils, actions secondaires.
+- `size="md"` (défaut) : `padding: 8px 14px`, `fontSize.sm` (12.5px), `radius.md` (8px) — boutons principaux de page et de modale.
+- `pill={true}` : force `borderRadius: radius.pill` (999px) pour les boutons-filtres ou bascules de période.
+- `active={true}` : bascule automatiquement un bouton `secondary` en `pineOutline` (état sélectionné homogène).
+
+`IconBtn` (`ui-base.js`, déjà correct et unique) reste le composant dédié aux boutons *icône seule* (`✕`, `✏️`).
+
+### 10.2 Badges et pilules (`Badge`)
+
+Un seul composant `Badge` fige les pastilles de statut et étiquettes (plus de styles inline divergents entre tableaux) :
+
+| Variante | Fond | Texte | Bordure | Usage |
+|---|---|---|---|---|
+| `neutral` | `panelAlt` | `inkSoft` | `line` | Statut neutre, catégorie par défaut, compteur |
+| `success` | `pineSoft` | `pine` | `pine` (subtile ou pleine) | Validé, pointé, ventilé, règle active |
+| `warning` | `goldSoft` | `gold` | `gold` | En attente, estimé, écart non bloquant |
+| `danger` | `brickSoft` | `brick` | `brick` | Erreur, retard, chèque dépassé |
+| `info` | `navySoft` | `navy` | `navy` | Information contextuelle, mode spécial |
+| `solidSuccess` | `pine` | blanc | `pine` | Indicateur fort validé |
+| `solidDanger` | `brick` | blanc | `brick` | Indicateur fort critique |
+
+Tailles : `size="xs"` (compact dans les tableaux) et `size="sm"` (cartes/en-têtes), `pill={true}` par défaut (`radius.pill` ou `radius.sm` si `pill={false}`).
+
+### 10.3 Encarts contextuels (`Callout`)
+
+Tout bloc d'alerte, d'avertissement ou d'information intégré dans une vue ou une modale utilise `Callout` (`variant`: `"info"` | `"success"` | `"warning"` | `"danger"`), qui applique strictement la palette `navySoft`/`navy`, `pineSoft`/`pine`, `goldSoft`/`gold` ou `brickSoft`/`brick`. **Aucune couleur hexadécimale hors `tokens.js` (`#D97706`, `#FFFBEB`, `#16A34A`, `#2563EB`, `#DC2626`, etc.) n'est autorisée.**
 
 États interactifs : `Button`, `IconBtn` et `Toggle` (§11.1) partagent la même mécanique d'état,
 tirée de `controlState` (§3.2) plutôt que réinventée par composant — c'est déjà l'esprit de
@@ -478,11 +508,7 @@ rédaction du contenu d'aide.
 
 Deux composants, toujours rendus avant tout autre contenu de la vue, jamais un écran silencieux :
 
-- `LoadingState` : bloc centré (`display: flex, minHeight` adapté au contexte — pleine vue ou
-  bloc interne), texte « Chargement en cours… », couleur `inkSoft`. Remplace les 3 rendus
-  divergents (`settings-view.js:671`, `retraite-view.js:430`, `impots-view.js:87`) et surtout
-  comble l'absence de rendu dans `pointage-view.js`, `analyse-view.js`, `pending-view.js` — ces
-  3 vues peuvent aujourd'hui afficher un écran vide le temps du premier chargement.
+- `LoadingState` : **toujours rendu à l'intérieur d'`AppLayout`** (le menu latéral reste visible sur les 10 pages, y compris `overview.html`), bloc centré dans la zone de contenu (`minHeight: 260`), texte « Chargement en cours… », couleur `inkSoft`. Aucune page ne doit masquer `AppLayout` ni afficher un texte `"Chargement…"` inline hors `LoadingState`.
 - `EmptyState` : même structure, message contextualisé (reprend le réflexe déjà présent dans
   `import-view.js:1668`, `emptyLabel: "Aucune transaction pour ce filtre."`), généralisé à toute
   liste/tableau susceptible d'être vide.

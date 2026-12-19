@@ -19,7 +19,8 @@
     Field,
     PercentField,
     FieldHint,
-    Button
+    Button,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     Drawer,
@@ -780,13 +781,9 @@
           borderRadius: 4
         }
       }, "Euros constants (réglage de la vue principale)"))
-    }, !loaded ? /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: C?.inkSoft || "#6B7278",
-        fontFamily: "sans-serif",
-        padding: 24
-      }
-    }, "Chargement…") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(InteractivePlacementChart, {
+    }, !loaded ? /*#__PURE__*/React.createElement(LoadingState, {
+      minHeight: 140
+    }) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(InteractivePlacementChart, {
       points: evolution?.points || [],
       todayTimestamp: evolution?.todayTimestamp
     }), /*#__PURE__*/React.createElement("div", {
@@ -887,13 +884,7 @@
       return placements.find(p => p.id === selectedPlacementId) || null;
     }, [placements, selectedPlacementId, isAddingNew, draftPlacement]);
     if (!loaded || !model) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          color: C?.inkSoft || "#6B7278",
-          fontFamily: "sans-serif",
-          padding: 24
-        }
-      }, "Chargement…");
+      return /*#__PURE__*/React.createElement(LoadingState, null);
     }
     const {
       transfers,

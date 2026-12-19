@@ -14,7 +14,8 @@
   } = exports.C ? exports : window.BudgetApp || {};
   const {
     SectionCard,
-    EditableTable
+    EditableTable,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     ChargesPanel
@@ -55,13 +56,7 @@
       };
     }, [useConstantEuros]);
     if (!loaded || !model) {
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          color: C?.inkSoft || "#6B7278",
-          fontFamily: "sans-serif",
-          padding: 24
-        }
-      }, "Chargement…");
+      return /*#__PURE__*/React.createElement(LoadingState, null);
     }
     const {
       incomes,

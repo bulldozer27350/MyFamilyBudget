@@ -15,12 +15,22 @@
     eurExact,
     uid,
     modalWidth,
+    radius,
+    space,
+    fontSize,
     fontWeight
   } = exports.C ? exports : window.BudgetApp || {};
   const {
     useToast,
-    ConfirmDialog
+    ConfirmDialog,
+    Modal
   } = exports.useToast ? exports : window.BudgetApp || {};
+  const {
+    Button,
+    Badge,
+    Callout,
+    LoadingState
+  } = exports.Button ? exports : window.BudgetApp || {};
   const {
     parseCSVText,
     parseDateWithFormat,
@@ -33,71 +43,69 @@
     cheque: {
       label: "Chèque",
       icon: "🏷️",
-      color: "#4338CA",
-      bg: "#EEF2FF",
-      border: "#C7D2FE"
+      color: C?.navy || "#28394A",
+      bg: C?.navySoft || "#E6ECF2",
+      border: C?.navy || "#28394A"
     },
     cb: {
       label: "CB différée",
       icon: "💳",
-      color: "#0284C7",
-      bg: "#E0F2FE",
-      border: "#BAE6FD"
+      color: C?.navyLight || "#46586A",
+      bg: C?.navySoft || "#E6ECF2",
+      border: C?.line || "#DED6C4"
     },
     virement: {
       label: "Virement",
       icon: "🔄",
-      color: "#059669",
-      bg: "#ECFDF5",
-      border: "#A7F3D0"
+      color: C?.pine || "#2F5D50",
+      bg: C?.pineSoft || "#E3ECE8",
+      border: C?.pine || "#2F5D50"
     },
     prelevement: {
       label: "Prélèvement",
       icon: "📄",
-      color: "#D97706",
-      bg: "#FFFBEB",
-      border: "#FDE68A"
+      color: C?.gold || "#93802E",
+      bg: C?.goldSoft || "#F0EAD3",
+      border: C?.gold || "#93802E"
     },
     autre: {
       label: "Autre",
       icon: "🔘",
-      color: "#4B5563",
-      bg: "#F3F4F6",
-      border: "#E5E7EB"
+      color: C?.inkSoft || "#6B7278",
+      bg: C?.panelAlt || "#EFEAE0",
+      border: C?.line || "#DED6C4"
     }
   };
   // PROV-22 (doc/architecture/29-backlog-import-previsions-operations-en-cours.md) : repères visuels
   // pour les opérations issues de l'import des prévisions de Trésorerie (PROV-19/PROV-21). La valeur
   // doit rester synchronisée avec TreasuryImportEligibilityFactory.TREASURY_IMPORT_ORIGIN (back/application).
   const TREASURY_IMPORT_ORIGIN = "treasury-import";
-  // Pastille d'origine : couleur volontairement distincte des 5 couleurs de OP_TYPES ci-dessus, pour
-  // rester indépendante du type (cb/virement/prélèvement/autre) comme demandé par le backlog.
+  // Pastille d'origine : utilise les tokens neutres/système de la charte.
   const TREASURY_IMPORT_BADGE_STYLE = {
     display: "inline-flex",
     alignItems: "center",
     gap: 3,
     padding: "2px 6px",
-    borderRadius: 6,
+    borderRadius: radius?.sm || 4,
     fontSize: 10.5,
     fontWeight: 600,
-    background: "#EDE9FE",
-    color: "#6D28D9",
-    border: "1px solid #DDD6FE",
+    background: C?.navySoft || "#E6ECF2",
+    color: C?.navy || "#28394A",
+    border: `1px solid ${C?.navy || "#28394A"}`,
     whiteSpace: "nowrap"
   };
-  // Les deux indicateurs de PROV-20 (calculés à la volée côté backend) ont chacun une alerte visuelle
-  // distincte, pour ne pas les confondre entre eux ni avec la pastille d'origine ci-dessus.
+  // Les deux indicateurs de PROV-20 (calculés à la volée côté backend) utilisent les tons sémantiques warning/danger.
   const SOURCE_CHARGE_MODIFIED_BADGE_STYLE = {
     display: "inline-flex",
     alignItems: "center",
     gap: 3,
     padding: "2px 6px",
-    borderRadius: 6,
+    borderRadius: radius?.sm || 4,
     fontSize: 10.5,
     fontWeight: 600,
-    background: "#FFFBEB",
-    color: "#B45309",
-    border: "1px solid #FDE68A",
+    background: C?.goldSoft || "#F0EAD3",
+    color: C?.gold || "#93802E",
+    border: `1px solid ${C?.gold || "#93802E"}`,
     whiteSpace: "nowrap"
   };
   const SOURCE_CHARGE_DELETED_BADGE_STYLE = {
@@ -105,12 +113,12 @@
     alignItems: "center",
     gap: 3,
     padding: "2px 6px",
-    borderRadius: 6,
+    borderRadius: radius?.sm || 4,
     fontSize: 10.5,
     fontWeight: 600,
-    background: "#FEF2F2",
-    color: "#B91C1C",
-    border: "1px solid #FECACA",
+    background: C?.brickSoft || "#F4E4DF",
+    color: C?.brick || "#A8503C",
+    border: `1px solid ${C?.brick || "#A8503C"}`,
     whiteSpace: "nowrap"
   };
   const inputStyle = {
@@ -1420,6 +1428,11 @@
       borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
       verticalAlign: "middle"
     };
+    if (loading) {
+      return /*#__PURE__*/React.createElement(LoadingState, {
+        message: "Chargement des opérations en cours…"
+      });
+    }
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1472,19 +1485,10 @@
         alignItems: "center",
         gap: 8
       }
-    }, !isCurrentMonth && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: goToCurrentMonth,
-      style: {
-        padding: "6px 12px",
-        borderRadius: 8,
-        fontSize: 11.5,
-        fontWeight: 700,
-        background: C?.pineSoft || "#E3ECE8",
-        color: C?.pine || "#2F5D50",
-        border: `1px solid ${C?.pine || "#2F5D50"}`,
-        cursor: "pointer"
-      }
+    }, !isCurrentMonth && /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
+      onClick: goToCurrentMonth
     }, "📅 Revenir au mois en cours"), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1495,17 +1499,11 @@
         borderRadius: 10,
         padding: "8px 14px"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "xs",
       onClick: () => navMonth(-1),
-      style: {
-        background: "none",
-        border: "none",
-        cursor: "pointer",
-        fontSize: 16,
-        color: C?.ink || "#232A2E",
-        padding: "0 4px"
-      }
+      style: { border: "none", color: C?.ink || "#232A2E", fontSize: 15 }
     }, "◄"), /*#__PURE__*/React.createElement("div", {
       style: {
         fontFamily: "'IBM Plex Mono', monospace",
@@ -1516,17 +1514,11 @@
         textAlign: "center",
         textTransform: "capitalize"
       }
-    }, monthLabel), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, monthLabel), /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "xs",
       onClick: () => navMonth(1),
-      style: {
-        background: "none",
-        border: "none",
-        cursor: "pointer",
-        fontSize: 16,
-        color: C?.ink || "#232A2E",
-        padding: "0 4px"
-      }
+      style: { border: "none", color: C?.ink || "#232A2E", fontSize: 15 }
     }, "►")))), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1615,14 +1607,14 @@
     }, "+", eurExact(totalCreditsEnAttente)), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 10.5,
-        color: totalCreditsEnAttente > 0 ? "#15803D" : C?.inkSoft || "#6B7278",
+        color: totalCreditsEnAttente > 0 ? (C?.pine || "#2F5D50") : (C?.inkSoft || "#6B7278"),
         marginTop: 4
       }
     }, activePendingCredits.length, " rentrée(s) en attente")), /*#__PURE__*/React.createElement("div", {
       style: {
         flex: "1 1 220px",
-        background: soldeDisponibleReel >= (Number(data?.settings?.cashFloor) || 0) ? "#F0FDF4" : soldeDisponibleReel >= 0 ? "#FFFBEB" : "#FEF2F2",
-        border: `2px solid ${soldeDisponibleReel >= (Number(data?.settings?.cashFloor) || 0) ? "#86EFAC" : soldeDisponibleReel >= 0 ? "#FDE68A" : "#FECACA"}`,
+        background: soldeDisponibleReel >= (Number(data?.settings?.cashFloor) || 0) ? (C?.pineSoft || "#E3ECE8") : soldeDisponibleReel >= 0 ? (C?.goldSoft || "#F0EAD3") : (C?.brickSoft || "#F4E4DF"),
+        border: `2px solid ${soldeDisponibleReel >= (Number(data?.settings?.cashFloor) || 0) ? (C?.pine || "#2F5D50") : soldeDisponibleReel >= 0 ? (C?.gold || "#93802E") : (C?.brick || "#A8503C")}`,
         borderRadius: 10,
         padding: "14px 18px",
         boxShadow: "0 2px 8px rgba(0,0,0,0.04)"
@@ -1630,7 +1622,7 @@
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: soldeDisponibleReel >= 0 ? C?.pine || "#2F5D50" : "#991B1B",
+        color: soldeDisponibleReel >= 0 ? (C?.pine || "#2F5D50") : (C?.brick || "#A8503C"),
         marginBottom: 3,
         fontWeight: 700
       }
@@ -1639,21 +1631,18 @@
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: 20,
         fontWeight: fontWeight?.strong || 700,
-        color: soldeDisponibleReel >= 0 ? C?.pine || "#2F5D50" : "#DC2626"
+        color: soldeDisponibleReel >= 0 ? (C?.pine || "#2F5D50") : (C?.brick || "#A8503C")
       }
     }, eurExact(soldeDisponibleReel)), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 10.5,
-        color: soldeDisponibleReel >= 0 ? C?.inkSoft || "#6B7278" : "#B91C1C",
+        color: soldeDisponibleReel >= 0 ? C?.inkSoft || "#6B7278" : C?.brick || "#A8503C",
         marginTop: 4
       }
-    }, "Après dénouement des engagements"))), reliquats.length > 0 && filterView === "month" && /*#__PURE__*/React.createElement("div", {
+    }, "Après dénouement des engagements"))), reliquats.length > 0 && filterView === "month" && /*#__PURE__*/React.createElement(Callout, {
+      variant: "warning",
       style: {
         marginBottom: 18,
-        padding: "12px 16px",
-        borderRadius: 10,
-        background: "#FFFBEB",
-        border: "1px solid #FDE68A",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
@@ -1674,43 +1663,34 @@
       style: {
         fontSize: 13,
         fontWeight: 700,
-        color: "#92400E"
+        color: C?.gold || "#93802E"
       }
     }, reliquats.length, " engagement(s) émis avant ", monthLabel, " toujours en circulation (", eurExact(reliquatsTotal), ")"), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11.5,
-        color: "#B45309",
+        color: C?.gold || "#93802E",
         marginTop: 2
       }
-    }, "Ces chèques/différés passés ne sont pas encore débités en banque."))), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowReliquats(!showReliquats),
-      style: {
-        padding: "6px 14px",
-        borderRadius: 7,
-        fontSize: 11.5,
-        fontWeight: 700,
-        background: "#D97706",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
+    }, "Ces chèques/différés passés ne sont pas encore débités en banque."))), /*#__PURE__*/React.createElement(Button, {
+      variant: "warning",
+      size: "sm",
+      onClick: () => setShowReliquats(!showReliquats)
     }, showReliquats ? "Masquer les reliquats ▲" : "Afficher et pointer les reliquats ▼")), reliquats.length > 0 && filterView === "month" && showReliquats && /*#__PURE__*/React.createElement("div", {
       style: {
         marginBottom: 20,
-        border: "1px solid #FDE68A",
-        borderRadius: 10,
-        background: "#FEFDF8",
+        border: `1px solid ${C?.gold || "#93802E"}`,
+        borderRadius: radius?.md || 8,
+        background: C?.panel || "#FFFFFF",
         overflow: "hidden"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "8px 14px",
-        background: "#FEF3C7",
-        borderBottom: "1px solid #FDE68A",
+        background: C?.goldSoft || "#F0EAD3",
+        borderBottom: `1px solid ${C?.gold || "#93802E"}`,
         fontSize: 12,
         fontWeight: 700,
-        color: "#92400E",
+        color: C?.gold || "#93802E",
         display: "flex",
         justifyContent: "space-between"
       }
@@ -1726,45 +1706,45 @@
       }
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
       style: {
-        background: "#FFFBEB",
-        borderBottom: "1px solid #FDE68A"
+        background: C?.panelAlt || "#EFEAE0",
+        borderBottom: `1px solid ${C?.line || "#DED6C4"}`
       }
     }, /*#__PURE__*/React.createElement("th", {
       style: {
         padding: "6px 10px",
         textAlign: "left",
-        color: "#92400E"
+        color: C?.inkSoft || "#6B7278"
       }
     }, "Date émission"), /*#__PURE__*/React.createElement("th", {
       style: {
         padding: "6px 10px",
         textAlign: "left",
-        color: "#92400E"
+        color: C?.inkSoft || "#6B7278"
       }
     }, "Type & Réf"), /*#__PURE__*/React.createElement("th", {
       style: {
         padding: "6px 10px",
         textAlign: "left",
-        color: "#92400E"
+        color: C?.gold || "#93802E"
       }
     }, "Bénéficiaire / Libellé"), /*#__PURE__*/React.createElement("th", {
       style: {
         padding: "6px 10px",
         textAlign: "right",
-        color: "#92400E"
+        color: C?.gold || "#93802E"
       }
     }, "Montant"), /*#__PURE__*/React.createElement("th", {
       style: {
         padding: "6px 10px",
         textAlign: "center",
-        color: "#92400E"
+        color: C?.gold || "#93802E"
       }
     }, "Actions"))), /*#__PURE__*/React.createElement("tbody", null, reliquats.map(op => {
       const tm = OP_TYPES[op.type] || OP_TYPES.autre;
       return /*#__PURE__*/React.createElement("tr", {
         key: op.id,
         style: {
-          borderBottom: "1px solid #FEF3C7"
+          borderBottom: `1px solid ${C?.line || "#DED6C4"}`
         }
       }, /*#__PURE__*/React.createElement("td", {
         style: {
@@ -1802,18 +1782,9 @@
           flexDirection: "column",
           gap: 2
         }
-      }, /*#__PURE__*/React.createElement("span", {
-        style: {
-          display: "inline-block",
-          fontSize: 10,
-          fontWeight: 700,
-          padding: "1px 5px",
-          borderRadius: 4,
-          background: C?.pineSoft || "#E3ECE8",
-          color: C?.pine || "#2F5D50",
-          border: `1px solid ${C?.pine || "#2F5D50"}`,
-          width: "fit-content"
-        }
+      }, /*#__PURE__*/React.createElement(Badge, {
+        variant: "success",
+        pill: false
       }, `✂ Ventilée (${op.splits.length})`), op.splits.map((s, idx) => {
         const sCat = categories.find(c => c.id === s.categoryId);
         return /*#__PURE__*/React.createElement("div", {
@@ -1857,46 +1828,23 @@
           gap: 6,
           justifyContent: "center"
         }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        size: "xs",
         onClick: () => {
           setMatchingOp(op);
           setMatchingSearch("");
-        },
-        style: {
-          padding: "3px 8px",
-          borderRadius: 6,
-          fontSize: 11,
-          fontWeight: 700,
-          background: C?.pine || "#2F5D50",
-          color: "#fff",
-          border: "none",
-          cursor: "pointer"
         }
-      }, "🔗 Pointer"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, "🔗 Pointer"), /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "xs",
         onClick: () => openEditModal(op),
-        style: {
-          padding: "3px 7px",
-          borderRadius: 6,
-          fontSize: 11,
-          background: C?.panelAlt || "#EFEAE0",
-          color: C?.ink || "#232A2E",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          cursor: "pointer"
-        }
-      }, "✏️"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
+        title: "Modifier"
+      }, "✏️"), /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "xs",
         onClick: () => handleDeleteOp(op.id),
-        style: {
-          padding: "3px 7px",
-          borderRadius: 6,
-          fontSize: 11,
-          background: C?.brickSoft || "#F4E4DF",
-          color: C?.brick || "#A8503C",
-          border: "none",
-          cursor: "pointer"
-        }
+        title: "Supprimer"
       }, "🗑️"))));
     }))))), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -1923,21 +1871,12 @@
     }, {
       key: "history",
       label: `🗄️ Historique rapproché (${historyOps.length})`
-    }].map(tab => /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }].map(tab => /*#__PURE__*/React.createElement(Button, {
       key: tab.key,
-      onClick: () => setFilterView(tab.key),
-      style: {
-        padding: "7px 14px",
-        borderRadius: 20,
-        fontSize: 12,
-        fontWeight: 700,
-        cursor: "pointer",
-        border: filterView === tab.key ? `2px solid ${C?.navy || "#28394A"}` : `1px solid ${C?.line || "#DED6C4"}`,
-        background: filterView === tab.key ? C?.navy || "#28394A" : C?.panel || "#FFFFFF",
-        color: filterView === tab.key ? "#fff" : C?.inkSoft || "#6B7278",
-        transition: "all 0.15s ease"
-      }
+      variant: filterView === tab.key ? "navy" : "secondary",
+      size: "sm",
+      pill: true,
+      onClick: () => setFilterView(tab.key)
     }, tab.label)), /*#__PURE__*/React.createElement("select", {
       value: filterType,
       onChange: e => setFilterType(e.target.value),
@@ -1976,74 +1915,25 @@
         gap: 8,
         alignItems: "center"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: handleAutoMatch,
-      style: {
-        padding: "8px 14px",
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.panelAlt || "#EFEAE0",
-        color: C?.navy || "#28394A",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      },
       title: "Rapproche automatiquement les chèques et montants évidents"
-    }, "⚡ Rapprochement auto"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, "⚡ Rapprochement auto"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: openTreasuryImportModal,
-      style: {
-        padding: "8px 14px",
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.panelAlt || "#EFEAE0",
-        color: C?.navy || "#28394A",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      },
       title: "Importe les charges périodiques de Trésorerie marquées « certain » et dues ce mois-ci"
-    }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
       onClick: () => setShowImportModal(true),
-      style: {
-        padding: "8px 14px",
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.pineSoft || "#E3ECE8",
-        color: C?.pine || "#2F5D50",
-        border: `1px solid ${C?.pine || "#2F5D50"}`,
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      },
       title: "Importer un fichier CSV d'encours de carte bancaire différée"
-    }, "📥 Importer encours CB"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: openAddModal,
-      style: {
-        padding: "8px 16px",
-        borderRadius: 8,
-        fontSize: 12.5,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        boxShadow: "0 2px 6px rgba(0,0,0,0.1)"
-      }
+    }, "📥 Importer encours CB"), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "md",
+      onClick: openAddModal
     }, "➕ Nouvelle opération"))), /*#__PURE__*/React.createElement("div", {
       style: {
         border: `1px solid ${C?.line || "#DED6C4"}`,
@@ -2106,72 +1996,18 @@
       return /*#__PURE__*/React.createElement("tr", {
         key: op.id,
         style: {
-          background: isCleared ? "transparent" : isLate ? "#FEF2F2" : "#FFFDF8",
+          background: isCleared ? "transparent" : isLate ? (C?.brickSoft || "#F4E4DF") : (C?.panel || "#FFFFFF"),
           transition: "background 0.15s"
         }
       }, /*#__PURE__*/React.createElement("td", {
         style: cellStyle
-      }, isCleared ? /*#__PURE__*/React.createElement("span", {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 5,
-          padding: "3px 9px",
-          borderRadius: 12,
-          fontSize: 11,
-          fontWeight: 700,
-          background: "#EFF6FF",
-          color: "#2563EB",
-          border: "1px solid #BFDBFE"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: "#2563EB"
-        }
-      }), "Encaissé") : isLate ? /*#__PURE__*/React.createElement("span", {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 5,
-          padding: "3px 9px",
-          borderRadius: 12,
-          fontSize: 11,
-          fontWeight: 700,
-          background: "#FEF2F2",
-          color: "#DC2626",
-          border: "1px solid #FECACA"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: "#DC2626"
-        }
-      }), "⏱ Terme dépassé") : /*#__PURE__*/React.createElement("span", {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 5,
-          padding: "3px 9px",
-          borderRadius: 12,
-          fontSize: 11,
-          fontWeight: 700,
-          background: "#FFFBEB",
-          color: "#D97706",
-          border: "1px solid #FDE68A"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: "#D97706"
-        }
-      }), "En circulation")), /*#__PURE__*/React.createElement("td", {
+      }, isCleared ? /*#__PURE__*/React.createElement(Badge, {
+        variant: "info"
+      }, "✓ Encaissé") : isLate ? /*#__PURE__*/React.createElement(Badge, {
+        variant: "danger"
+      }, "⏱ Terme dépassé") : /*#__PURE__*/React.createElement(Badge, {
+        variant: "warning"
+      }, "⏳ En circulation")), /*#__PURE__*/React.createElement("td", {
         style: {
           ...cellStyle,
           fontFamily: "'IBM Plex Mono', monospace",
@@ -2182,7 +2018,7 @@
           ...cellStyle,
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: 12,
-          color: isLate ? "#DC2626" : C?.inkSoft || "#6B7278"
+          color: isLate ? (C?.brick || "#A8503C") : (C?.inkSoft || "#6B7278")
         }
       }, op.expectedDate ? op.expectedDate.split("-").reverse().join("/") : "—"), /*#__PURE__*/React.createElement("td", {
         style: cellStyle
@@ -2246,18 +2082,9 @@
           flexDirection: "column",
           gap: 2
         }
-      }, /*#__PURE__*/React.createElement("span", {
-        style: {
-          display: "inline-block",
-          fontSize: 10,
-          fontWeight: 700,
-          padding: "1px 5px",
-          borderRadius: 4,
-          background: C?.pineSoft || "#E3ECE8",
-          color: C?.pine || "#2F5D50",
-          border: `1px solid ${C?.pine || "#2F5D50"}`,
-          width: "fit-content"
-        }
+      }, /*#__PURE__*/React.createElement(Badge, {
+        variant: "success",
+        pill: false
       }, `✂ Ventilée (${op.splits.length})`), op.splits.map((s, idx) => {
         const sCat = categories.find(c => c.id === s.categoryId);
         return /*#__PURE__*/React.createElement("div", {
@@ -2312,7 +2139,7 @@
         }
       }, /*#__PURE__*/React.createElement("div", {
         style: {
-          color: "#2563EB",
+          color: C?.navy || "#28394A",
           fontWeight: 600
         }
       }, "✓ Débité le ", linkedTx.date ? linkedTx.date.split("-").reverse().join("/") : "—"), /*#__PURE__*/React.createElement("div", {
@@ -2341,118 +2168,34 @@
           justifyContent: "center",
           alignItems: "center"
         }
-      }, !isCleared ? /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, !isCleared ? /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        size: "xs",
         onClick: () => {
           setMatchingOp(op);
           setMatchingSearch("");
-        },
-        style: {
-          padding: "4px 9px",
-          borderRadius: 6,
-          fontSize: 11,
-          fontWeight: 700,
-          cursor: "pointer",
-          background: C?.pine || "#2F5D50",
-          color: "#fff",
-          border: "none",
-          whiteSpace: "nowrap"
         }
-      }, "🔗 Pointer") : /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => handleUnlink(op.id),
-        style: {
-          padding: "4px 8px",
-          borderRadius: 6,
-          fontSize: 11,
-          fontWeight: 600,
-          cursor: "pointer",
-          background: C?.brickSoft || "#F4E4DF",
-          color: C?.brick || "#A8503C",
-          border: `1px solid ${C?.brick || "#A8503C"}`,
-          whiteSpace: "nowrap"
-        }
-      }, "✕ Délier"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, "🔗 Pointer") : /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "xs",
+        onClick: () => handleUnlink(op.id)
+      }, "✕ Délier"), /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "xs",
         onClick: () => openEditModal(op),
-        style: {
-          padding: "4px 7px",
-          borderRadius: 6,
-          fontSize: 11,
-          background: C?.panelAlt || "#EFEAE0",
-          color: C?.ink || "#232A2E",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          cursor: "pointer"
-        },
         title: "Modifier"
-      }, "✏️"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, "✏️"), /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "xs",
         onClick: () => handleDeleteOp(op.id),
-        style: {
-          padding: "4px 7px",
-          borderRadius: 6,
-          fontSize: 11,
-          background: C?.brickSoft || "#F4E4DF",
-          color: C?.brick || "#A8503C",
-          border: "none",
-          cursor: "pointer"
-        },
         title: "Supprimer"
       }, "🗑️"))));
-    })))), showAddModal && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1100,
-        padding: 16
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: modalWidth?.md || 640,
-        maxWidth: "92vw",
-        maxHeight: "90vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.25)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.navy || "#28394A"
-      }
-    }, editingOp ? "✏️ Modifier l'opération engagée" : "➕ Nouvelle opération engagée"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowAddModal(false),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("form", {
+    })))), showAddModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "md",
+      title: editingOp ? "✏️ Modifier l'opération engagée" : "➕ Nouvelle opération engagée",
+      onClose: () => setShowAddModal(false)
+    }, /*#__PURE__*/React.createElement("form", {
       onSubmit: handleSaveModal,
       style: {
         padding: 20,
@@ -2832,8 +2575,9 @@
         fontWeight: 700,
         color: C?.navy || "#28394A"
       }
-    }, "✂ Ventilation multi-catégories (optionnel) :"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, "✂ Ventilation multi-catégories (optionnel) :"), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
       onClick: () => {
         const generateId = typeof uid === 'function' ? uid : () => `split_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         setModalData(prev => ({
@@ -2841,17 +2585,7 @@
           splits: [...(prev.splits || []), { id: generateId(), label: "", categoryId: "", amount: "" }]
         }));
       },
-      style: {
-        padding: "4px 8px",
-        fontSize: 11,
-        fontWeight: 700,
-        borderRadius: 6,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "➕ Ajouter sous-ligne")), modalData.splits && modalData.splits.length > 0 && /*#__PURE__*/React.createElement("div", {
+      }, "➕ Ajouter sous-ligne")), modalData.splits && modalData.splits.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
@@ -2912,14 +2646,15 @@
           fontSize: 11,
           marginTop: 4,
           padding: "4px 8px",
-          background: "#fff",
+          background: C?.panel || "#FFFFFF",
           borderRadius: 6,
           border: `1px solid ${C?.line || "#DED6C4"}`
         }
       }, /*#__PURE__*/React.createElement("span", null, "Ventilations : ", /*#__PURE__*/React.createElement("strong", null, sumSplits.toFixed(2), " €"), " / ", totalNum.toFixed(2), " €"), Math.abs(rem) > 0.001 ? /*#__PURE__*/React.createElement("span", {
-        style: { color: rem > 0 ? C?.brick || "#A8503C" : "#2563EB", fontWeight: 700 }
-      }, "Reste: ", rem > 0 ? `+${rem.toFixed(2)}` : rem.toFixed(2), " €", /*#__PURE__*/React.createElement("button", {
-        type: "button",
+        style: { color: rem > 0 ? C?.brick || "#A8503C" : C?.navy || "#28394A", fontWeight: 700 }
+      }, "Reste: ", rem > 0 ? `+${rem.toFixed(2)}` : rem.toFixed(2), " €", /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        size: "xs",
         onClick: () => {
           if (modalData.splits.length > 0) {
             const next = [...modalData.splits];
@@ -2929,7 +2664,7 @@
             setModalData({ ...modalData, splits: next });
           }
         },
-        style: { marginLeft: 6, padding: "2px 6px", fontSize: 10, fontWeight: 700, borderRadius: 4, background: C?.pine || "#2F5D50", color: "#fff", border: "none", cursor: "pointer" }
+        style: { marginLeft: 6 }
       }, "🪄 Ajuster")) : /*#__PURE__*/React.createElement("span", {
         style: { color: C?.pine || "#2F5D50", fontWeight: 700 }
       }, "✓ Équilibré !"));
@@ -2940,91 +2675,23 @@
         gap: 10,
         justifyContent: "flex-end"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowAddModal(false),
-      style: {
-        padding: "8px 16px",
-        borderRadius: 8,
-        fontSize: 13,
-        fontWeight: 600,
-        background: C?.panelAlt || "#EFEAE0",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
-      }
-    }, "Annuler"), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      onClick: () => setShowAddModal(false)
+    }, "Annuler"), /*#__PURE__*/React.createElement(Button, {
       type: "submit",
-      style: {
-        padding: "8px 20px",
-        borderRadius: 8,
-        fontSize: 13,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, editingOp ? "Enregistrer les modifications" : "Valider l'opération"))))), matchingOp && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1200,
-        padding: 16
-      }
+      variant: "primary"
+    }, editingOp ? "Enregistrer les modifications" : "Valider l'opération")))), matchingOp && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "md",
+      title: `🔗 Rapprocher : ${matchingOp.label}`,
+      subtitle: `Émis le ${matchingOp.date ? matchingOp.date.split("-").reverse().join("/") : "—"} • Montant prévu : ${eurExact(matchingOp.amount)}${matchingOp.refNumber ? ` • N° #${matchingOp.refNumber}` : ""}`,
+      onClose: () => setMatchingOp(null),
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: () => setMatchingOp(null)
+      }, "Fermer")
     }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: modalWidth?.md || 640,
-        maxWidth: "92vw",
-        maxHeight: "88vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.3)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.pineSoft || "#E3ECE8",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 15,
-        color: C?.pine || "#2F5D50"
-      }
-    }, "🔗 Rapprocher : ", matchingOp.label), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, "Émis le ", matchingOp.date ? matchingOp.date.split("-").reverse().join("/") : "—", " • Montant prévu : ", /*#__PURE__*/React.createElement("strong", null, eurExact(matchingOp.amount)), matchingOp.refNumber && ` • N° #${matchingOp.refNumber}`)), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setMatchingOp(null),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "12px 20px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
@@ -3095,8 +2762,8 @@
         borderRadius: 6,
         fontSize: 10.5,
         fontWeight: 700,
-        background: "#DCFCE7",
-        color: "#15803D"
+        background: C?.pineSoft || "#E3ECE8",
+        color: C?.pine || "#2F5D50"
       }
     }, "🎯 Correspondance suggérée")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3122,41 +2789,11 @@
         fontWeight: 700,
         color: tx.amount < 0 ? C?.brick || "#A8503C" : C?.pine || "#2F5D50"
       }
-    }, eurExact(tx.amount)), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => handleLinkTransaction(tx),
-      style: {
-        padding: "6px 12px",
-        borderRadius: 7,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "Associer")))))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setMatchingOp(null),
-      style: {
-        padding: "7px 16px",
-        borderRadius: 7,
-        fontSize: 12.5,
-        fontWeight: 600,
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
-      }
-    }, "Fermer")))), categorizationConflict && (() => {
+    }, eurExact(tx.amount)), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "sm",
+      onClick: () => handleLinkTransaction(tx)
+    }, "Associer"))))))), categorizationConflict && (() => {
       const { op: cOp, tx: cTx } = categorizationConflict;
       const describe = entity => {
         if (Array.isArray(entity.splits) && entity.splits.length > 0) {
@@ -3204,154 +2841,38 @@
         style: { fontFamily: "'IBM Plex Mono', monospace", color: C?.inkSoft || "#6B7278" }
       }, eurExact(l.amount))))) : /*#__PURE__*/React.createElement("div", {
         style: { fontSize: 13, fontWeight: 600, color: desc.kind === "none" ? (C?.inkSoft || "#6B7278") : (C?.ink || "#232A2E") }
-      }, desc.kind === "none" ? desc.label : `📁 ${desc.label}`), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: onChoose,
-        style: {
-          padding: "7px 12px",
-          borderRadius: 7,
-          fontSize: 12,
-          fontWeight: 700,
-          background: C?.pine || "#2F5D50",
-          color: "#fff",
-          border: "none",
-          cursor: "pointer"
-        }
+      }, desc.kind === "none" ? desc.label : `📁 ${desc.label}`), /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        size: "sm",
+        onClick: onChoose
       }, "Garder cette catégorisation"));
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: "rgba(0,0,0,0.5)",
-          backdropFilter: "blur(3px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 1300,
-          padding: 16
-        }
+      return /*#__PURE__*/React.createElement(Modal, {
+        open: true,
+        size: "md",
+        title: "⚖️ Catégorisation différente",
+        subtitle: "L'opération en attente et la transaction bancaire représentent la même donnée mais ne sont pas catégorisées pareil. Choisissez laquelle conserver — l'autre sera alignée dessus.",
+        onClose: () => setCategorizationConflict(null),
+        footer: /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          onClick: () => setCategorizationConflict(null)
+        }, "Annuler (ne pas rapprocher)")
       }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          background: C?.panel || "#FFFFFF",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          borderRadius: 14,
-          width: modalWidth?.md || 640,
-          maxWidth: "92vw",
-          maxHeight: "88vh",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "0 12px 36px rgba(0,0,0,0.3)",
-          overflow: "hidden"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: "16px 20px",
-          borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-          background: "#FFFBEB",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }
-      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-        style: { fontWeight: 700, fontSize: 15, color: "#B45309" }
-      }, "⚖️ Catégorisation différente"), /*#__PURE__*/React.createElement("div", {
-        style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginTop: 2 }
-      }, "L'opération en attente et la transaction bancaire représentent la même donnée mais ne sont pas catégorisées pareil. Choisissez laquelle conserver — l'autre sera alignée dessus.")), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => setCategorizationConflict(null),
-        style: { background: "none", border: "none", fontSize: 20, cursor: "pointer", color: C?.inkSoft || "#6B7278" }
-      }, "✕")), /*#__PURE__*/React.createElement("div", {
-        style: { padding: 16, display: "flex", flexDirection: "column", gap: 12, overflowY: "auto" }
+        style: { display: "flex", flexDirection: "column", gap: 12 }
       }, /*#__PURE__*/React.createElement("div", {
         style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278" }
-      }, cOp.label, " • ", eurExact(cOp.amount)), renderSide("OPÉRATION EN ATTENTE", "#EFF6FF", "#2563EB", pendingDesc, () => commitLink(cOp, cTx, { source: "pending" })), renderSide("TRANSACTION BANCAIRE (IMPORT)", C?.pine || "#2F5D50", "#fff", importDesc, () => commitLink(cOp, cTx, { source: "import" }))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: "12px 20px",
-          borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-          background: C?.panelAlt || "#EFEAE0",
-          display: "flex",
-          justifyContent: "flex-end"
-        }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => setCategorizationConflict(null),
-        style: {
-          padding: "7px 16px",
-          borderRadius: 7,
-          fontSize: 12.5,
-          fontWeight: 600,
-          background: C?.panel || "#FFFFFF",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          color: C?.inkSoft || "#6B7278",
-          cursor: "pointer"
-        }
-      }, "Annuler (ne pas rapprocher)"))));
-    })(), showImportModal && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1100,
-        padding: 16
-      }
+      }, cOp.label, " • ", eurExact(cOp.amount)), renderSide("OPÉRATION EN ATTENTE", C?.navySoft || "#E6ECF2", C?.navy || "#28394A", pendingDesc, () => commitLink(cOp, cTx, { source: "pending" })), renderSide("TRANSACTION BANCAIRE (IMPORT)", C?.pine || "#2F5D50", "#FFFFFF", importDesc, () => commitLink(cOp, cTx, { source: "import" }))));
+    })(), showImportModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "lg",
+      title: "📥 Import des encours de CB différées",
+      subtitle: "Importez vos débits CB différés en cours. Les règles de catégorisation et la déduplication exacte sont appliquées automatiquement.",
+      onClose: resetImportModal,
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: resetImportModal
+      }, "Fermer")
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: modalWidth?.lg || 880,
-        maxWidth: "92vw",
-        maxHeight: "90vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.25)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.pineSoft || "#E3ECE8",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.pine || "#2F5D50"
-      }
-    }, "📥 Import des encours de CB différées"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, "Importez vos débits CB différés en cours. Les règles de catégorisation et la déduplication exacte sont appliquées automatiquement.")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: resetImportModal,
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: 20,
-        overflowY: "auto",
         display: "flex",
         flexDirection: "column",
         gap: 16
@@ -3545,34 +3066,17 @@
         gap: 10,
         alignItems: "center"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: doImportPending,
-      style: {
-        padding: "9px 18px",
-        borderRadius: 8,
-        fontSize: 13,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "✓ Importer les ", importRawRows.length, " opérations CB"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "sm",
+      onClick: doImportPending
+    }, "✓ Importer les ", importRawRows.length, " opérations CB"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       onClick: () => {
         setImportRawRows(null);
         setImportColRoles(null);
         setImportFileName("");
-      },
-      style: {
-        padding: "8px 14px",
-        borderRadius: 8,
-        fontSize: 12,
-        background: C?.panelAlt || "#EFEAE0",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
       }
     }, "Annuler"))), importSummary && /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3588,119 +3092,36 @@
         flexWrap: "wrap",
         gap: 10
       }
-    }, /*#__PURE__*/React.createElement("div", null, importSummary.error || `✅ ${importSummary.imported} opération(s) importée(s), ${importSummary.duplicates} doublon(s) ignoré(s), ${importSummary.autoCategorized} catégorisée(s) automatiquement selon vos règles.`), importSummary.duplicateCandidates && importSummary.duplicateCandidates.length > 0 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowDuplicateModal(true),
-      style: {
-        padding: "5px 12px",
-        borderRadius: 6,
-        fontSize: 12,
-        fontWeight: 700,
-        cursor: "pointer",
-        background: C?.gold || "#C99700",
-        color: "#fff",
-        border: "none"
-      }
-    }, "🔀 Revoir les ", importSummary.duplicateCandidates.length, " correspondance(s) manuelle(s)"), importSummary.ignoredDuplicates && importSummary.ignoredDuplicates.length > 0 && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(true),
-      style: {
-        padding: "5px 12px",
-        borderRadius: 6,
-        fontSize: 12,
-        fontWeight: 700,
-        cursor: "pointer",
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none"
-      }
-    }, "🔍 Revoir les ", importSummary.duplicates, " doublon(s) ignoré(s)"))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: resetImportModal,
-      style: {
-        padding: "8px 18px",
-        borderRadius: 8,
-        fontSize: 13,
-        fontWeight: 600,
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
-      }
-    }, "Fermer")))), showTreasuryImportModal && (() => {
+    }, /*#__PURE__*/React.createElement("div", null, importSummary.error || `✅ ${importSummary.imported} opération(s) importée(s), ${importSummary.duplicates} doublon(s) ignoré(s), ${importSummary.autoCategorized} catégorisée(s) automatiquement selon vos règles.`), importSummary.duplicateCandidates && importSummary.duplicateCandidates.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "warning",
+      size: "xs",
+      onClick: () => setShowDuplicateModal(true)
+    }, "🔀 Revoir les ", importSummary.duplicateCandidates.length, " correspondance(s) manuelle(s)"), importSummary.ignoredDuplicates && importSummary.ignoredDuplicates.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      onClick: () => setShowIgnoredModal(true)
+    }, "🔍 Revoir les ", importSummary.duplicates, " doublon(s) ignoré(s)")))), showTreasuryImportModal && (() => {
       const previewList = treasuryImportPreview || [];
       const allSelected = previewList.length > 0 && treasuryImportSelectedIds.length === previewList.length;
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: "rgba(0,0,0,0.5)",
-          backdropFilter: "blur(3px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 1100,
-          padding: 16
-        }
+      return /*#__PURE__*/React.createElement(Modal, {
+        open: true,
+        size: "md",
+        title: "📋 Importer les prévisions",
+        subtitle: `Charges périodiques certaines, dues en ${monthLabel}, pas encore importées ce mois-ci.`,
+        onClose: closeTreasuryImportModal,
+        footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+          /*#__PURE__*/React.createElement(Button, {
+            variant: "secondary",
+            onClick: closeTreasuryImportModal
+          }, "Annuler"),
+          /*#__PURE__*/React.createElement(Button, {
+            variant: "primary",
+            disabled: treasuryImportLoading || treasuryImportSelectedIds.length === 0,
+            onClick: confirmTreasuryImport
+          }, treasuryImportLoading ? "Import en cours…" : `Importer (${treasuryImportSelectedIds.length})`)
+        )
       }, /*#__PURE__*/React.createElement("div", {
         style: {
-          background: C?.panel || "#FFFFFF",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          borderRadius: 14,
-          width: modalWidth?.md || 640,
-          maxWidth: "92vw",
-          maxHeight: "90vh",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "0 12px 36px rgba(0,0,0,0.25)",
-          overflow: "hidden"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: "16px 20px",
-          borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-          background: C?.pineSoft || "#E3ECE8",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center"
-        }
-      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontWeight: 700,
-          fontSize: 16,
-          color: C?.pine || "#2F5D50"
-        }
-      }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 12,
-          color: C?.inkSoft || "#6B7278",
-          marginTop: 2
-        }
-      }, "Charges périodiques certaines, dues en ", monthLabel, ", pas encore importées ce mois-ci.")), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: closeTreasuryImportModal,
-        style: {
-          background: "none",
-          border: "none",
-          fontSize: 20,
-          cursor: "pointer",
-          color: C?.inkSoft || "#6B7278"
-        }
-      }, "✕")), /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: 20,
-          overflowY: "auto",
           display: "flex",
           flexDirection: "column",
           gap: 10,
@@ -3770,108 +3191,17 @@
         }, cat ? cat.label : "Non catégorisé")), /*#__PURE__*/React.createElement("div", {
           style: { fontSize: 13, fontWeight: 700, color: C?.brick || "#A8503C", whiteSpace: "nowrap" }
         }, "-", Number(charge.amountPerOccurrence || 0).toFixed(2), " €"));
-      }))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          padding: "12px 20px",
-          borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-          background: C?.panelAlt || "#EFEAE0",
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10
-        }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: closeTreasuryImportModal,
-        style: {
-          padding: "8px 18px",
-          borderRadius: 8,
-          fontSize: 13,
-          fontWeight: 600,
-          background: C?.panel || "#FFFFFF",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          color: C?.inkSoft || "#6B7278",
-          cursor: "pointer"
-        }
-      }, "Annuler"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        disabled: treasuryImportLoading || treasuryImportSelectedIds.length === 0,
-        onClick: confirmTreasuryImport,
-        style: {
-          padding: "8px 18px",
-          borderRadius: 8,
-          fontSize: 13,
-          fontWeight: 700,
-          background: treasuryImportLoading || treasuryImportSelectedIds.length === 0 ? (C?.line || "#DED6C4") : (C?.pine || "#2F5D50"),
-          border: "none",
-          color: "#fff",
-          cursor: treasuryImportLoading || treasuryImportSelectedIds.length === 0 ? "default" : "pointer"
-        }
-      }, treasuryImportLoading ? "Import en cours…" : `Importer (${treasuryImportSelectedIds.length})`))));
-    })(), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1200,
-        padding: 20
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: modalWidth?.lg || 880,
-        maxWidth: "92vw",
-        maxHeight: "85vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.3)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.navy || "#28394A"
-      }
-    }, "🔍 Opérations CB ignorées (Doublons détectés)"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, importSummary.ignoredDuplicates.length, " opération(s) déjà présente(s) dans vos en-cours.")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(false),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 16
-      }
+      }))));
+    })(), showIgnoredModal && importSummary?.ignoredDuplicates && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "lg",
+      title: "🔍 Opérations CB ignorées (Doublons détectés)",
+      subtitle: `${importSummary.ignoredDuplicates.length} opération(s) déjà présente(s) dans vos en-cours.`,
+      onClose: () => setShowIgnoredModal(false),
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: () => setShowIgnoredModal(false)
+      }, "Fermer")
     }, /*#__PURE__*/React.createElement("table", {
       style: {
         width: "100%",
@@ -3937,104 +3267,22 @@
         padding: "8px 10px",
         textAlign: "center"
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => forceImportPendingDuplicate(op),
-      style: {
-        padding: "4px 10px",
-        borderRadius: 6,
-        fontSize: 11,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "➕ Forcer l'import"))))))), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowIgnoredModal(false),
-      style: {
-        padding: "7px 16px",
-        borderRadius: 7,
-        fontSize: 12.5,
-        fontWeight: 600,
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
-      }
-    }, "Fermer")))), showDuplicateModal && importSummary?.duplicateCandidates && importSummary.duplicateCandidates.length > 0 && /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: "rgba(0,0,0,0.5)",
-        backdropFilter: "blur(3px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1200,
-        padding: 20
-      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      onClick: () => forceImportPendingDuplicate(op)
+    }, "➕ Forcer l'import"))))))), showDuplicateModal && importSummary?.duplicateCandidates && importSummary.duplicateCandidates.length > 0 && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "lg",
+      title: "🔀 Fusion des saisies manuelles (Doublons potentiels)",
+      subtitle: "Des opérations manuelles existantes correspondent à ±1 jour et ±10 € aux lignes de votre relevé. Choisissez l'action pour chaque opération.",
+      onClose: () => setShowDuplicateModal(false),
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: () => setShowDuplicateModal(false)
+      }, "Fermer")
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        borderRadius: 14,
-        width: modalWidth?.lg || 880,
-        maxWidth: "92vw",
-        maxHeight: "88vh",
-        display: "flex",
-        flexDirection: "column",
-        boxShadow: "0 12px 36px rgba(0,0,0,0.3)",
-        overflow: "hidden"
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "16px 20px",
-        borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontWeight: 700,
-        fontSize: 16,
-        color: C?.navy || "#28394A"
-      }
-    }, "🔀 Fusion des saisies manuelles (Doublons potentiels)"), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 2
-      }
-    }, "Des opérations manuelles existantes correspondent à ±1 jour et ±10 € aux lignes de votre relevé. Choisissez l'action pour chaque opération.")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowDuplicateModal(false),
-      style: {
-        background: "none",
-        border: "none",
-        fontSize: 20,
-        cursor: "pointer",
-        color: C?.inkSoft || "#6B7278"
-      }
-    }, "✕")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        overflowY: "auto",
-        padding: 16,
         display: "flex",
         flexDirection: "column",
         gap: 14
@@ -4165,20 +3413,11 @@
             fontSize: 13,
             color: mOp.amount < 0 ? C?.brick || "#A8503C" : C?.pine || "#2F5D50"
           }
-        }, eurExact(mOp.amount))), /*#__PURE__*/React.createElement("button", {
-          type: "button",
+        }, eurExact(mOp.amount))), /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "xs",
           onClick: () => handleMergeCandidate(mOp.id, incoming),
-          style: {
-            padding: "5px 12px",
-            borderRadius: 6,
-            fontSize: 11.5,
-            fontWeight: 700,
-            cursor: "pointer",
-            background: C?.pine || "#2F5D50",
-            color: "#fff",
-            border: "none",
-            whiteSpace: "nowrap"
-          }
+          style: { whiteSpace: "nowrap" }
         }, "🔀 Fusionner (Garder catégorie)"));
       })), /*#__PURE__*/React.createElement("div", {
         style: {
@@ -4187,55 +3426,16 @@
           gap: 8,
           marginTop: 2
         }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => handleImportCandidateSeparately(incoming),
-        style: {
-          padding: "5px 10px",
-          borderRadius: 6,
-          fontSize: 11.5,
-          fontWeight: 600,
-          background: C?.panelAlt || "#EFEAE0",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          color: C?.ink || "#232A2E",
-          cursor: "pointer"
-        }
-      }, "➕ Importer comme nouvelle"), /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => handleIgnoreCandidate(incoming),
-        style: {
-          padding: "5px 10px",
-          borderRadius: 6,
-          fontSize: 11.5,
-          fontWeight: 600,
-          background: C?.brickSoft || "#F4E4DF",
-          border: `1px solid ${C?.brick || "#A8503C"}`,
-          color: C?.brick || "#A8503C",
-          cursor: "pointer"
-        }
+      }, /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "xs",
+        onClick: () => handleImportCandidateSeparately(incoming)
+      }, "➕ Importer comme nouvelle"), /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "xs",
+        onClick: () => handleIgnoreCandidate(incoming)
       }, "✕ Ignorer / Retirer")));
-    })), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: "12px 20px",
-        borderTop: `1px solid ${C?.line || "#DED6C4"}`,
-        background: C?.panelAlt || "#EFEAE0",
-        display: "flex",
-        justifyContent: "flex-end"
-      }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowDuplicateModal(false),
-      style: {
-        padding: "7px 16px",
-        borderRadius: 7,
-        fontSize: 12.5,
-        fontWeight: 600,
-        background: C?.panel || "#FFFFFF",
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        color: C?.inkSoft || "#6B7278",
-        cursor: "pointer"
-      }
-    }, "Fermer")))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+    }))), /*#__PURE__*/React.createElement(ConfirmDialog, {
       open: !!confirmDeleteOpId,
       title: "Supprimer l'opération",
       message: "Supprimer définitivement cette opération engagée ?",

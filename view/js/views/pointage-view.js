@@ -405,49 +405,49 @@
     const getStatusMeta = (status, kind = "charge") => {
       if (status === "match") return {
         label: "Conforme",
-        dot: "#2563EB",
-        bg: "#EFF6FF",
-        border: "#BFDBFE"
+        dot: (C?.navy || "#28394A"),
+        bg: (C?.navySoft || "#E6ECF2"),
+        border: (C?.navy || "#28394A")
       };
       if (status === "pending") return {
         label: "En attente",
-        dot: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A"
+        dot: (C?.gold || "#93802E"),
+        bg: (C?.goldSoft || "#F0EAD3"),
+        border: (C?.gold || "#93802E")
       };
       if (status === "to_provision") return {
         label: "À provisionner",
-        dot: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A"
+        dot: (C?.gold || "#93802E"),
+        bg: (C?.goldSoft || "#F0EAD3"),
+        border: (C?.gold || "#93802E")
       };
       if (status === "provisioned") return {
         label: "Mis de côté",
         dot: C?.pine || "#2F5D50",
         bg: C?.pineSoft || "#E3ECE8",
-        border: "#A3C6BA"
+        border: (C?.pine || "#2F5D50")
       };
       if (status === "economy") {
         return {
           label: kind === "revenu" ? "Surplus (+)" : kind === "placement" ? "Plus épargné (+)" : "Économie (-)",
-          dot: "#16A34A",
-          bg: "#F0FDF4",
-          border: "#BBF7D0"
+          dot: (C?.pine || "#2F5D50"),
+          bg: (C?.pineSoft || "#E3ECE8"),
+          border: (C?.pine || "#2F5D50")
         };
       }
       if (status === "over") {
         return {
           label: kind === "revenu" ? "Déficit (-)" : kind === "placement" ? "Moins épargné (-)" : "Dépassement (+)",
-          dot: "#DC2626",
-          bg: "#FEF2F2",
-          border: "#FECACA"
+          dot: (C?.brick || "#A8503C"),
+          bg: (C?.brickSoft || "#F4E4DF"),
+          border: (C?.brick || "#A8503C")
         };
       }
       return {
         label: status,
-        dot: "#666",
+        dot: (C?.inkSoft || "#6B7278"),
         bg: "#fff",
-        border: "#ccc"
+        border: (C?.line || "#DED6C4")
       };
     };
     const autoMatch = () => {
@@ -781,14 +781,14 @@
       label: "Dépenses non pointées",
       value: eur(monthBankSummary.unpointedExpenses),
       sub: monthBankSummary.unpointedCount > 0 ? `${monthBankSummary.unpointedCount} transaction(s) — Voir ➔` : "Toutes les dépenses pointées ✓",
-      color: monthBankSummary.unpointedCount > 0 ? "#D97706" : "#16A34A",
+      color: monthBankSummary.unpointedCount > 0 ? (C?.gold || "#93802E") : (C?.pine || "#2F5D50"),
       clickable: monthBankSummary.unpointedCount > 0
     }].map(kpi => /*#__PURE__*/React.createElement("div", {
       key: kpi.label,
       onClick: kpi.clickable ? () => setShowUnpointedModal(true) : undefined,
       style: {
-        background: kpi.clickable ? "#FFFBEB" : C?.panel || "#FFFFFF",
-        border: `1px solid ${kpi.clickable ? "#FDE68A" : C?.line || "#DED6C4"}`,
+        background: kpi.clickable ? (C?.goldSoft || "#F0EAD3") : C?.panel || "#FFFFFF",
+        border: `1px solid ${kpi.clickable ? (C?.gold || "#93802E") : C?.line || "#DED6C4"}`,
         borderRadius: 10,
         padding: "12px 18px",
         minWidth: 160,
@@ -799,7 +799,7 @@
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
-        color: kpi.clickable ? "#92400E" : C?.inkSoft || "#6B7278",
+        color: kpi.clickable ? (C?.gold || "#93802E") : C?.inkSoft || "#6B7278",
         marginBottom: 3,
         fontWeight: kpi.clickable ? 700 : 400
       }
@@ -822,8 +822,8 @@
         marginBottom: 18,
         padding: "11px 16px",
         borderRadius: 10,
-        background: "#FFFBEB",
-        border: "1px solid #FDE68A",
+        background: (C?.goldSoft || "#F0EAD3"),
+        border: `1px solid ${C?.gold || "#93802E"}`,
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
@@ -843,7 +843,7 @@
     }, "⚠️"), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 12.5,
-        color: "#92400E"
+        color: (C?.gold || "#93802E")
       }
     }, /*#__PURE__*/React.createElement("strong", null, monthBankSummary.unpointedCount, " transaction(s) bancaire(s) (", eur(monthBankSummary.unpointedExpenses), ")"), " non associées au budget.")), /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -853,7 +853,7 @@
         borderRadius: 7,
         fontSize: 11.5,
         fontWeight: 700,
-        background: "#D97706",
+        background: (C?.gold || "#93802E"),
         color: "#fff",
         border: "none",
         cursor: "pointer",
@@ -876,23 +876,23 @@
     }, {
       key: "match",
       label: `🔵 Conformes (${counts.match})`,
-      dot: "#2563EB"
+      dot: (C?.navy || "#28394A")
     }, {
       key: "economy",
       label: `🟢 Économies (${counts.economy})`,
-      dot: "#16A34A"
+      dot: (C?.pine || "#2F5D50")
     }, {
       key: "pending",
       label: `🟡 En attente (${counts.pending})`,
-      dot: "#D97706"
+      dot: (C?.gold || "#93802E")
     }, {
       key: "over",
       label: `🔴 Dépassements (${counts.over})`,
-      dot: "#DC2626"
+      dot: (C?.brick || "#A8503C")
     }, ...(counts.to_provision > 0 ? [{
       key: "to_provision",
       label: `📦 À provisionner (${counts.to_provision})`,
-      dot: "#D97706"
+      dot: (C?.gold || "#93802E")
     }] : []), ...(counts.provisioned > 0 ? [{
       key: "provisioned",
       label: `✅ Provisions (${counts.provisioned})`,
@@ -1010,7 +1010,7 @@
     }, "Aucune ligne budgétaire active pour ce mois.")), displayRows.map(row => {
       const sm = getStatusMeta(row.status, row.kind);
       const isOpen = panelLine?.id === row.id;
-      const ecartColor = row.status === "match" ? "#2563EB" : row.status === "economy" ? "#16A34A" : row.status === "over" ? "#DC2626" : C?.inkSoft || "#6B7278";
+      const ecartColor = row.status === "match" ? (C?.navy || "#28394A") : row.status === "economy" ? (C?.pine || "#2F5D50") : row.status === "over" ? (C?.brick || "#A8503C") : C?.inkSoft || "#6B7278";
       return /*#__PURE__*/React.createElement("tr", {
         key: row.id,
         style: {
@@ -1264,13 +1264,13 @@
       style: {
         padding: "10px 14px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: "#F0FDF4"
+        background: (C?.pineSoft || "#E3ECE8")
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
         fontWeight: 700,
-        color: "#16A34A",
+        color: (C?.pine || "#2F5D50"),
         marginBottom: 6
       }
     }, "✅ Déjà pointées sur cette ligne :"), /*#__PURE__*/React.createElement("div", {
@@ -1338,13 +1338,13 @@
       style: {
         padding: "10px 14px",
         borderBottom: `1px solid ${C?.line || "#DED6C4"}`,
-        background: "#FFFBEB"
+        background: (C?.goldSoft || "#F0EAD3")
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11,
         fontWeight: 700,
-        color: "#D97706",
+        color: (C?.gold || "#93802E"),
         marginBottom: 6
       }
     }, "⏳ Opérations en cours (pending) associées :"), /*#__PURE__*/React.createElement("div", {
