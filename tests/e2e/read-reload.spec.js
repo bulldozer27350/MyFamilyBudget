@@ -22,6 +22,7 @@ const {
   readJsFallbackFlag,
   gotoAndExpectBackend,
   expectFreshBrowserState,
+  switchSettingsTab,
 } = require('./helpers');
 
 const REFERENCE = JSON.parse(fs.readFileSync(REFERENCE_DATASET, 'utf8'));
@@ -125,15 +126,20 @@ test.describe('Lecture + reload sans fallback JS (VT-210)', () => {
     expect(first.status()).toBe(200);
     await expectFreshBrowserState(page);
 
-    const fields = [
+    // Onglet Général (par defaut).
+    const generalFields = [
       ['Année de naissance (parent référent)', REF_SETTINGS.birthYear],
       ['Âge de départ à la retraite visé', REF_SETTINGS.retireAge],
       ['Simuler la retraite jusqu\'à l\'âge de', REF_SETTINGS.simulateUntilAge],
-      ['Trésorerie disponible de départ (€)', REF_SETTINGS.startBalance],
     ];
-    for (const [label, expected] of fields) {
+    for (const [label, expected] of generalFields) {
       await expect(settingsField(page, label)).toHaveValue(String(expected));
     }
+
+    // Onglet Comportement (Initialisation : solde de depart).
+    await switchSettingsTab(page, 'Comportement');
+    await expect(settingsField(page, 'Trésorerie disponible de départ (€)'))
+      .toHaveValue(String(REF_SETTINGS.startBalance));
 
     // Le serveur change hors du navigateur : seul un vrai rechargement backend peut le refleter.
     const changedStartBalance = REF_SETTINGS.startBalance + 2222;
@@ -146,10 +152,12 @@ test.describe('Lecture + reload sans fallback JS (VT-210)', () => {
 
     const second = await reloadAndExpectBackend(page, '/settings');
     expect(second.status()).toBe(200);
-    await expect(settingsField(page, 'Trésorerie disponible de départ (€)'))
-      .toHaveValue(String(changedStartBalance));
+    // Le reload reinitialise l onglet actif a "Général" (pas de ?tab= dans l URL).
     await expect(settingsField(page, 'Année de naissance (parent référent)'))
       .toHaveValue(String(REF_SETTINGS.birthYear));
+    await switchSettingsTab(page, 'Comportement');
+    await expect(settingsField(page, 'Trésorerie disponible de départ (€)'))
+      .toHaveValue(String(changedStartBalance));
   });
 
   test('Analyse : etat sans import bancaire servi par le backend, identique apres reload', async ({ page }) => {

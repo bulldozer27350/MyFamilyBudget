@@ -9,6 +9,11 @@
 // dans GET /settings, puis dans les vues impactees (Overview) et dans l ecran Parametres apres
 // reload. Fallback JS desactive, contexte vierge : aucune valeur n est acceptee depuis un etat JS.
 //
+// Depuis le deplacement de l IHM vers l onglet Parametres > Comportement, startBalance et
+// goalSecureHorizonMonths ne sont plus affiches sous l onglet par defaut (Général) : il faut
+// basculer explicitement d onglet (switchSettingsTab) avant de les lire ou de les modifier, y
+// compris apres chaque rechargement de la page (l onglet actif repart de "Général").
+//
 // Dataset : dataset de reference, avec sweepEnabled renseigne dans une copie temporaire.
 // Constat connu (VT-340) : BudgetMutationService.updateTaxSettings leve une NullPointerException
 // des qu un champ est modifie alors que sweepEnabled est absent des donnees importees, ce qui est
@@ -27,6 +32,7 @@ const {
   disableJsFallback,
   gotoAndExpectBackend,
   expectFreshBrowserState,
+  switchSettingsTab,
 } = require('./helpers');
 
 const REFERENCE = JSON.parse(fs.readFileSync(REFERENCE_DATASET, 'utf8'));
@@ -81,10 +87,13 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
     expect(initial.retireAge).toBe(REF.retireAge);
     expect(initial.startBalance).toBe(REF.startBalance);
     await expect(settingsField(page, LABEL_RETIRE_AGE)).toHaveValue(String(REF.retireAge));
+    await switchSettingsTab(page, 'Comportement');
     await expect(settingsField(page, LABEL_START_BALANCE)).toHaveValue(String(REF.startBalance));
 
-    await changeSettingAndExpectWrite(page, LABEL_RETIRE_AGE, NEW_RETIRE_AGE);
     await changeSettingAndExpectWrite(page, LABEL_START_BALANCE, NEW_START_BALANCE);
+    await switchSettingsTab(page, 'Général');
+    await changeSettingAndExpectWrite(page, LABEL_RETIRE_AGE, NEW_RETIRE_AGE);
+    await switchSettingsTab(page, 'Comportement');
     await changeSettingAndExpectWrite(page, LABEL_SECURE_HORIZON, NEW_SECURE_HORIZON);
 
     // Relecture directe de la facade : les trois proprietaires sont restitues ensemble.
@@ -111,6 +120,7 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
     const reloadedSettings = (await reloaded.json()).settings;
     expect(Number(reloadedSettings.goalSecureHorizonMonths)).toBe(NEW_SECURE_HORIZON);
     await expect(settingsField(page, LABEL_RETIRE_AGE)).toHaveValue(String(NEW_RETIRE_AGE));
+    await switchSettingsTab(page, 'Comportement');
     await expect(settingsField(page, LABEL_START_BALANCE)).toHaveValue(String(NEW_START_BALANCE));
     await expect(settingsField(page, LABEL_SECURE_HORIZON)).toHaveValue(String(NEW_SECURE_HORIZON));
 
@@ -118,6 +128,7 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
     await page.reload();
     await waitForReactMount(page);
     expect((await again).status()).toBe(200);
+    await switchSettingsTab(page, 'Comportement');
     await expect(settingsField(page, LABEL_SECURE_HORIZON)).toHaveValue(String(NEW_SECURE_HORIZON));
   });
 });

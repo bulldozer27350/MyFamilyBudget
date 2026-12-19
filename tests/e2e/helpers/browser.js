@@ -82,10 +82,25 @@ async function expectFreshBrowserState(page) {
   expect(keys, 'localStorage doit etre vide dans un contexte vierge').toEqual([]);
 }
 
+/**
+ * Bascule vers l onglet de la vue Parametres dont le libelle contient `tabTextMatch`
+ * (ex: 'Comportement', 'Général', 'Notifications'). Le TabBar (role="tablist") expose
+ * chaque onglet comme un bouton role="tab" ; la correspondance est partielle et
+ * insensible a l emoji de prefixe pour ne pas fragiliser le test si le libelle change.
+ * Un seul onglet est rendu a la fois (y compris apres gotoAndExpectBackend ou page.reload,
+ * qui reinitialisent l onglet actif a "Général" en l absence de parametre ?tab= dans l URL).
+ * @param {import('@playwright/test').Page} page
+ * @param {string} tabTextMatch
+ */
+async function switchSettingsTab(page, tabTextMatch) {
+  await page.getByRole('tab', { name: new RegExp(tabTextMatch) }).click();
+}
+
 module.exports = {
   disableJsFallback,
   readJsFallbackFlag,
   gotoAndExpectBackend,
   actAndExpectBackend,
   expectFreshBrowserState,
+  switchSettingsTab,
 };
