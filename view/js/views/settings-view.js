@@ -1,5 +1,7 @@
 /**
- * Vue Paramètres (SettingsView : Paramètres généraux, Date Pivot, Virement Auto & Catégories d'Actifs)
+ * Vue Paramètres (SettingsView : Général [horizon de simulation, inflation], Comportement
+ * [Initialisation/Date Pivot, Virement Auto, Objectifs, Catégories d'Actifs], Notifications,
+ * Connexion bancaire)
  */
 (function (exports) {
   'use strict';
@@ -510,7 +512,7 @@
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState(() => {
       const t = new URLSearchParams(window.location.search).get("tab");
-      return (t === "notifications" || t === "bankConnection") ? t : "general";
+      return (t === "notifications" || t === "bankConnection" || t === "behavior") ? t : "general";
     });
 
     // Charger les données via l'API asynchrone
@@ -682,6 +684,9 @@
         key: "general",
         label: "⚙️ Général"
       }, {
+        key: "behavior",
+        label: "🔧 Comportement"
+      }, {
         key: "notifications",
         label: "🔔 Notifications"
       }, {
@@ -691,6 +696,21 @@
       activeKey: activeTab,
       onChange: setActiveTab
     }), activeTab === "general" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: "'Newsreader', serif",
+        fontSize: 16,
+        color: C?.ink || "#232A2E",
+        fontWeight: 600,
+        marginBottom: 4
+      }
+    }, "Horizon de simulation"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12.5,
+        color: C?.inkSoft || "#6B7278",
+        marginBottom: 14,
+        maxWidth: 560
+      }
+    }, "Sert de base à toutes les projections de l'application (Trésorerie, Patrimoine, Fiscalité, Vue d'ensemble, Retraite), pas uniquement au calcul de pension : une personne sans année de naissance propre dans l'onglet Retraite utilise celle-ci par défaut."), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 30,
@@ -742,24 +762,6 @@
         color: C?.inkSoft || "#6B7278",
         marginBottom: 6
       }
-    }, "Trésorerie disponible de départ (€)"), /*#__PURE__*/React.createElement(DebouncedInput, {
-      type: "number",
-      value: data?.settings?.startBalance ?? 0,
-      onChange: v => updateSettingsField("startBalance", v),
-      style: inputStyle
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 4,
-        maxWidth: 250
-      }
-    }, "Solde initial de référence.")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        marginBottom: 6
-      }
     }, "Taux d'inflation estimé (%)"), /*#__PURE__*/React.createElement(DebouncedInput, {
       type: "number",
       step: "0.1",
@@ -772,7 +774,33 @@
         fontSize: 12.5,
         color: C?.inkSoft || "#6B7278"
       }
-    }, "Année de retraite calculée : ", /*#__PURE__*/React.createElement("strong", null, retireYear), " — projection affichée jusqu'en ", /*#__PURE__*/React.createElement("strong", null, years[years.length - 1]), "."), (() => {
+    }, "Année de retraite calculée : ", /*#__PURE__*/React.createElement("strong", null, retireYear), " — projection affichée jusqu'en ", /*#__PURE__*/React.createElement("strong", null, years[years.length - 1]), ".")), activeTab === "behavior" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: "'Newsreader', serif",
+        fontSize: 16,
+        color: C?.ink || "#232A2E",
+        fontWeight: 600,
+        marginBottom: 4
+      }
+    }, "💶 Initialisation"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 12,
+        color: C?.inkSoft || "#6B7278",
+        marginBottom: 6
+      }
+    }, "Trésorerie disponible de départ (€)"), /*#__PURE__*/React.createElement(DebouncedInput, {
+      type: "number",
+      value: data?.settings?.startBalance ?? 0,
+      onChange: v => updateSettingsField("startBalance", v),
+      style: inputStyle
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: C?.inkSoft || "#6B7278",
+        marginTop: 4,
+        maxWidth: 420
+      }
+    }, "Solde initial de référence, utilisé par le moteur tant que la Date Pivot ci-dessous n'est pas active en mode automatique.")), (() => {
       const calcLatest = exports.latestTransactionDate || window.BudgetApp && window.BudgetApp.latestTransactionDate || latestTransactionDate;
       const calcPivot = exports.computePivotBalance || window.BudgetApp && window.BudgetApp.computePivotBalance || computePivotBalance;
       const latestTx = calcLatest(data);
