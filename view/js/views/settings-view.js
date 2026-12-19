@@ -17,7 +17,8 @@
     EditableTable,
     TabBar,
     Toggle,
-    LoadingState
+    LoadingState,
+    Button
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     HelpBadge
@@ -866,34 +867,19 @@
           ...inputStyle,
           minWidth: 160
         }
-      })), latestTx && /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      })), latestTx && /*#__PURE__*/React.createElement(Button, {
+        variant: "pineOutline",
+        size: "sm",
         onClick: () => updateSettingsField("pivotDate", latestTx),
-        style: {
-          ...btnSmStyle,
-          background: C?.pineSoft || "#E3ECE8",
-          color: C?.pine || "#2F5D50",
-          fontWeight: 600,
-          border: `1px solid ${C?.pine || "#2F5D50"}`,
-          padding: "7px 14px",
-          display: "flex",
-          alignItems: "center",
-          gap: 6
-        },
         title: `Dernier import : ${latestTx}`
       }, "⚡ Caler sur le dernier import (", new Date(latestTx + 'T12:00:00').toLocaleDateString('fr-FR', {
         day: 'numeric',
         month: 'short',
         year: 'numeric'
-      }), ")"), isPivotActive && /*#__PURE__*/React.createElement("button", {
-        type: "button",
-        onClick: () => updateSettingsField("pivotDate", ""),
-        style: {
-          ...btnSmStyle,
-          color: C?.brick || "#A8503C",
-          border: `1px solid ${C?.line || "#DED6C4"}`,
-          padding: "7px 12px"
-        }
+      }), ")"), isPivotActive && /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "sm",
+        onClick: () => updateSettingsField("pivotDate", "")
       }, "✕ Désactiver la Date Pivot")), isPivotActive && isAutoMode && /*#__PURE__*/React.createElement("div", {
         style: {
           display: "inline-flex",
@@ -1160,17 +1146,17 @@
       style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginBottom: 16 }
     }, "Chaque section activée envoie une notification push sur les appareils abonnés ci-dessous."), /*#__PURE__*/React.createElement("div", {
       style: { marginBottom: 16 }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
       disabled: verifyStatus === "checking",
-      onClick: runVerify,
-      style: { ...btnSmStyle, padding: "7px 16px", fontSize: 12.5, opacity: verifyStatus === "checking" ? 0.6 : 1 }
+      onClick: runVerify
     }, verifyStatus === "checking" ? "Vérification..." : "Vérifier maintenant"), verifyStatus === "done" && /*#__PURE__*/React.createElement("span", {
       style: { marginLeft: 10, fontSize: 12.5, color: C?.inkSoft || "#6B7278" }
     }, verifyResult > 0 ? `${verifyResult} alerte(s) envoyée(s).` : "Aucune alerte à signaler."), verifyStatus === "error" && /*#__PURE__*/React.createElement("span", {
-      style: { marginLeft: 10, fontSize: 12.5, color: "#B3261E" }
+      style: { marginLeft: 10, fontSize: 12.5, color: C?.brick || "#A8503C" }
     }, verifyError)), notifError && /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 12.5, color: "#B3261E", marginBottom: 12 }
+      style: { fontSize: 12.5, color: C?.brick || "#A8503C", marginBottom: 12 }
     }, notifError),
 
     /*#__PURE__*/React.createElement("div", { style: { marginBottom: 18 } }, /*#__PURE__*/React.createElement(Toggle, {

@@ -21,7 +21,8 @@
     EditableTable,
     IconBtn,
     KPI,
-    LoadingState
+    LoadingState,
+    Button
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   function PersonRetraitePanel({
     data,
@@ -459,39 +460,20 @@
         alignItems: "center",
         gap: 4
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setActiveId(p.id),
-      style: {
-        padding: "8px 16px",
-        borderRadius: 8,
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        cursor: "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        background: activePerson?.id === p.id ? C?.navy || "#28394A" : C?.panel || "#FFFFFF",
-        color: activePerson?.id === p.id ? "#fff" : C?.ink || "#232A2E"
-      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: activePerson?.id === p.id,
+      onClick: () => setActiveId(p.id)
     }, p.name || "Sans nom"), /*#__PURE__*/React.createElement(IconBtn, {
       title: "Supprimer cette personne",
       danger: true,
       onClick: () => removePerson(p.id)
-    }, "✕"))), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: addPerson,
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        fontSize: 12.5,
-        color: C?.pine || "#2F5D50",
-        background: C?.pineSoft || "#E3ECE8",
-        border: "none",
-        borderRadius: 7,
-        padding: "8px 14px",
-        cursor: "pointer",
-        fontWeight: 600
-      }
+    }, "✕"))), /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
+      onClick: addPerson
     }, "+ Ajouter une personne")), activePerson ? /*#__PURE__*/React.createElement(PersonRetraitePanel, {
       data: data,
       update: update,

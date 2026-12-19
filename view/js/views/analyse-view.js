@@ -28,7 +28,8 @@
     KPI,
     EditableTable,
     TabBar,
-    ProgressBar
+    ProgressBar,
+    Button
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     AllocationChartJS
@@ -382,35 +383,20 @@
             React.createElement("div", {
               style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }
             },
-              React.createElement("button", {
-                type: "button",
-                onClick: () => setProvWindowOffset(o => o - 1),
-                style: {
-                  border: `1px solid ${C?.line || "#DED6C4"}`,
-                  background: C?.panel || "#FFFFFF",
-                  color: C?.ink || "#232A2E",
-                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                }
+              React.createElement(Button, {
+                variant: "secondary",
+                size: "sm",
+                onClick: () => setProvWindowOffset(o => o - 1)
               }, "◀ Précédent"),
-              React.createElement("button", {
-                type: "button",
-                onClick: () => setProvWindowOffset(0),
-                style: {
-                  border: `1px solid ${C?.line || "#DED6C4"}`,
-                  background: provWindowOffset === 0 ? (C?.pine || "#2F5D50") : (C?.panel || "#FFFFFF"),
-                  color: provWindowOffset === 0 ? "#fff" : (C?.ink || "#232A2E"),
-                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                }
+              React.createElement(Button, {
+                variant: provWindowOffset === 0 ? "primary" : "secondary",
+                size: "sm",
+                onClick: () => setProvWindowOffset(0)
               }, "Aujourd'hui"),
-              React.createElement("button", {
-                type: "button",
-                onClick: () => setProvWindowOffset(o => o + 1),
-                style: {
-                  border: `1px solid ${C?.line || "#DED6C4"}`,
-                  background: C?.panel || "#FFFFFF",
-                  color: C?.ink || "#232A2E",
-                  borderRadius: 7, padding: "6px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer"
-                }
+              React.createElement(Button, {
+                variant: "secondary",
+                size: "sm",
+                onClick: () => setProvWindowOffset(o => o + 1)
               }, "Suivant ▶"),
               React.createElement("span", { style: { fontSize: 12, color: C?.inkSoft || "#6B7278" } },
                 monthLabel(provMonths[0]), " – ", monthLabel(provMonths[provMonths.length - 1])
@@ -2195,19 +2181,10 @@
         fontWeight: 600,
         color: C?.ink || "#232A2E"
       }
-    }, "🔎 Filtre personnalisé"), customHasFilters && /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: resetCustomFilters,
-      style: {
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        background: "none",
-        color: C?.inkSoft || "#6B7278",
-        borderRadius: 7,
-        padding: "6px 12px",
-        fontSize: 12.5,
-        fontWeight: 600,
-        cursor: "pointer"
-      }
+    }, "🔎 Filtre personnalisé"), customHasFilters && /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      onClick: resetCustomFilters
     }, "✕ Réinitialiser les filtres")), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Filtres",
       subtitle: "Combinez une période, des catégories bancaires et des lignes de budget (sélection multiple)."

@@ -26,9 +26,31 @@
     track: C.panelAlt || "#EFEAE0",
     transition: "width 0.25s ease"
   };
+  const fontFamily = exports.fontFamily || BA.fontFamily || {
+    sans: "'Source Sans Pro', 'Helvetica Neue', Arial, sans-serif",
+    serif: "'Newsreader', Georgia, serif",
+    mono: "'IBM Plex Mono', monospace"
+  };
   const fontSize = exports.fontSize || BA.fontSize || { xs: 11, sm: 12.5, base: 13, md: 16, lg: 20, xl: 24 };
   const fontWeight = exports.fontWeight || BA.fontWeight || { regular: 400, medium: 600, strong: 700 };
   const lineHeight = exports.lineHeight || BA.lineHeight || { tight: 1.3, base: 1.45, loose: 1.6 };
+  const fileButtonStyle = {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.xs + 2,
+    padding: `${space.sm}px ${space.md + 2}px`,
+    borderRadius: radius.md,
+    fontFamily: fontFamily.sans,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+    lineHeight: lineHeight.tight,
+    color: C.pine || "#2F5D50",
+    background: C.pineSoft || "#E3ECE8",
+    border: `1px solid ${C.pine || "#2F5D50"}`,
+    cursor: "pointer",
+    transition: controlState.transition
+  };
 
   // Délai (ms) avant qu'une saisie clavier ne soit répercutée au parent (state + sauvegarde /
   // synchronisation serveur). Évite un appel réseau à chaque frappe sur les champs texte/nombre.
@@ -460,21 +482,12 @@
       title: "Supprimer la ligne",
       danger: true,
       onClick: () => onRemove(row.id)
-    }, "✕"))))))), onAdd && /*#__PURE__*/React.createElement("button", {
+    }, "✕"))))))), onAdd && /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
       onClick: onAdd,
       style: {
-        marginTop: 12,
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        fontSize: 12.5,
-        color: C.pine || "#2F5D50",
-        background: C.pineSoft || "#E3ECE8",
-        border: "none",
-        borderRadius: 7,
-        padding: "7px 12px",
-        cursor: "pointer",
-        fontWeight: 600
+        marginTop: space.md
       }
     }, "+ Ajouter une ligne"));
   }
@@ -597,11 +610,14 @@
     };
     const vStyle = variantStyles[resolvedVariant] || variantStyles.secondary;
     const sizeMap = {
-      xs: { padding: `2px ${space.sm}px`, fontSize: fontSize.xs, borderRadius: radius.sm },
+      xs: { padding: `3px ${space.sm}px`, fontSize: fontSize.xs, borderRadius: radius.sm },
       sm: { padding: `${space.xs + 1}px ${space.sm + 2}px`, fontSize: fontSize.sm, borderRadius: radius.md },
       md: { padding: `${space.sm}px ${space.md + 2}px`, fontSize: fontSize.sm, borderRadius: radius.md }
     };
     const sStyle = sizeMap[size] || sizeMap.md;
+    const resolvedWeight = (pill && resolvedVariant === "secondary" && !active)
+      ? fontWeight.regular
+      : fontWeight.medium;
 
     const overlayShadow = !disabled && isPressed
       ? `inset 0 0 0 999px ${controlState.activeOverlay}`
@@ -624,10 +640,11 @@
         alignItems: "center",
         justifyContent: "center",
         gap: space.xs + 2,
-        padding: sStyle.padding,
+        padding: pill && size === "sm" ? `${space.xs + 1}px ${space.md}px` : sStyle.padding,
         borderRadius: pill ? radius.pill : sStyle.borderRadius,
+        fontFamily: fontFamily.sans,
         fontSize: sStyle.fontSize,
-        fontWeight: fontWeight.medium,
+        fontWeight: resolvedWeight,
         lineHeight: lineHeight.tight,
         cursor: disabled ? "default" : "pointer",
         opacity: disabled ? controlState.disabledOpacity : 1,
@@ -932,6 +949,7 @@
   exports.EditableTable = EditableTable;
   exports.KPI = KPI;
   exports.Button = Button;
+  exports.fileButtonStyle = fileButtonStyle;
   exports.Badge = Badge;
   exports.Callout = Callout;
   exports.Toggle = Toggle;

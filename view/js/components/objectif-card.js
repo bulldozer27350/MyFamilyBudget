@@ -298,7 +298,7 @@
             key: o.id, objectif: o, goal: goalById[o.id],
             onOpen: () => { setSelectedId(o.id); setIsNew(false); setDraft(null); setOpen(true); }
           }))),
-      h(Button, { variant: 'secondary', onClick: add, style: { marginTop: 14, background: pineSoft, color: pine, border: 'none' } }, '+ Ajouter un objectif'),
+      h(Button, { variant: 'pineOutline', size: 'sm', onClick: add, style: { marginTop: 14 } }, '+ Ajouter un objectif'),
       open && active
         ? h(ObjectifDrawer, {
           objectif: active, isNew, placements: rawData?.placements || [], rawData,

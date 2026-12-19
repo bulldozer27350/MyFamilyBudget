@@ -845,22 +845,10 @@
         fontSize: 12.5,
         color: (C?.gold || "#93802E")
       }
-    }, /*#__PURE__*/React.createElement("strong", null, monthBankSummary.unpointedCount, " transaction(s) bancaire(s) (", eur(monthBankSummary.unpointedExpenses), ")"), " non associées au budget.")), /*#__PURE__*/React.createElement("button", {
-      type: "button",
-      onClick: () => setShowUnpointedModal(true),
-      style: {
-        padding: "6px 14px",
-        borderRadius: 7,
-        fontSize: 11.5,
-        fontWeight: 700,
-        background: (C?.gold || "#93802E"),
-        color: "#fff",
-        border: "none",
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      }
+    }, /*#__PURE__*/React.createElement("strong", null, monthBankSummary.unpointedCount, " transaction(s) bancaire(s) (", eur(monthBankSummary.unpointedExpenses), ")"), " non associées au budget.")), /*#__PURE__*/React.createElement(Button, {
+      variant: "warning",
+      size: "sm",
+      onClick: () => setShowUnpointedModal(true)
     }, "🔍 Visualiser les débits non pointés (", monthBankSummary.unpointedCount, ")")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -897,21 +885,13 @@
       key: "provisioned",
       label: `✅ Provisions (${counts.provisioned})`,
       dot: C?.pine || "#2F5D50"
-    }] : [])].map(f => /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }] : [])].map(f => /*#__PURE__*/React.createElement(Button, {
       key: f.key,
-      onClick: () => setFilterStatus(f.key),
-      style: {
-        padding: "6px 13px",
-        borderRadius: 20,
-        fontSize: 12,
-        fontWeight: 600,
-        cursor: "pointer",
-        border: filterStatus === f.key ? `2px solid ${f.dot}` : `1px solid ${C?.line || "#DED6C4"}`,
-        background: filterStatus === f.key ? f.dot === (C?.inkSoft || "#6B7278") ? C?.panelAlt || "#EFEAE0" : f.dot + "18" : C?.panel || "#FFFFFF",
-        color: filterStatus === f.key ? f.dot === (C?.inkSoft || "#6B7278") ? C?.ink || "#232A2E" : f.dot : C?.inkSoft || "#6B7278",
-        transition: "all 0.15s"
-      }
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: filterStatus === f.key,
+      onClick: () => setFilterStatus(f.key)
     }, f.label)), /*#__PURE__*/React.createElement("input", {
       value: searchText,
       onChange: e => setSearchText(e.target.value),
@@ -922,23 +902,11 @@
         marginLeft: 4,
         fontSize: 12.5
       }
-    }), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "md",
       onClick: autoMatch,
-      style: {
-        marginLeft: "auto",
-        padding: "8px 16px",
-        borderRadius: 8,
-        fontSize: 12.5,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 6
-      }
+      style: { marginLeft: "auto" }
     }, "⚡ Rapprochement automatique")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1180,21 +1148,11 @@
           minWidth: 145,
           width: 145
         }
-      }, row.isPeriodic && !row.isDueMonth ? /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, row.isPeriodic && !row.isDueMonth ? /*#__PURE__*/React.createElement(Button, {
+        variant: row.isProvisioned ? "pineOutline" : "secondary",
+        size: "xs",
         onClick: () => onToggleProvision(row.id),
-        style: {
-          padding: "4px 9px",
-          borderRadius: 7,
-          fontSize: 11.5,
-          fontWeight: 600,
-          cursor: "pointer",
-          background: row.isProvisioned ? C?.pineSoft || "#E3ECE8" : C?.panelAlt || "#EFEAE0",
-          color: row.isProvisioned ? C?.pine || "#2F5D50" : C?.ink || "#232A2E",
-          border: `1px solid ${row.isProvisioned ? (C?.pine || "#2F5D50") : (C?.line || "#DED6C4")}`,
-          transition: "all 0.15s",
-          whiteSpace: "nowrap"
-        }
+        style: { whiteSpace: "nowrap" }
       }, row.isProvisioned ? "✓ Mis de côté" : "Mettre de côté") : /*#__PURE__*/React.createElement("div", {
         style: {
           display: "flex",
@@ -1202,35 +1160,16 @@
           justifyContent: "center",
           alignItems: "center"
         }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, /*#__PURE__*/React.createElement(Button, {
+        variant: isOpen ? "primary" : "pineOutline",
+        size: "xs",
         onClick: () => setPanelLine(isOpen ? null : row),
-        style: {
-          padding: "4px 9px",
-          borderRadius: 7,
-          fontSize: 11.5,
-          fontWeight: 600,
-          cursor: "pointer",
-          background: isOpen ? C?.pine || "#2F5D50" : C?.pineSoft || "#E3ECE8",
-          color: isOpen ? "#fff" : C?.pine || "#2F5D50",
-          border: `1px solid ${C?.pine || "#2F5D50"}`,
-          transition: "all 0.15s",
-          whiteSpace: "nowrap"
-        }
-      }, isOpen ? "✕ Fermer" : "🔗 Pointer"), row.linkedTxs.length > 0 && /*#__PURE__*/React.createElement("button", {
-        type: "button",
+        style: { whiteSpace: "nowrap" }
+      }, isOpen ? "✕ Fermer" : "🔗 Pointer"), row.linkedTxs.length > 0 && /*#__PURE__*/React.createElement(Button, {
+        variant: "danger",
+        size: "xs",
         onClick: () => unlinkAll(row.id),
-        style: {
-          padding: "4px 9px",
-          borderRadius: 7,
-          fontSize: 11.5,
-          fontWeight: 600,
-          cursor: "pointer",
-          background: C?.brickSoft || "#F4E4DF",
-          color: C?.brick || "#A8503C",
-          border: `1px solid ${C?.brick || "#A8503C"}`,
-          whiteSpace: "nowrap"
-        }
+        style: { whiteSpace: "nowrap" }
       }, "✕ Délier"))));
     })))), panelLine && /*#__PURE__*/React.createElement(Popover, {
       open: true,
@@ -1522,22 +1461,14 @@
         gap: 8,
         flexShrink: 0
       }
-    }, /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "sm",
       onClick: () => setPanelLine(null),
-      style: {
-        flex: 1,
-        padding: "8px 12px",
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.pine || "#2F5D50",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
-    }, "✓ Terminer"), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+      style: { flex: 1 }
+    }, "✓ Terminer"), /*#__PURE__*/React.createElement(Button, {
+      variant: "navy",
+      size: "sm",
       onClick: () => {
         const idx = displayRows.findIndex(r => r.id === panelLine.id);
         if (idx !== -1 && idx < displayRows.length - 1) {
@@ -1547,17 +1478,7 @@
           setPanelLine(null);
         }
       },
-      style: {
-        flex: 1,
-        padding: "8px 12px",
-        borderRadius: 8,
-        fontSize: 12,
-        fontWeight: 700,
-        background: C?.navy || "#28394A",
-        color: "#fff",
-        border: "none",
-        cursor: "pointer"
-      }
+      style: { flex: 1 }
     }, "Valider & Suivant ➔")))), showUnpointedModal && /*#__PURE__*/React.createElement(Modal, {
       open: true,
       onClose: () => setShowUnpointedModal(false),

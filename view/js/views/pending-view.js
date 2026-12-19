@@ -27,6 +27,7 @@
   } = exports.useToast ? exports : window.BudgetApp || {};
   const {
     Button,
+    fileButtonStyle,
     Badge,
     Callout,
     LoadingState
@@ -2953,18 +2954,9 @@
       }
     }, /*#__PURE__*/React.createElement("label", {
       style: {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "9px 16px",
-        borderRadius: 8,
-        border: `1px solid ${C?.pine || "#2F5D50"}`,
-        cursor: isImportConverting ? "not-allowed" : "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        color: isImportConverting ? C?.inkSoft || "#6B7278" : "#fff",
-        background: isImportConverting ? C?.panelAlt || "#EFEAE0" : C?.pine || "#2F5D50",
-        opacity: isImportConverting ? 0.7 : 1
+        ...fileButtonStyle,
+        opacity: isImportConverting ? 0.5 : 1,
+        cursor: isImportConverting ? "default" : "pointer"
       }
     }, isImportConverting ? "⏳ Conversion Excel en cours…" : "📄 Choisir le fichier d'encours CB (CSV ou Excel)…", /*#__PURE__*/React.createElement("input", {
       type: "file",

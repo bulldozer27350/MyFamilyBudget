@@ -10,7 +10,9 @@
     useRef
   } = React;
   const {
-    C
+    C,
+    Button,
+    IconBtn
   } = exports.C ? exports : window.BudgetApp || {};
   const HELP_CONTENT = exports.HELP_CONTENT || window.BudgetApp && window.BudgetApp.HELP_CONTENT || {};
   const HELP_VIDEOS = exports.HELP_VIDEOS || window.BudgetApp && window.BudgetApp.HELP_VIDEOS || { chapters: [], items: [] };
@@ -35,8 +37,8 @@
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 18,
-        height: 18,
+        width: 20,
+        height: 20,
         borderRadius: "50%",
         background: C?.pineSoft || "#E3ECE8",
         color: C?.pine || "#2F5D50",
@@ -570,12 +572,11 @@
               border: `1px solid ${lineBorder}`, background: panelBg, color: ink
             }
           }),
-          searchQuery && React.createElement("button", {
+          searchQuery && React.createElement(Button, {
+            variant: "link",
+            size: "xs",
             onClick: () => setSearchQuery(""),
-            style: {
-              marginTop: 4, fontSize: 11, color: inkSoft,
-              background: "none", border: "none", cursor: "pointer", padding: 0
-            }
+            style: { marginTop: 4, padding: 0 }
           }, "✕ Effacer")
         )
       ),
@@ -734,17 +735,10 @@
         fontSize: 12,
         color: "#9FB0BE"
       }
-    }, "Manuel utilisateur interactif de l'outil budgétaire"))), /*#__PURE__*/React.createElement("button", {
+    }, "Manuel utilisateur interactif de l'outil budgétaire"))), /*#__PURE__*/React.createElement(IconBtn, {
       onClick: onClose,
-      style: {
-        background: "none",
-        border: "none",
-        color: "#fff",
-        fontSize: 22,
-        cursor: "pointer",
-        padding: "0 8px",
-        opacity: 0.8
-      }
+      title: "Fermer l'aide",
+      style: { color: "#FFFFFF" }
     }, "✕")), (!isVideoPlaying || activeTab !== "videos") && /*#__PURE__*/React.createElement("div", {
       style: {
         background: C?.panelAlt || "#EFEAE0",
@@ -771,15 +765,10 @@
         fontSize: 13,
         background: C?.panel || "#FFFFFF"
       }
-    }), searchQuery && /*#__PURE__*/React.createElement("button", {
-      onClick: () => setSearchQuery(""),
-      style: {
-        fontSize: 12,
-        color: C?.inkSoft || "#6B7278",
-        background: "none",
-        border: "none",
-        cursor: "pointer"
-      }
+    }), searchQuery && /*#__PURE__*/React.createElement(Button, {
+      variant: "link",
+      size: "sm",
+      onClick: () => setSearchQuery("")
     }, "Effacer")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -787,24 +776,17 @@
         overflowX: "auto",
         paddingBottom: 4
       }
-    }, TABS.map(tab => /*#__PURE__*/React.createElement("button", {
+    }, TABS.map(tab => /*#__PURE__*/React.createElement(Button, {
       key: tab.key,
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: activeTab === tab.key,
       onClick: () => {
         setActiveTab(tab.key);
         setSearchQuery("");
       },
-      style: {
-        padding: "6px 14px",
-        borderRadius: 20,
-        fontSize: 12,
-        fontWeight: 600,
-        border: `1px solid ${activeTab === tab.key ? C?.pine || "#2F5D50" : C?.line || "#DED6C4"}`,
-        background: activeTab === tab.key ? C?.pine || "#2F5D50" : C?.panel || "#FFFFFF",
-        color: activeTab === tab.key ? "#fff" : C?.ink || "#232A2E",
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-        transition: "all 0.15s ease"
-      }
+      style: { whiteSpace: "nowrap" }
     }, tab.label)))),
     /* ── Zone de contenu : VideoLibrary ou sections textuelles ── */
     activeTab === "videos"
@@ -898,18 +880,10 @@
       style: {
         fontSize: 11
       }
-    }, "Manuel utilisateur.md"), ".")), /*#__PURE__*/React.createElement("button", {
-      onClick: onClose,
-      style: {
-        padding: "8px 20px",
-        background: C?.navy || "#28394A",
-        color: "#fff",
-        border: "none",
-        borderRadius: 6,
-        fontSize: 13,
-        fontWeight: 600,
-        cursor: "pointer"
-      }
+    }, "Manuel utilisateur.md"), ".")), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "md",
+      onClick: onClose
     }, "Fermer l'aide"))));
   }
   exports.HelpBadge = HelpBadge;

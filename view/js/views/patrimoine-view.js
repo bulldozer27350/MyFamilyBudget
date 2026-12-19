@@ -1033,23 +1033,11 @@
       categories: assetCategories,
       onClick: () => handleCardClick(p.id),
       onOpenHistory: id => setHistoryPlacementId(id)
-    }))), /*#__PURE__*/React.createElement("button", {
-      type: "button",
+    }))), /*#__PURE__*/React.createElement(Button, {
+      variant: "pineOutline",
+      size: "sm",
       onClick: handleAddNew,
-      style: {
-        marginTop: 20,
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        fontSize: 13,
-        color: C?.pine || "#2F5D50",
-        background: C?.pineSoft || "#E3ECE8",
-        border: "none",
-        borderRadius: 8,
-        padding: "10px 16px",
-        cursor: "pointer",
-        fontWeight: 600
-      }
+      style: { marginTop: 20 }
     }, "+ Ajouter un nouveau placement"), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11.5,

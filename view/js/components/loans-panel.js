@@ -441,7 +441,7 @@
             onOpen: () => { setSelectedId(loan.id); setIsNew(false); setDraft(null); setOpen(true); },
             onExport: () => exportPdf(loan)
           }))),
-      h(Button, { variant: 'secondary', onClick: add, style: { marginTop: 14, background: pineSoft, color: pine, border: 'none' } }, '+ Ajouter un prêt'),
+      h(Button, { variant: 'pineOutline', size: 'sm', onClick: add, style: { marginTop: 14 } }, '+ Ajouter un prêt'),
       open && active
         ? h(LoanDrawer, {
           loan: active, loans: loans || [], isNew,

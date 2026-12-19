@@ -15,7 +15,8 @@
   const {
     SectionCard,
     EditableTable,
-    LoadingState
+    LoadingState,
+    Button
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     ChargesPanel
@@ -315,22 +316,10 @@
           padding: '9px 14px',
           textAlign: 'center'
         }
-      }, /*#__PURE__*/React.createElement("button", {
-        type: "button",
+      }, /*#__PURE__*/React.createElement(Button, {
+        variant: "primary",
+        size: "xs",
         onClick: () => onApplyAdjustment(s.id, s.kind, s.suggested),
-        style: {
-          padding: '5px 12px',
-          borderRadius: 7,
-          fontSize: 11.5,
-          fontWeight: 700,
-          cursor: 'pointer',
-          background: C?.pine || "#2F5D50",
-          color: '#fff',
-          border: 'none',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 4
-        },
         title: `Remplacer ${eur(s.budgeted)} par ${eur(s.suggested)}`
       }, "⚡ Appliquer ", eur(s.suggested))));
     })), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", {

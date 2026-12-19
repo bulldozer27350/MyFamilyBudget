@@ -33,6 +33,7 @@
     SectionCard,
     EditableTable,
     Button,
+    fileButtonStyle,
     Badge,
     Callout,
     EmptyState
@@ -1114,18 +1115,9 @@
       }
     }, /*#__PURE__*/React.createElement("label", {
       style: {
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "9px 16px",
-        borderRadius: 8,
-        border: `1px solid ${C?.line || "#DED6C4"}`,
-        cursor: isConverting ? "not-allowed" : "pointer",
-        fontSize: 13,
-        fontWeight: 600,
-        color: isConverting ? C?.inkSoft || "#6B7278" : C?.pine || "#2F5D50",
-        background: isConverting ? C?.panelAlt || "#EFEAE0" : C?.pineSoft || "#E3ECE8",
-        opacity: isConverting ? 0.7 : 1
+        ...fileButtonStyle,
+        opacity: isConverting ? 0.5 : 1,
+        cursor: isConverting ? "default" : "pointer"
       }
     }, isConverting ? "⏳ Conversion Excel en cours…" : "📄 Choisir un fichier CSV ou Excel…", /*#__PURE__*/React.createElement("input", {
       type: "file",
@@ -1452,6 +1444,7 @@
         key: String(opt.value),
         variant: "secondary",
         size: "sm",
+        pill: true,
         active: txCategorizedFilter === opt.value,
         onClick: () => { setTxCategorizedFilter(opt.value); setTxPage(0); }
       }, opt.label)),
@@ -1624,7 +1617,7 @@
             background: t.categoryId ? C?.panel || "#FFFFFF" : C?.goldSoft || "#F0EAD3"
           }
         }, categoryOptions.map(o => /*#__PURE__*/React.createElement("option", o.value === "" ? { key: o.value, value: o.value } : { key: o.value, value: o.value }, o.label))), /*#__PURE__*/React.createElement(Button, {
-          variant: hasSplits ? "secondary" : "info",
+          variant: "secondary",
           size: "xs",
           onClick: () => setSplitModalTx(t),
           title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories"

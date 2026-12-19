@@ -15,7 +15,8 @@
     eur
   } = (typeof window !== 'undefined' && window.BudgetApp) ? window.BudgetApp : (exports.C ? exports : {});
   const {
-    calculateDetailedFinancialTimeline
+    calculateDetailedFinancialTimeline,
+    Button
   } = (typeof window !== 'undefined' && window.BudgetApp) ? window.BudgetApp : (exports.calculateDetailedFinancialTimeline ? exports : {});
   const pillStyle = (active, color) => ({
     fontSize: 11.5,
@@ -673,13 +674,19 @@
         color: C?.inkSoft || "#6B7278",
         fontWeight: 600
       }
-    }, "Filtrer par compte :"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setVisibleKeys(null),
-      style: pillStyle(isAllVisible, C?.navy || "#28394A")
-    }, "Tous"), accountSeries.map(acc => /*#__PURE__*/React.createElement("button", {
+    }, "Filtrer par compte :"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      active: isAllVisible,
+      onClick: () => setVisibleKeys(null)
+    }, "Tous"), accountSeries.map(acc => /*#__PURE__*/React.createElement(Button, {
       key: acc.key,
-      onClick: () => handleSeriesClick(acc.key),
-      style: pillStyle(effectiveVisible.has(acc.key), acc.color)
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      active: effectiveVisible.has(acc.key),
+      onClick: () => handleSeriesClick(acc.key)
     }, acc.label))), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -729,18 +736,26 @@
         gap: 6,
         alignItems: "center"
       }
-    }, /*#__PURE__*/React.createElement("span", null, "Zoom rapide :"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange("all"),
-      style: btnSmStyle
-    }, "Tout"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(10),
-      style: btnSmStyle
-    }, "10 ans"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(5),
-      style: btnSmStyle
-    }, "5 ans"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(1),
-      style: btnSmStyle
+    }, /*#__PURE__*/React.createElement("span", null, "Zoom rapide :"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange("all")
+    }, "Tout"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(10)
+    }, "10 ans"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(5)
+    }, "5 ans"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(1)
     }, "1 an"))), /*#__PURE__*/React.createElement("div", {
       ref: containerRef,
       onPointerDown: handlePointerDown,
@@ -1097,13 +1112,19 @@
         color: C?.inkSoft || "#6B7278",
         fontWeight: 600
       }
-    }, "Courbes :"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setVisibleKeys(null),
-      style: pillStyle(isAllVisible, C?.navy || "#28394A")
-    }, "Toutes"), seriesDefs.map(s => /*#__PURE__*/React.createElement("button", {
+    }, "Courbes :"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      active: isAllVisible,
+      onClick: () => setVisibleKeys(null)
+    }, "Toutes"), seriesDefs.map(s => /*#__PURE__*/React.createElement(Button, {
       key: s.key,
-      onClick: () => handleSeriesClick(s.key),
-      style: pillStyle(effectiveVisible.has(s.key), s.color)
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      active: effectiveVisible.has(s.key),
+      onClick: () => handleSeriesClick(s.key)
     }, s.label))), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -1115,18 +1136,26 @@
         fontSize: 11.5,
         color: C?.inkSoft || "#6B7278"
       }
-    }, "Zoom rapide :"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange("all"),
-      style: btnSmStyle
-    }, "Tout"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(10),
-      style: btnSmStyle
-    }, "10 ans"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(5),
-      style: btnSmStyle
-    }, "5 ans"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => setQuickRange(1),
-      style: btnSmStyle
+    }, "Zoom rapide :"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange("all")
+    }, "Tout"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(10)
+    }, "10 ans"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(5)
+    }, "5 ans"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      pill: true,
+      onClick: () => setQuickRange(1)
     }, "1 an"))), /*#__PURE__*/React.createElement("div", {
       ref: containerRef,
       onPointerDown: handlePointerDown,
