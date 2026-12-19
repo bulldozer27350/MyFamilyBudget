@@ -59,6 +59,7 @@ implémentation (patch) sans attendre les autres. Statut affiché en tête de ch
 | [30-backlog-enable-banking-integration-mfb.md](30-backlog-enable-banking-integration-mfb.md) | Backlog EB-xx : intégration de la connexion bancaire Enable Banking (issue du POC) dans les Settings de MFB | 🟡 |
 | [31-charte-graphique-ui.md](31-charte-graphique-ui.md) | Charte graphique UI : rationalisation des popups/tiroirs/alertes/tableaux/tuiles/boutons/bascules/jauges/aide en ligne/onglets (`view/`), état des lieux chiffré et grilles de décision | 🟡 |
 | [32-backlog-charte-graphique-ui.md](32-backlog-charte-graphique-ui.md) | Backlog UI-xx : reprise des écrans selon la charte graphique UI (document 31) — socle commun additif, un patch par écran/onglet, nettoyage final | 🟡 |
+| [34-charte-contenu-mails-notifications.md](34-charte-contenu-mails-notifications.md) | Charte immuable du contenu des mails de notification : aucune donnée chiffrée ni nommée, seul le type d'alerte générique est autorisé | 🟢 |
 
 ## Ce qui a changé par rapport au document source
 
