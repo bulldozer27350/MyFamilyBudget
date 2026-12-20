@@ -51,6 +51,7 @@ public class NotificationsMapper {
         dto.setQuietHoursEnd(p.quietHoursEnd());
         dto.setPeriodicExpenseDueEnabled(p.periodicExpenseDueEnabled());
         dto.setPeriodicExpenseDueMonthsAhead(p.periodicExpenseDueMonthsAhead());
+        dto.setNotificationEmailAddress(p.notificationEmailAddress());
         return dto;
     }
 
@@ -66,6 +67,7 @@ public class NotificationsMapper {
         dto.setQuietHoursEnd(p.quietHoursEnd());
         dto.setPeriodicExpenseDueEnabled(p.periodicExpenseDueEnabled());
         dto.setPeriodicExpenseDueMonthsAhead(p.periodicExpenseDueMonthsAhead());
+        dto.setNotificationEmailAddress(p.notificationEmailAddress());
         return dto;
     }
 
@@ -87,7 +89,8 @@ public class NotificationsMapper {
                 nonBlank(dto.getQuietHoursStart(), defaults.quietHoursStart()),
                 nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()),
                 Boolean.TRUE.equals(dto.getPeriodicExpenseDueEnabled()),
-                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead());
+                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead(),
+                emailOrNull(dto.getNotificationEmailAddress()));
     }
 
     /**
@@ -108,7 +111,8 @@ public class NotificationsMapper {
                 nonBlank(dto.getQuietHoursStart(), defaults.quietHoursStart()),
                 nonBlank(dto.getQuietHoursEnd(), defaults.quietHoursEnd()),
                 Boolean.TRUE.equals(dto.getPeriodicExpenseDueEnabled()),
-                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead());
+                dto.getPeriodicExpenseDueMonthsAhead() != null ? dto.getPeriodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead(),
+                emailOrNull(dto.getNotificationEmailAddress()));
     }
 
     public NotificationVerificationResultDto toVerificationResultDto(NotificationVerificationResultModel model) {
@@ -138,5 +142,9 @@ public class NotificationsMapper {
 
     private static String nonBlank(String value, String fallback) {
         return (value != null && !value.isBlank()) ? value : fallback;
+    }
+
+    private static String emailOrNull(String value) {
+        return (value != null && !value.isBlank()) ? value.trim() : null;
     }
 }

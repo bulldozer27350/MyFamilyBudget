@@ -108,7 +108,8 @@ public class DefaultNotificationsUseCase implements NotificationsUseCase {
                 p.quietHoursStart(),
                 p.quietHoursEnd(),
                 p.periodicExpenseDueEnabled(),
-                p.periodicExpenseDueMonthsAhead());
+                p.periodicExpenseDueMonthsAhead(),
+                p.notificationEmailAddress());
     }
 
     private NotificationSettingsParameters toDomainParameters(NotificationParametersSaveCommand command) {
@@ -128,6 +129,7 @@ public class DefaultNotificationsUseCase implements NotificationsUseCase {
                 (command.quietHoursEnd() != null && !command.quietHoursEnd().isBlank())
                         ? command.quietHoursEnd() : defaults.quietHoursEnd(),
                 Boolean.TRUE.equals(command.periodicExpenseDueEnabled()),
-                command.periodicExpenseDueMonthsAhead() != null ? command.periodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead());
+                command.periodicExpenseDueMonthsAhead() != null ? command.periodicExpenseDueMonthsAhead() : defaults.periodicExpenseDueMonthsAhead(),
+                command.notificationEmailAddress());
     }
 }

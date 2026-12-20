@@ -1239,6 +1239,22 @@
       style: { marginTop: 24, paddingTop: 18, borderTop: `1px solid ${C?.line || "#DED6C4"}` }
     }, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 8 }
+    }, "Alertes par mail"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 12, color: C?.inkSoft || "#6B7278", marginBottom: 6 }
+    }, "Adresse mail de destination"), /*#__PURE__*/React.createElement(DebouncedInput, {
+      type: "email",
+      value: notifSettings?.notificationEmailAddress || "",
+      placeholder: "ex. vous@exemple.fr",
+      onChange: v => saveNotifField({ notificationEmailAddress: v }),
+      style: inputStyle
+    }), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 11.5, color: C?.inkSoft || "#6B7278", marginTop: 4, maxWidth: 420 }
+    }, "Laissez vide pour désactiver. Le mail envoyé mentionne uniquement le type d'alerte : il ne contient jamais de montant, de solde ni de nom de compte ou d'objectif.")),
+
+    /*#__PURE__*/React.createElement("div", {
+      style: { marginTop: 24, paddingTop: 18, borderTop: `1px solid ${C?.line || "#DED6C4"}` }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 14, fontWeight: 700, color: C?.ink || "#232A2E", marginBottom: 8 }
     }, "Plage horaire silencieuse"), /*#__PURE__*/React.createElement("div", { style: { marginBottom: 8 } }, /*#__PURE__*/React.createElement(Toggle, {
       checked: !!notifSettings?.quietHoursEnabled,
       onChange: v => saveNotifField({ quietHoursEnabled: v }),

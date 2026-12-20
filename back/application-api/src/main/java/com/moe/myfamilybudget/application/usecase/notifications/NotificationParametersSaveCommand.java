@@ -7,6 +7,9 @@ import java.math.BigDecimal;
  *
  * <p>Transmise par le module {@code web} (aujourd'hui {@code NotificationsServiceImpl}) après
  * désérialisation du DTO HTTP.
+ *
+ * @param notificationEmailAddress adresse mail de destination des alertes par mail (DA-17) ;
+ *                                 vide/absente désactive le canal mail
  */
 public record NotificationParametersSaveCommand(
         Boolean debitThresholdEnabled,
@@ -18,7 +21,24 @@ public record NotificationParametersSaveCommand(
         String quietHoursStart,
         String quietHoursEnd,
         Boolean periodicExpenseDueEnabled,
-        Integer periodicExpenseDueMonthsAhead) {
+        Integer periodicExpenseDueMonthsAhead,
+        String notificationEmailAddress) {
+
+    public NotificationParametersSaveCommand(
+            Boolean debitThresholdEnabled,
+            BigDecimal debitThresholdAmount,
+            Boolean balanceFloorEnabled,
+            BigDecimal balanceFloorAmount,
+            Boolean objectifReachableEnabled,
+            Boolean quietHoursEnabled,
+            String quietHoursStart,
+            String quietHoursEnd,
+            Boolean periodicExpenseDueEnabled,
+            Integer periodicExpenseDueMonthsAhead) {
+        this(debitThresholdEnabled, debitThresholdAmount, balanceFloorEnabled, balanceFloorAmount,
+                objectifReachableEnabled, quietHoursEnabled, quietHoursStart, quietHoursEnd,
+                periodicExpenseDueEnabled, periodicExpenseDueMonthsAhead, null);
+    }
 
     public NotificationParametersSaveCommand(
             Boolean debitThresholdEnabled,
@@ -31,6 +51,6 @@ public record NotificationParametersSaveCommand(
             String quietHoursEnd) {
         this(debitThresholdEnabled, debitThresholdAmount, balanceFloorEnabled, balanceFloorAmount,
                 objectifReachableEnabled, quietHoursEnabled, quietHoursStart, quietHoursEnd,
-                false, 1);
+                false, 1, null);
     }
 }
