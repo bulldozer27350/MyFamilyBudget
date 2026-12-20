@@ -37,7 +37,16 @@
 }
 
 .app-sidebar.collapsed .sidebar-header {
+  flex-direction: column;
   justify-content: center;
+  gap: 10px;
+}
+
+.sidebar-wordmark-collapsed {
+  display: block;
+  width: 100%;
+  max-width: 42px;
+  height: auto;
 }
 
 .sidebar-toggle-btn {

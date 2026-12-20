@@ -368,7 +368,12 @@
     }, 
     React.createElement("div", {
       className: "sidebar-header"
-    }, !collapsed && 
+    }, collapsed ?
+    React.createElement("img", {
+      src: "icons/sidebar-wordmark-collapsed.png",
+      alt: "MyFamilyBudget",
+      className: "sidebar-wordmark-collapsed"
+    }) :
     React.createElement("div", null, 
       React.createElement("div", {
       className: "sidebar-title"
