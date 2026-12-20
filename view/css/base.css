@@ -67,3 +67,19 @@ button:focus-visible {
 .anim-slide-in-right {
   animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* Logo animé affiché pendant le chargement de l'application (LoadingState) */
+.app-loading-logo {
+  display: block;
+  width: 108px;
+  height: auto;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  animation: fadeIn 0.3s ease-out, pulseGlow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading-logo {
+    animation: none;
+  }
+}

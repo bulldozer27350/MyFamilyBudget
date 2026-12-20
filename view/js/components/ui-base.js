@@ -838,6 +838,7 @@
       "aria-live": "polite",
       style: {
         display: "flex",
+        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         minHeight: minHeight,
@@ -848,7 +849,14 @@
         lineHeight: lineHeight.base,
         ...style
       }
-    }, message);
+    },
+    React.createElement("img", {
+      src: "icons/app-splash-logo.png",
+      alt: "",
+      "aria-hidden": "true",
+      className: "app-loading-logo"
+    }),
+    message);
   }
 
   function EmptyState({
