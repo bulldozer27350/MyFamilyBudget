@@ -304,10 +304,12 @@
                                     <includes>
                                         <include>*.html</include>
                                         <include>config.js</include>
+                                        <include>manifest.json</include>
                                         <include>css/**</include>
                                         <include>js/**</include>
                                         <include>videos/**</include>
                                         <include>assets/**</include>
+                                        <include>icons/**</include>
                                     </includes>
                                     <excludes>
                                         <exclude>server.js</exclude>
