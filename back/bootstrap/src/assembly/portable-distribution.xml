@@ -49,6 +49,14 @@
                 <include>Manuel utilisateur.md</include>
             </includes>
         </fileSet>
+        <!-- Icônes/logo utilisés par le splashscreen.html autonome (chemin relatif view/icons/...) -->
+        <fileSet>
+            <directory>${project.basedir}/../../view/icons</directory>
+            <outputDirectory>/view/icons</outputDirectory>
+            <includes>
+                <include>**</include>
+            </includes>
+        </fileSet>
         <!-- Dossier de données vierge -->
         <fileSet>
             <directory>${project.basedir}/src/main/resources</directory>
