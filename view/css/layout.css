@@ -29,6 +29,7 @@
 }
 
 .sidebar-header {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -43,6 +44,21 @@
 
 .app-sidebar.collapsed .sidebar-toggle-btn {
   align-self: center;
+}
+
+/* Déplié : le bouton de bascule flotte dans le coin du logo au lieu d'occuper sa
+   propre ligne en dessous, pour ne pas laisser un grand vide avant la première
+   section du menu. */
+.app-sidebar:not(.collapsed) .sidebar-toggle-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(13, 23, 35, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.app-sidebar:not(.collapsed) .sidebar-toggle-btn:hover {
+  background: rgba(13, 23, 35, 0.75);
 }
 
 .sidebar-icon-collapsed {
