@@ -29,7 +29,8 @@
     EditableTable,
     TabBar,
     ProgressBar,
-    Button
+    Button,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     AllocationChartJS
@@ -498,6 +499,33 @@
       // recalcule kpis / landingData / driftRows / monthlyCompareData / categorySummaries
       // sur la bonne fenêtre temporelle (le sélecteur "monthsBack" pilote /api/v1/analyse).
     }, [monthsBack]);
+
+    // Tant que le premier chargement (apiData) n'est pas arrivé, affiche l'écran de
+    // chargement commun (logo animé) au lieu de laisser le reste du composant (et ses
+    // nombreux Hooks ci-dessous) se monter avec des données vides : AnalyseViewBody
+    // n'est monté qu'une fois les données prêtes, ce qui respecte les règles des Hooks
+    // (pas de retour anticipé au milieu d'un composant qui déclare encore des Hooks).
+    if (loading && !apiData) {
+      return /*#__PURE__*/React.createElement(LoadingState, null);
+    }
+
+    return /*#__PURE__*/React.createElement(AnalyseViewBody, {
+      data,
+      openHelp,
+      apiData,
+      monthsBack,
+      setMonthsBack
+    });
+  }
+
+  function AnalyseViewBody({
+    data,
+    openHelp,
+    apiData,
+    monthsBack,
+    setMonthsBack
+  }) {
+    const api = exports.BudgetApi || window.BudgetApp?.BudgetApi;
 
     /**
      * Vérifie que la réponse serveur contient bien les agrégats calculés par
