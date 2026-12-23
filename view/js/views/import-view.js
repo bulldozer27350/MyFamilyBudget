@@ -36,7 +36,8 @@
     fileButtonStyle,
     Badge,
     Callout,
-    EmptyState
+    EmptyState,
+    LoadingState
   } = exports.SectionCard ? exports : window.BudgetApp || {};
   const {
     Modal,
@@ -993,6 +994,16 @@
         }
       }
     };
+
+    // Tant que le chargement initial des métadonnées (mapping, catégories, règles — voir
+    // l'effet "Charger les métadonnées" ci-dessus) n'est pas arrivé, affiche l'écran de
+    // chargement commun (logo animé) au lieu de rendre la vue avec des données vides.
+    // Placé après la déclaration de tous les Hooks du composant (aucun Hook n'est
+    // déclaré plus bas, uniquement le rendu JSX) pour respecter les règles des Hooks.
+    if (bankImportData === null) {
+      return /*#__PURE__*/React.createElement(LoadingState, null);
+    }
+
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
