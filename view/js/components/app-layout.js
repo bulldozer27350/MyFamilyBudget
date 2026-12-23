@@ -370,17 +370,15 @@
       className: "sidebar-header"
     }, collapsed ?
     React.createElement("img", {
-      src: "icons/sidebar-wordmark-collapsed.png",
+      src: "icons/favicon-192.png",
       alt: "MyFamilyBudget",
-      className: "sidebar-wordmark-collapsed"
+      className: "sidebar-icon-collapsed"
     }) :
-    React.createElement("div", null, 
-      React.createElement("div", {
-      className: "sidebar-title"
-    }, "MyFamilyBudget"), 
-    React.createElement("div", {
-      className: "sidebar-subtitle"
-    }, "Budget & patrimoine familial")), 
+    React.createElement("img", {
+      src: "icons/app-splash-logo.png",
+      alt: "MyFamilyBudget — Budget & patrimoine familial",
+      className: "sidebar-logo-expanded"
+    }), 
     React.createElement("button", {
       type: "button",
       onClick: toggleCollapsed,
