@@ -53,7 +53,6 @@ import com.moe.myfamilybudget.domain.notifications.core.DebitThresholdRule;
 import com.moe.myfamilybudget.domain.notifications.core.DefaultNotificationDispatchService;
 import com.moe.myfamilybudget.domain.notifications.core.DefaultNotificationSettingsService;
 import com.moe.myfamilybudget.domain.notifications.core.ObjectifReachableRule;
-import com.moe.myfamilybudget.domain.notifications.core.channel.EmailNotificationChannel;
 import com.moe.myfamilybudget.domain.notifications.core.channel.WebPushNotificationChannel;
 import com.moe.myfamilybudget.domain.notifications.port.NotificationChannel;
 import com.moe.myfamilybudget.domain.notifications.port.NotificationSentLogStore;
@@ -172,24 +171,6 @@ public class DomainEngineConfig {
             @Value("${myfamilybudget.notifications.push.vapid-subject:}") String vapidSubject) {
         return new WebPushNotificationChannel(subscriptionStore, objectMapper, vapidPublicKey, vapidPrivateKey,
                 vapidSubject);
-    }
-
-    /**
-     * Canal mail : se désactive silencieusement sans hôte SMTP configuré (propriétés
-     * {@code myfamilybudget.notifications.email.*}) ou sans adresse mail enregistrée dans les
-     * paramètres de notification. Contenu des mails strictement limité au type d'alerte, charte
-     * {@code back/doc/architecture/34-charte-contenu-mails-notifications.md} (DA-17) — voir
-     * {@code EmailNotificationChannel} et {@code EmailAlertCatalog} (dépôt
-     * myfamilybudget-domain-notifications).
-     */
-    @Bean
-    public EmailNotificationChannel emailNotificationChannel(NotificationSettingsService settingsService,
-            @Value("${myfamilybudget.notifications.email.host:}") String host,
-            @Value("${myfamilybudget.notifications.email.port:587}") int port,
-            @Value("${myfamilybudget.notifications.email.username:}") String username,
-            @Value("${myfamilybudget.notifications.email.password:}") String password,
-            @Value("${myfamilybudget.notifications.email.from:}") String from) {
-        return new EmailNotificationChannel(settingsService, host, port, username, password, from);
     }
 
     @Bean

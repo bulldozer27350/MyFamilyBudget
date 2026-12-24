@@ -145,13 +145,6 @@ components:
         periodicExpenseDueMonthsAhead:
           type: integer
           description: Nombre de mois d'anticipation pour l'alerte d'echeance (1 ou 2, defaut 1)
-        notificationEmailAddress:
-          type: string
-          description: >-
-            Adresse mail de destination des alertes par mail (DA-17,
-            back/doc/architecture/34-charte-contenu-mails-notifications.md). Vide ou absente :
-            canal mail desactive. Le contenu du mail ne contient jamais de montant ni de nom de
-            compte, d'objectif ou d'utilisateur ; seul le type d'alerte y figure, de facon generique.
 
     NotificationParametresDto:
       type: object

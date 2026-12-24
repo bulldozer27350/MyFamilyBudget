@@ -101,15 +101,6 @@ myfamilybudget:
       vapid-public-key: ${MYFAMILYBUDGET_VAPID_PUBLIC_KEY:}
       vapid-private-key: ${MYFAMILYBUDGET_VAPID_PRIVATE_KEY:}
       vapid-subject: ${MYFAMILYBUDGET_VAPID_SUBJECT:}   # ex. mailto:vous@example.com
-    email:
-      # Canal mail des alertes (charte back/doc/architecture/34-charte-contenu-mails-notifications.md,
-      # DA-17) : relais SMTP sortant uniquement, aucun serveur mail à héberger. Host vide = canal
-      # désactivé silencieusement, quelle que soit l'adresse enregistrée dans les paramètres.
-      host: ${MYFAMILYBUDGET_SMTP_HOST:}
-      port: ${MYFAMILYBUDGET_SMTP_PORT:587}
-      username: ${MYFAMILYBUDGET_SMTP_USERNAME:}
-      password: ${MYFAMILYBUDGET_SMTP_PASSWORD:}
-      from: ${MYFAMILYBUDGET_SMTP_FROM:}   # ex. notifications@votredomaine.fr
 
   # Contrôle de disponibilité d'une nouvelle version, pour la distribution portable (zip autonome)
   # uniquement : jamais en profil "docker" (voir @Profile("!docker") sur UpdateCheckService /

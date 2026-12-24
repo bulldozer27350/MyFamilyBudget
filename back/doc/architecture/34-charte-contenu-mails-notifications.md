@@ -1,7 +1,6 @@
 # 34 — Charte du contenu des mails de notification
 
-Statut : ✅ implémenté (canal mail livré — `EmailNotificationChannel`/`EmailAlertCatalog`, dépôt
-myfamilybudget-domain-notifications ; verrouillage automatisé par `EmailAlertCatalogTest`, voir §6)
+Statut : 🟢 validé (règle tranchée le 19 décembre 2026, prête à passer en patch d'implémentation)
 
 Portée : tout mail envoyé par l'application à un utilisateur à l'occasion d'une alerte ou d'une
 notification, quel que soit le silo d'origine (Trésorerie, Objectifs, Crédit, Patrimoine,
@@ -65,17 +64,6 @@ Dans les deux cas : aucun montant, aucun seuil, aucun solde, aucun nom de compte
 Toute nouvelle alerte doit produire un libellé du même type — une phrase fixe décrivant la
 catégorie d'alerte, sans variable métier interpolée.
 
-Au moment de l'implémentation (dépôt myfamilybudget-domain-notifications), deux libellés
-supplémentaires ont été ajoutés dans le même esprit, pour les deux autres règles déjà existantes du
-catalogue de notifications — à relire, ils n'ont pas été discutés phrase par phrase comme les deux
-exemples ci-dessus :
-
-> L'application MyFamilyBudget vous informe qu'un débit a dépassé le seuil configuré sur un de vos
-> comptes. Merci de votre confiance.
-
-> L'application MyFamilyBudget vous informe qu'une échéance périodique configurée approche. Merci
-> de votre confiance.
-
 ## 5. Portée organisationnelle
 
 Cette règle s'applique **par construction**, et pas seulement par relecture, à toute notification
@@ -85,24 +73,21 @@ notification future, quel que soit le silo qui la déclenche. Toute nouvelle ale
 catalogue doit être revue au regard de cette charte **avant** toute implémentation de son envoi
 par mail — pas après coup.
 
-## 6. Verrouillage — comment la garantie est tenue dans le code
+## 6. Dette identifiée — pas encore verrouillé par la CI
 
-Implémenté (dépôt myfamilybudget-domain-notifications) :
+À la date de rédaction, aucune vérification automatisée n'empêche un futur patch d'introduire un
+mail qui violerait cette charte (ex. un développeur pressé qui interpole le solde dans le corps du
+mail par commodité de débogage). Cette charte ne devient une garantie qu'au moment où un patch
+d'implémentation :
 
-- `EmailNotificationChannel` ne lit jamais `NotificationMessage#title()` ni `#body()` (qui portent
-  le montant/nom pour les canaux d'affichage, ex. `WebPushNotificationChannel`) — seul
-  `NotificationMessage#ruleKey()` est utilisé.
-- `EmailAlertCatalog` fait porter chaque type d'alerte par une correspondance fermée
-  `ruleKey -> texte FIXE`, sans aucun paramètre métier transmis au gabarit de mail. Une clé absente
-  du catalogue ne produit aucun envoi (`EmailNotificationChannel` journalise un avertissement et
-  s'arrête).
-- `EmailAlertCatalogTest` verrouille ceci par un test automatisé : toute clé de règle connue doit
-  avoir une entrée au catalogue, et aucune entrée (ni l'objet du mail) ne peut contenir de chiffre.
-  Si une nouvelle `NotificationRule` est ajoutée sans étendre le catalogue, ce test échoue — c'est
-  le signal explicite que la charte n'a pas encore été appliquée à la nouvelle alerte.
+- fait porter le type d'alerte par une énumération fermée, sans paramètre métier transmis au
+  gabarit de mail (le gabarit ne reçoit **que** la valeur de l'énumération, jamais le contexte de
+  calcul qui a déclenché l'alerte) ;
+- et/ou ajoute un test dédié qui verrouille le contenu produit par chaque gabarit de mail.
 
-DA-17 (voir [23-registre-decisions-actives.md](23-registre-decisions-actives.md)) est en conséquence
-archivée comme appliquée et verrouillée par test.
+Ce point est à transformer en décision active (DA-17, voir
+[23-registre-decisions-actives.md](23-registre-decisions-actives.md)) et en entrée de backlog au
+moment où le patch d'envoi de mail sera engagé.
 
 ## 7. Historique des révisions
 
