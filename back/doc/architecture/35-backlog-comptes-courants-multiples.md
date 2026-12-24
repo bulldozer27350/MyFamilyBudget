@@ -9,6 +9,12 @@ Convention d'identifiants : `CPT-nn`.
 > import dans le mauvais compte, opérations en cours multi-comptes) ont été discutés et tranchés
 > — voir section 3. **Avant cette révision, aucun patch `CPT-nn` n'a été livré** : la
 > renumérotation ci-dessous ne casse aucun travail déjà intégré.
+>
+> Correction (section 3.6) : la révision 2 introduisait à tort un état intermédiaire « opération
+> certaine non affectée », visible sur tous les onglets. Ce n'est pas nécessaire : l'import se
+> faisant déjà depuis l'onglet d'un compte précis (3.1/CPT-07), une opération certaine n'apparaît
+> que dans l'onglet de ce compte dès sa création — `CPT-10` (déplacer vers un autre compte) reste
+> le seul mécanisme de correction, sans doublon avec un système d'affectation propre au Pointage.
 
 ## 1. Pourquoi ce document
 
@@ -123,13 +129,15 @@ Pointage (`view/js/views/pending-view.js`) gagne un onglet par compte, au même 
 Import. Une action « **Changer de compte cible** » permet de corriger l'affectation d'une
 opération déjà créée. Par défaut, une opération créée depuis l'onglet du compte A y est rattachée.
 
-### 3.6 Rapprochement des opérations certaines entre plusieurs comptes
+### 3.6 Une opération certaine importée reste dans le compte où elle a été importée
 
-Une opération « certaine » importée n'est pas affectée automatiquement à un compte : elle rejoint
-un **pool d'opérations certaines non affectées**, visible — **en liste brute, non triée ni
-suggérée** — depuis l'onglet de chaque compte, en plus des opérations en attente propres à ce
-compte. Affecter une opération depuis l'onglet du compte A la retire immédiatement du pool visible
-sur les autres onglets. Ce mécanisme reste valable quel que soit le nombre de comptes.
+Pas d'état intermédiaire « non affecté » : une opération certaine naît avec l'`account_id` du
+compte depuis l'onglet duquel elle a été importée (confirmé en 3.1/CPT-07, l'import se fait
+toujours depuis l'onglet d'un compte précis). Elle n'apparaît donc que dans l'onglet Pointage de
+ce compte, jamais ailleurs. La seule façon de la faire apparaître dans un autre onglet est l'action
+« Déplacer vers un autre compte » (3.3/CPT-10) — la même action que pour corriger un import fait
+dans le mauvais compte, pas un mécanisme séparé propre au Pointage. Ce principe reste valable quel
+que soit le nombre de comptes.
 
 ### 3.7 Reste des écrans
 
@@ -183,7 +191,7 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
 | CPT-11 | bank-pointage | `account_id` sur l'opération en attente ; action « changer de compte cible ». | 🟡 |
-| CPT-12 | MyFamilyBudget | Vue Pointage : un onglet par compte ; pool des opérations certaines non affectées en liste brute sur chaque onglet (3.6). | 🟡 |
+| CPT-12 | MyFamilyBudget | Vue Pointage : un onglet par compte ; une opération certaine importée n'apparaît que dans l'onglet de son compte, aucun état « non affecté » (3.6). | 🟡 |
 
 ### E — Autres écrans et clôture
 
