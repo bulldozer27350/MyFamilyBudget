@@ -59,7 +59,7 @@ implémentation (patch) sans attendre les autres. Statut affiché en tête de ch
 | [30-backlog-enable-banking-integration-mfb.md](30-backlog-enable-banking-integration-mfb.md) | Backlog EB-xx : intégration de la connexion bancaire Enable Banking (issue du POC) dans les Settings de MFB | 🟡 |
 | [31-charte-graphique-ui.md](31-charte-graphique-ui.md) | Charte graphique UI : rationalisation des popups/tiroirs/alertes/tableaux/tuiles/boutons/bascules/jauges/aide en ligne/onglets (`view/`), état des lieux chiffré et grilles de décision | 🟡 |
 | [32-backlog-charte-graphique-ui.md](32-backlog-charte-graphique-ui.md) | Backlog UI-xx : reprise des écrans selon la charte graphique UI (document 31) — socle commun additif, un patch par écran/onglet, nettoyage final | 🟡 |
-| [35-backlog-comptes-courants-multiples.md](35-backlog-comptes-courants-multiples.md) | Backlog CPT-xx : gestion de plusieurs comptes courants (Banque/Pointage, Tr�sorerie) � chantier livr� sur la branche d�di�e `feature/comptes-courants-multiples` | ?? |
+| [35-backlog-comptes-courants-multiples.md](35-backlog-comptes-courants-multiples.md) | Backlog CPT-xx (révision 2) : gestion de plusieurs comptes courants, cycle de vie Actif/Clos, déplacement de transaction entre comptes, onglets Import et Pointage — chantier livré sur la branche dédiée `feature/comptes-courants-multiples` | 🟡 |
 
 ## Ce qui a changé par rapport au document source
 

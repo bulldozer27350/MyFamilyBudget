@@ -4,6 +4,12 @@ Statut : 🟡 à valider.
 
 Convention d'identifiants : `CPT-nn`.
 
+> Révision 2 : ce document remplace intégralement la révision précédente. Les points de
+> conception ouverts par la révision 1 (localisation de la gestion de compte, clôture/réouverture,
+> import dans le mauvais compte, opérations en cours multi-comptes) ont été discutés et tranchés
+> — voir section 3. **Avant cette révision, aucun patch `CPT-nn` n'a été livré** : la
+> renumérotation ci-dessous ne casse aucun travail déjà intégré.
+
 ## 1. Pourquoi ce document
 
 Aujourd'hui, MyFamilyBudget (MFB) ne connaît qu'un seul compte courant implicite :
@@ -12,127 +18,190 @@ Aujourd'hui, MyFamilyBudget (MFB) ne connaît qu'un seul compte courant implicit
   (`CashflowSettingsEntity.startBalance`), documenté comme « singleton fonctionnel : une seule
   ligne » ;
 - le Banque/Pointage (`myfamilybudget-domain-bank-pointage`) stocke chaque transaction
-  (`BankTransactionEntity`) sans aucune colonne de compte (id, date, libellé, type, montant,
-  catégorie — rien d'autre), alors même que le connecteur Enable Banking sait déjà interroger
-  *plusieurs* comptes réels (`MYFAMILYBUDGET_ENABLE_BANKING_ACCOUNTS` =
-  `libellé|uid;libellé|uid;...`, voir `EnableBankingAccounts`) : leurs transactions sont
+  (`BankTransactionEntity`) sans aucune colonne de compte, alors même que le connecteur Enable
+  Banking sait déjà interroger *plusieurs* comptes réels (`MYFAMILYBUDGET_ENABLE_BANKING_ACCOUNTS`
+  = `libellé|uid;libellé|uid;...`, voir `EnableBankingAccounts`) : leurs transactions sont
   aujourd'hui fusionnées dans un seul pool, sans étiquette d'origine.
 
 Le document `30-backlog-enable-banking-integration-mfb.md` posait explicitement, comme contrainte
 transverse à l'application entière au moment de sa rédaction : « Une seule application, un seul
 compte courant [...] D'éventuels travaux futurs sur le multi-comptes sont hors périmètre ici. »
 **Ce document 35 est ce travail futur.** Il ne revient pas sur le périmètre du document 30 (flux
-de connexion/consentement Enable Banking, inchangé) : il ajoute la dimension « compte » là où
-elle manque, pour permettre à un même foyer de suivre plusieurs comptes courants réels dans MFB.
+de connexion/consentement Enable Banking, inchangé).
 
-## 2. Règle de livraison Git pour ce chantier (impérative)
+## 2. Règle de livraison Git pour ce chantier (impérative, inchangée depuis la révision 1)
 
-Ce chantier touche plusieurs dépôts en profondeur et modifie des données bancaires réelles chez
-des utilisateurs en production. Pour pouvoir annuler proprement tout ou partie du chantier si le
-comportement obtenu ne convient pas, sans jamais déstabiliser `main` :
-
-- **Nom de branche imposé, strictement identique dans chaque dépôt concerné** (section 4) :
+- **Nom de branche imposé, strictement identique dans chaque dépôt concerné** (section 5) :
 
   ```
   feature/comptes-courants-multiples
   ```
 
-- Cette branche est créée à partir du dernier commit de `main` dans chaque dépôt concerné, **avant
-  le premier patch `CPT-nn`** livré sur ce dépôt. Si elle n'existe pas encore au moment de recevoir
-  un patch, la créer d'abord (`git checkout -b feature/comptes-courants-multiples`), puis appliquer
-  le patch dessus.
-- **Tous les patchs `CPT-nn` de ce chantier, sur tous les dépôts listés en section 4, s'appliquent
-  sur cette branche — jamais directement sur `main`.** Chaque patch livré pour ce chantier le
-  rappellera explicitement.
-- Comme pour tous les autres chantiers en cours : chaque patch s'applique sur le dernier état
-  connu de `feature/comptes-courants-multiples` (pas de rebase, pas de réécriture d'historique de
-  cette branche une fois un patch intégré).
-- `main` reste intouché et donc parfaitement stable/déployable pendant toute la durée du chantier,
-  dans chaque dépôt concerné.
+- Créée depuis `main`, avant le premier patch `CPT-nn` livré sur un dépôt donné ; si elle n'existe
+  pas encore, la créer (`git checkout -b feature/comptes-courants-multiples`) avant d'appliquer le
+  patch.
+- Tous les patchs `CPT-nn` de ce chantier, sur tous les dépôts concernés, s'appliquent sur cette
+  branche — jamais directement sur `main`. Chaque patch livré pour ce chantier le rappelle.
+- Pas de rebase ni de réécriture d'historique de cette branche une fois un patch intégré.
+  `main` reste intouché et déployable pendant toute la durée du chantier.
 - Avant toute fusion : validation fonctionnelle complète (CI verte + vérification manuelle des
-  écrans/flux impactés, en particulier l'import bancaire et le pointage).
-- **Dernier commit du chantier, dans chaque dépôt concerné : un commit de fusion de cette branche
-  vers `main`**, explicitement une fusion à trois points (`--no-ff`), jamais un squash ni un
-  fast-forward :
+  écrans impactés : Import, Pointage, Analyse).
+- Dernier commit du chantier, dans chaque dépôt concerné : une fusion `--no-ff` (jamais de squash
+  ni de fast-forward) de la branche vers `main` :
 
   ```
   git checkout main
   git merge --no-ff feature/comptes-courants-multiples
   ```
 
-  Message de ce commit, suivant Conventional Commits :
+  Message suivant Conventional Commits :
+  `feat(comptes-courants): fusion de la branche feature/comptes-courants-multiples`
+  (adapter le `scope` par dépôt, par exemple `feat(bank-pointage): ...`).
 
-  ```
-  feat(comptes-courants): fusion de la branche feature/comptes-courants-multiples
-  ```
+- Retour arrière en un seul geste après fusion : `git revert -m 1 <sha-du-commit-de-fusion>`.
+- Abandon avant fusion : `git branch -D feature/comptes-courants-multiples` (un seul geste par
+  dépôt, `main` n'a jamais bougé).
 
-  (adapter le `scope` par dépôt si besoin, par exemple `feat(bank-pointage): ...` sur
-  `myfamilybudget-domain-bank-pointage`).
+## 3. Décisions de conception actées (ne pas rouvrir sans en discuter)
 
-- **Retour arrière en un seul geste, après fusion**, si le comportement ne convient pas ou doit
-  être annulé, sans toucher à la branche ni à son historique de patchs :
+### 3.1 Un compte vit dans Import, pas dans Paramètres
 
-  ```
-  git revert -m 1 <sha-du-commit-de-fusion>
-  ```
+La création, le renommage, la clôture et la réouverture d'un compte sont des actions de la vue
+**Import** (`view/js/views/import-view.js`), pas des Paramètres : c'est là que vivent un compte et
+ses transactions. La vue Import affiche un onglet par compte actif ; les comptes clos restent
+accessibles via une bascule d'affichage dédiée (pas un onglet actif par défaut).
 
-  C'est précisément la raison d'être d'un commit de fusion unique plutôt que d'un historique de
-  patchs appliqués directement sur `main` : un seul `revert` suffit à annuler l'intégralité du
-  chantier sur un dépôt donné.
-- **Abandon avant fusion** (si le chantier est arrêté en cours de route) : un seul geste par
-  dépôt concerné suffit également, `main` n'ayant jamais bougé :
+### 3.2 Cycle de vie d'un compte : Actif / Clos (jamais de suppression)
 
-  ```
-  git branch -D feature/comptes-courants-multiples
-  ```
+| | **Actif** | **Clos** |
+|---|---|---|
+| Import automatique (Enable Banking) | oui | non — le compte est sauté lors de la synchronisation périodique |
+| Import manuel (fichier) | non — bloqué, comme l'automatique | non |
+| Catégorisation / ventilation des transactions existantes | oui | oui, inchangé |
+| Suppression d'une transaction (3.4) | oui | oui, inchangé |
+| Commentaire sur une transaction (3.4) | oui | oui, inchangé |
+| Réception d'une transaction déplacée depuis un autre compte (3.3) | oui | oui, avec avertissement spécifique (3.3) |
+| Rapprochement d'une opération en attente déjà ouverte | oui | oui — doit pouvoir se solder même après clôture |
+| Réouverture | — | ramène à Actif ; réactive import manuel et automatique |
 
-## 3. Décisions actées (ne pas rouvrir sans en discuter)
+Le mapping Enable Banking (`uid` du compte réel) est conservé à la clôture et réutilisé tel quel à
+la réouverture — pas de reconsentement DSP2 à refaire.
 
-- Approche additive, en paliers de risque croissant — reprise du schéma qui a déjà fonctionné sur
-  la migration relationnelle du Banque/Pointage (voir `18-backlog-persistance-patchs.md` et le
-  journal de ce chantier) : nouvelle table d'abord (sans impact), backfill ensuite (testé), bascule
-  des lectures en dernier, aucune suppression de l'existant avant période de confiance.
-- **Aucune perte de données tolérée** : toute migration doit être réversible/vérifiable avant
-  suppression d'un ancien chemin de lecture/écriture — pas de reset, pas de reprise manuelle
-  demandée à l'utilisateur.
-- Un compte n'est jamais supprimé physiquement tant qu'il porte de l'historique : archivage
-  (masqué des écrans actifs) plutôt que suppression — détail technique à trancher en `CPT-03`.
-- La Trésorerie reste, dans un premier temps, un solde **agrégé** (somme des comptes actifs) en
-  lecture seule pour la simulation ; le moteur de projection (`DefaultTresorerieCalculationService`)
-  n'est pas scindé par compte dans ce chantier (voir point ouvert `CPT-10`, section 5).
+### 3.3 Déplacer une transaction vers un autre compte
+
+Nouvelle action, disponible sur une sélection de transactions, à tout moment (compte source ou
+destination clos ou non — c'est une correction, pas un import) :
+
+- **Destination active ou close** : le déplacement est autorisé dans les deux cas. Si la
+  destination est **close**, un message d'avertissement spécifique s'affiche avant toute écriture,
+  avec deux issues possibles : **annuler** (rien n'est déplacé) ou **confirmer** (le déplacement a
+  lieu normalement, y compris le contrôle de doublon ci-dessous).
+- **Détection de doublon sur la destination** : la détection de doublon existante
+  (`DefaultBankImportCalculationService`), aujourd'hui globale, devient scopée par compte ; elle
+  est donc relancée explicitement sur le compte de destination au moment du déplacement. Si une
+  ligne quasi identique y existe déjà, trois choix sont proposés à l'utilisateur :
+  - **Fusionner** : la ligne déplacée est supprimée ; la ligne déjà présente dans le compte de
+    destination est conservée (catégorie, ventilation, commentaire), sauf si son commentaire est
+    vide et que la ligne déplacée en a un, auquel cas ce commentaire est repris. *(Comportement par
+    défaut proposé — à ajuster en conception détaillée de `CPT-10` si besoin.)*
+  - **Abandonner** : le déplacement n'a pas lieu, rien ne change.
+  - **Forcer l'import** : le déplacement a lieu quand même, les deux lignes coexistent sciemment
+    dans le compte de destination.
+
+### 3.4 Deux nouvelles fonctionnalités sur une transaction (indépendantes du multi-comptes, mais nécessaires à 3.3)
+
+- **Suppression définitive d'une transaction**, avec confirmation simple, autorisée quel que soit
+  le statut du compte (actif ou clos).
+- **Commentaire optionnel**, champ texte libre sur une transaction, éditable quel que soit le
+  statut du compte, au même titre que la catégorisation.
+
+### 3.5 Opérations en cours : un onglet par compte, un compte réaffectable
+
+Une opération en attente (chèque, virement programmé, prélèvement) est rattachée à un compte :
+chèque tiré sur le chéquier d'un compte donné, virement programmé sur un compte donné, etc. La vue
+Pointage (`view/js/views/pending-view.js`) gagne un onglet par compte, au même principe que la vue
+Import. Une action « **Changer de compte cible** » permet de corriger l'affectation d'une
+opération déjà créée. Par défaut, une opération créée depuis l'onglet du compte A y est rattachée.
+
+### 3.6 Rapprochement des opérations certaines entre plusieurs comptes
+
+Une opération « certaine » importée n'est pas affectée automatiquement à un compte : elle rejoint
+un **pool d'opérations certaines non affectées**, visible — **en liste brute, non triée ni
+suggérée** — depuis l'onglet de chaque compte, en plus des opérations en attente propres à ce
+compte. Affecter une opération depuis l'onglet du compte A la retire immédiatement du pool visible
+sur les autres onglets. Ce mécanisme reste valable quel que soit le nombre de comptes.
+
+### 3.7 Reste des écrans
+
+- **Analyse** : filtre « compte » ajouté aux filtres personnalisés.
+- **Échéances et projections futures (Trésorerie, Vue d'ensemble)** : vision agrégée (somme des
+  comptes actifs), aucune scission du moteur de simulation dans ce chantier (voir point ouvert
+  `CPT-20`).
+- **Aucune perte de données tolérée** à aucune étape (principe déjà posé, confirmé ici) : approche
+  additive, backfill testé, pas de suppression d'un ancien chemin avant période de confiance.
 
 ## 4. Dépôts concernés
 
 | Dépôt | Rôle dans ce chantier |
 |---|---|
-| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, port, store) et du rattachement des transactions/opérations en attente/rapprochements à un compte. |
-| `myfamilybudget-domain-treasury` | Lecture agrégée du solde par compte pour la simulation (`CPT-10`) ; aucune scission du moteur dans ce chantier. |
-| `MyFamilyBudget` | API REST/OpenAPI (`openapi/domains/banque-import.yaml`), vues Import bancaire et Pointage (`view/js/views/*`), ce document. |
+| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, statut, port), rattachement des transactions/opérations en attente, suppression/commentaire de transaction, déplacement entre comptes, blocage d'import sur compte clos. |
+| `myfamilybudget-domain-treasury` | Lecture agrégée du solde par compte pour la simulation (`CPT-20`) ; aucune scission du moteur dans ce chantier. |
+| `MyFamilyBudget` | API REST/OpenAPI (`openapi/domains/banque-import.yaml`), vues Import et Pointage (`view/js/views/*`), filtre compte sur Analyse, ce document. |
 
 Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujourd'hui) :
-`wealth`, `credit`, `tax`, `retirement`, `goals`, `notifications`, `market`, `settings`,
-`analysis`. À réévaluer seulement si un besoin concret apparaît une fois ce chantier validé.
+`wealth`, `credit`, `tax`, `retirement`, `goals`, `notifications`, `market`, `settings`.
 
 ## 5. Backlog `CPT-nn`
 
-| Id | Dépôt | Lot | Contenu | Statut |
-|---|---|---|---|---|
-| CPT-01 | bank-pointage | A | Changelog Liquibase additif : table `account` (id, label, archivé), vide, aucune consommation. | 🟡 |
-| CPT-02 | bank-pointage | A | Colonne `account_id` nullable sur `bank_transaction`, `bank_pending_operation`, `bank_matching_link_tx` ; changeSet de backfill créant un compte « Compte principal » et y rattachant toutes les lignes existantes si au moins une transaction est déjà présente. | 🟡 |
-| CPT-03 | bank-pointage | B | Port `AccountStore` (CRUD + archivage), implémentation JPA, aucun appelant hors tests. | 🟡 |
-| CPT-04 | MyFamilyBudget | B | Endpoints REST + OpenAPI pour la gestion des comptes ; écran de gestion (créer/nommer/archiver un compte), par exemple dans Paramètres > Connexion bancaire. | 🟡 |
-| CPT-05 | bank-pointage | C | Rattachement effectif de chaque transaction importée (manuelle et Enable Banking) au compte choisi ; mapping `uid` Enable Banking ↔ compte MFB (chaque entrée de `_ACCOUNTS` pointe désormais vers un compte MFB au lieu d'alimenter le pool unique). | 🟡 |
-| CPT-06 | MyFamilyBudget | C | Vues Import bancaire et Pointage filtrables/groupables par compte ; sélection du compte à l'import manuel. | 🟡 |
-| CPT-10 | treasury | D | Décision + implémentation du solde agrégé par compte en lecture seule pour la simulation (voir point ouvert, section 6) ; aucune modification du contrat `TresorerieSettingsReader` côté moteur de calcul. | 🟡 |
-| CPT-99 | tous | — | Nettoyage final, mise à jour des statuts de ce document, préparation du commit de fusion (section 2) dans chaque dépôt concerné. | 🟡 |
+### A — Fondations du compte
 
-## 6. Points ouverts
+| Id | Dépôt | Contenu | Statut |
+|---|---|---|---|
+| CPT-01 | bank-pointage | Changelog Liquibase additif : table `account` (id, label, statut `ACTIF`/`CLOS`), vide, aucune consommation. | 🟡 |
+| CPT-02 | bank-pointage | Colonne `account_id` nullable sur `bank_transaction`, `bank_pending_operation`, `bank_matching_link_tx` ; backfill créant un compte « Compte principal » (statut `ACTIF`) et y rattachant toutes les lignes existantes s'il y en a. | 🟡 |
+| CPT-03 | bank-pointage | Port `AccountStore` (créer / renommer / clôturer / rouvrir), implémentation JPA. | 🟡 |
+| CPT-04 | MyFamilyBudget | API REST/OpenAPI de gestion des comptes dans `banque-import.yaml` ; écran de gestion (créer/renommer/clôturer/rouvrir) intégré à la vue **Import**. | 🟡 |
+| CPT-05 | MyFamilyBudget | Vue Import : un onglet par compte actif, bascule d'affichage des comptes clos. | 🟡 |
 
-- **CPT-10 (Trésorerie)** : solde agrégé (retenu par défaut, section 3) vs scission complète du
-  moteur de simulation par compte (lignes de cashflow rattachables à un compte). La scission
-  complète est volontairement exclue de ce chantier ; à ne reprendre, dans un document dédié, que
-  si un besoin réel se confirme après usage du solde agrégé.
-- Un compte peut-il être rattaché à plusieurs devises/banques distinctes ? Hors périmètre
-  explicite de ce chantier (une devise unique, l'euro, reste supposée partout ailleurs dans MFB).
+### B — Cycle de vie et contrôle d'import
+
+| Id | Dépôt | Contenu | Statut |
+|---|---|---|---|
+| CPT-06 | bank-pointage | Blocage de l'import manuel et automatique sur un compte clos ; la boucle `DefaultEnableBankingSyncService` saute les comptes clos (mapping `uid` conservé). | 🟡 |
+| CPT-07 | MyFamilyBudget | Écran de confirmation du compte cible avant tout import (manuel et première synchro d'un compte). | 🟡 |
+
+### C — Corrections sur les transactions
+
+| Id | Dépôt | Contenu | Statut |
+|---|---|---|---|
+| CPT-08 | bank-pointage + MyFamilyBudget | Suppression définitive d'une transaction, autorisée quel que soit le statut du compte. | 🟡 |
+| CPT-09 | bank-pointage + MyFamilyBudget | Champ `comment` optionnel sur une transaction, éditable quel que soit le statut du compte. | 🟡 |
+| CPT-10 | bank-pointage + MyFamilyBudget | Action « Déplacer vers un autre compte » (3.3) : dédoublonnage par compte scopé, avertissement si destination close (annuler/confirmer), choix fusionner/abandonner/forcer en cas de doublon détecté. | 🟡 |
+
+### D — Opérations en cours
+
+| Id | Dépôt | Contenu | Statut |
+|---|---|---|---|
+| CPT-11 | bank-pointage | `account_id` sur l'opération en attente ; action « changer de compte cible ». | 🟡 |
+| CPT-12 | MyFamilyBudget | Vue Pointage : un onglet par compte ; pool des opérations certaines non affectées en liste brute sur chaque onglet (3.6). | 🟡 |
+
+### E — Autres écrans et clôture
+
+| Id | Dépôt | Contenu | Statut |
+|---|---|---|---|
+| CPT-13 | MyFamilyBudget | Filtre « compte » dans les filtres personnalisés de la vue Analyse. | 🟡 |
+| CPT-20 | treasury | Décision + implémentation du solde agrégé par compte en lecture seule pour la simulation (point ouvert, section 6) ; aucune modification du contrat `TresorerieSettingsReader` côté moteur de calcul. | 🟡 |
+| CPT-99 | tous | Nettoyage final, mise à jour des statuts de ce document, préparation du commit de fusion (section 2) dans chaque dépôt concerné. | 🟡 |
+
+## 6. Points ouverts restants
+
+- **CPT-20 (Trésorerie)** : solde agrégé (retenu par défaut) vs scission complète du moteur de
+  simulation par compte. La scission complète est volontairement exclue de ce chantier ; à
+  reprendre, dans un document dédié, seulement si un besoin réel se confirme après usage du solde
+  agrégé.
+- Comportement exact de « Fusionner » (3.3) : défini par défaut en section 3.3, à confirmer ou
+  affiner au moment de la conception détaillée de `CPT-10`.
+- Un compte peut-il être rattaché à plusieurs devises/banques distinctes ? Hors périmètre explicite
+  (une devise unique, l'euro, reste supposée partout ailleurs dans MFB).
 - Faut-il exposer un solde par compte sur la Vue d'ensemble (`11-domaine-overview.md`) ? À statuer
-  au moment de `CPT-06`, sans bloquer les lots A/B.
+  au moment de `CPT-05`/`CPT-12`, sans bloquer les lots A/B.
