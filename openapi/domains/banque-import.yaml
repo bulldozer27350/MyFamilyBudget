@@ -11,6 +11,10 @@
 # que de le dupliquer. Trois schemas de requete exclusifs a ce domaine deplaces :
 # UpdateBankImportLigneRequestDto, SetBankTransactionCategoryRequestDto,
 # ImportBankTransactionsRequestDto.
+#
+# Tag Comptes (CPT-01 a CPT-04, back/doc/architecture/35-backlog-comptes-courants-multiples.md) :
+# gestion des comptes courants (creer/renommer/clore/rouvrir), AccountDto/CreateAccountRequestDto/
+# RenameAccountRequestDto.
 paths:
   /bank-import:
     get:
@@ -662,6 +666,114 @@ paths:
         '200':
           description: Pointage mis à jour
 
+  /accounts:
+    get:
+      summary: >
+        Liste les comptes courants (actifs et clos), CPT-01 a CPT-04
+        (back/doc/architecture/35-backlog-comptes-courants-multiples.md).
+      operationId: getAccounts
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Comptes courants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountDto'
+    post:
+      summary: Cree un nouveau compte courant actif
+      operationId: createAccount
+      tags:
+        - Comptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountRequestDto'
+      responses:
+        '201':
+          description: Compte cree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDto'
+        '400':
+          description: Libelle absent ou vide
+
+
+  /accounts/{accountId}:
+    put:
+      summary: Renomme un compte courant
+      operationId: renameAccount
+      tags:
+        - Comptes
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameAccountRequestDto'
+      responses:
+        '200':
+          description: Compte renomme
+        '400':
+          description: Libelle absent ou vide
+        '404':
+          description: Compte introuvable
+
+
+  /accounts/{accountId}/close:
+    post:
+      summary: >
+        Cloture un compte courant : bloque l'import manuel et automatique (synchronisation
+        Enable Banking comprise), sans restreindre la categorisation, la ventilation, la
+        suppression ou le commentaire des transactions deja presentes (section 3.2 du
+        document 35). Un compte clos peut etre rouvert.
+      operationId: closeAccount
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Compte cloture
+        '404':
+          description: Compte introuvable
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+
+
+  /accounts/{accountId}/reopen:
+    post:
+      summary: Reouvre un compte clos (reactive l'import manuel et automatique)
+      operationId: reopenAccount
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Compte reouvert
+        '404':
+          description: Compte introuvable
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+
+
   /pointage/provisions/{monthISO}/{budgetLineId}:
     put:
       summary: Bascule ou definit l'etat de provision d'une ligne budgetaire pour un mois
@@ -701,6 +813,32 @@ paths:
 
 components:
   schemas:
+    AccountDto:
+      type: object
+      required: [id, label, status]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum: [ACTIF, CLOS]
+
+    CreateAccountRequestDto:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+
+    RenameAccountRequestDto:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+
     UpdateBankImportLigneRequestDto:
       type: object
       required: [field]

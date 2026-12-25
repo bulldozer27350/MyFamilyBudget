@@ -204,4 +204,35 @@ public interface BankPointageUseCase {
      * @return nouvel état de la provision
      */
     boolean setPointageProvision(String monthISO, String budgetLineId, Boolean provisioned);
+
+    // --- Comptes courants (CPT-01 à CPT-04, back/doc/architecture/35-backlog-comptes-courants-multiples.md) ---
+
+    /** Liste les comptes courants (actifs et clos), sous la forme {@code id}/{@code label}/{@code status}. */
+    List<Map<String, Object>> getAccounts();
+
+    /** Crée un nouveau compte actif et retourne sa représentation ({@code id}/{@code label}/{@code status}). */
+    Map<String, Object> createAccount(String label);
+
+    /**
+     * Renomme un compte existant.
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void renameAccount(String accountId, String label);
+
+    /**
+     * Clôture un compte : bloque l'import (manuel et automatique) sans restreindre la
+     * catégorisation, la ventilation, la suppression ou le commentaire des transactions déjà
+     * présentes (section 3.2 du document 35). Un compte clos peut être rouvert.
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void closeAccount(String accountId);
+
+    /**
+     * Réouvre un compte clos : réactive l'import (manuel et automatique).
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void reopenAccount(String accountId);
 }

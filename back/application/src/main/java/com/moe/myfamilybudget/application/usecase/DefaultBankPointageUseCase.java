@@ -24,11 +24,13 @@ import com.moe.myfamilybudget.application.usecase.bankpointage.BankLigneNotFound
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankPointageUseCase;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.BankImportCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.PointageCalculationService;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.AutoMatchResultModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankTransactionPage;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportChange;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
@@ -83,6 +85,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     private final StatementBankImportMapper bankImportMapper;
     private final PointageMapper pointageMapper;
     private final BankProvisionStore bankProvisionStore;
+    private final AccountStore accountStore;
 
     public DefaultBankPointageUseCase(
             BankReader bankReader,
@@ -103,7 +106,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                 retirementSettingsReader, taxSettingsReader, tresorerieSettingsReader,
                 simulationSettingsReader, economicAssumptionsReader, bankImportCommandService,
                 bankImportCalculationService, pointageCalculationService, bankImportMapper,
-                pointageMapper, (BankProvisionStore) null);
+                pointageMapper, (BankProvisionStore) null, (AccountStore) null);
     }
 
     public DefaultBankPointageUseCase(
@@ -121,7 +124,8 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             PointageCalculationService pointageCalculationService,
             StatementBankImportMapper bankImportMapper,
             PointageMapper pointageMapper,
-            BankProvisionStore bankProvisionStore) {
+            BankProvisionStore bankProvisionStore,
+            AccountStore accountStore) {
         this.bankReader = bankReader;
         this.bankTransactionPageReader = bankTransactionPageReader;
         this.budgetReader = budgetReader;
@@ -137,6 +141,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         this.bankImportMapper = bankImportMapper;
         this.pointageMapper = pointageMapper;
         this.bankProvisionStore = bankProvisionStore;
+        this.accountStore = accountStore;
     }
 
     @Autowired
@@ -155,12 +160,14 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             PointageCalculationService pointageCalculationService,
             StatementBankImportMapper bankImportMapper,
             PointageMapper pointageMapper,
-            Optional<BankProvisionStore> bankProvisionStore) {
+            Optional<BankProvisionStore> bankProvisionStore,
+            AccountStore accountStore) {
         this(bankReader, bankTransactionPageReader, budgetReader, patrimoineReader,
                 retirementSettingsReader, taxSettingsReader, tresorerieSettingsReader,
                 simulationSettingsReader, economicAssumptionsReader, bankImportCommandService,
                 bankImportCalculationService, pointageCalculationService, bankImportMapper,
-                pointageMapper, bankProvisionStore != null ? bankProvisionStore.orElse(null) : null);
+                pointageMapper, bankProvisionStore != null ? bankProvisionStore.orElse(null) : null,
+                accountStore);
     }
 
     // ---------------------------------------------------------------------------
@@ -813,5 +820,54 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         } else {
             return bankProvisionStore.toggleProvision(monthISO, budgetLineId);
         }
+    }
+
+    // ---------------------------------------------------------------------------
+    // Comptes courants (CPT-01 à CPT-04)
+    // ---------------------------------------------------------------------------
+
+    @Override
+    public List<Map<String, Object>> getAccounts() {
+        return accountStore.findAll().stream().map(this::toAccountMap).collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, Object> createAccount(String label) {
+        return toAccountMap(accountStore.create(label));
+    }
+
+    @Override
+    public void renameAccount(String accountId, String label) {
+        try {
+            accountStore.rename(accountId, label);
+        } catch (IllegalArgumentException e) {
+            throw new BankLigneNotFoundException("Compte introuvable : " + accountId);
+        }
+    }
+
+    @Override
+    public void closeAccount(String accountId) {
+        try {
+            accountStore.close(accountId);
+        } catch (IllegalArgumentException e) {
+            throw new BankLigneNotFoundException("Compte introuvable : " + accountId);
+        }
+    }
+
+    @Override
+    public void reopenAccount(String accountId) {
+        try {
+            accountStore.reopen(accountId);
+        } catch (IllegalArgumentException e) {
+            throw new BankLigneNotFoundException("Compte introuvable : " + accountId);
+        }
+    }
+
+    private Map<String, Object> toAccountMap(Account account) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", account.id());
+        map.put("label", account.label());
+        map.put("status", account.status());
+        return map;
     }
 }
