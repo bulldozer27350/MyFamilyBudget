@@ -165,7 +165,7 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
-| CPT-01 | bank-pointage | Changelog Liquibase additif : table `account` (id, label, statut `ACTIF`/`CLOS`), vide, aucune consommation. | 🟡 |
+| CPT-01 | bank-pointage | Changelog Liquibase additif : table `account` (id, label, statut `ACTIF`/`CLOS`), vide, aucune consommation. | 🟢 Fait |
 | CPT-02 | bank-pointage | Colonne `account_id` nullable sur `bank_transaction`, `bank_pending_operation`, `bank_matching_link_tx` ; backfill créant un compte « Compte principal » (statut `ACTIF`) et y rattachant toutes les lignes existantes s'il y en a. | 🟡 |
 | CPT-03 | bank-pointage | Port `AccountStore` (créer / renommer / clôturer / rouvrir), implémentation JPA. | 🟡 |
 | CPT-04 | MyFamilyBudget | API REST/OpenAPI de gestion des comptes dans `banque-import.yaml` ; écran de gestion (créer/renommer/clôturer/rouvrir) intégré à la vue **Import**. | 🟡 |
