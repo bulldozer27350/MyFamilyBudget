@@ -889,6 +889,13 @@ components:
         mapping:
           type: object
           nullable: true
+        accountId:
+          type: string
+          nullable: true
+          description: >
+            Compte cible de l'import (CPT-07, back/doc/architecture/35-backlog-comptes-courants-multiples.md).
+            Absent ou null : aucune validation ni rattachement de compte (comportement anterieur a CPT-07).
+            Fourni mais inconnu ou designant un compte clos : 400.
 
     PointageProvisionRequestDto:
       type: object

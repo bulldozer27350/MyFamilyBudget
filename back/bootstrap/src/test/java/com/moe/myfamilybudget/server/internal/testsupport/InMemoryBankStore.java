@@ -34,6 +34,14 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
 
     private final List<BankImportMutatedEvent> events = new ArrayList<>();
     private final Map<String, Boolean> provisions = new HashMap<>();
+    /**
+     * CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : equivalent en memoire de
+     * la colonne {@code account_id} de {@code bank_transaction} cote reel (depot
+     * myfamilybudget-domain-bank-pointage). {@link BankImportModel.BankTransactionModel} ne porte pas ce
+     * champ (voir le commentaire de {@code JpaBankStore#rewrite}), d'ou cette table a part, comme pour les
+     * provisions ci-dessus.
+     */
+    private final Map<String, String> transactionAccountIds = new HashMap<>();
     private BankImportModel bankImport = emptyImport();
 
     @Override
@@ -64,6 +72,35 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         this.bankImport = new BankImportModel(bankImport.columnMapping(), bankImport.categories(),
                 bankImport.rules(), bankImport.transactions(), bankImport.pendingOperations(), matchings);
         events.add(new BankImportMutatedEvent("replaceMatchingForMonth"));
+    }
+
+    /**
+     * CPT-07 : equivalent en memoire de {@code JpaBankStore#assignAccountToTransactions} — identifiants
+     * absents de l'import courant : ignores silencieusement, comme cote reel.
+     */
+    @Override
+    public void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
+            return;
+        }
+        Set<String> knownIds = bankImport.transactions().stream()
+                .map(BankImportModel.BankTransactionModel::id)
+                .collect(Collectors.toSet());
+        boolean any = false;
+        for (String transactionId : transactionIds) {
+            if (knownIds.contains(transactionId)) {
+                transactionAccountIds.put(transactionId, accountId);
+                any = true;
+            }
+        }
+        if (any) {
+            events.add(new BankImportMutatedEvent("assignAccountToTransactions"));
+        }
+    }
+
+    /** Compte rattaché à une transaction (par {@link #assignAccountToTransactions}), {@code null} si aucun. */
+    public String accountIdOf(String transactionId) {
+        return transactionAccountIds.get(transactionId);
     }
 
     @Override

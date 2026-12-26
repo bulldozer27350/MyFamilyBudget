@@ -69,9 +69,16 @@ public interface BankPointageUseCase {
     /**
      * Importe des lignes brutes déjà découpées en colonnes, avec un mapping de colonnes explicite.
      *
-     * @throws IllegalArgumentException si les colonnes demandées ne correspondent pas aux lignes fournies
+     * @param accountId compte cible (CPT-07, back/doc/architecture/35-backlog-comptes-courants-multiples.md) ;
+     *                   {@code null} ou vide : aucune validation ni rattachement de compte (comportement
+     *                   antérieur à CPT-07, conservé tant que les comptes ne sont pas déclarés ou que
+     *                   l'écran de confirmation n'est pas encore passé côté appelant)
+     * @throws IllegalArgumentException si les colonnes demandées ne correspondent pas aux lignes fournies,
+     *                                   ou si {@code accountId} est fourni mais désigne un compte inconnu
+     *                                   ou clos
      */
-    Map<String, Object> importBankTransactions(List<List<String>> rawRows, List<String> colRoles, Map<String, Object> mapping);
+    Map<String, Object> importBankTransactions(List<List<String>> rawRows, List<String> colRoles,
+            Map<String, Object> mapping, String accountId);
 
     /** Ajoute une transaction unique, catégorisée par les règles courantes si elle n'a ni catégorie ni ventilation. */
     Map<String, Object> forceImportBankTransaction(Map<String, Object> transaction);

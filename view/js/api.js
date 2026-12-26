@@ -1499,13 +1499,15 @@
      * Importe des transactions depuis un fichier CSV traité.
      * @returns {Promise<Object>} Résumé de l'import
      */
-    async importBankTransactions(rawRows, colRoles, mapping) {
+    async importBankTransactions(rawRows, colRoles, mapping, accountId) {
       if (typeof fetch !== 'undefined') {
         try {
+          // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : accountId absent
+          // (pas encore de compte déclaré) -> le backend n'y applique ni validation ni rattachement.
           const res = await safeFetch(API_BASE_URL + '/bank-import/import', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rawRows, colRoles, mapping })
+            body: JSON.stringify({ rawRows, colRoles, mapping, accountId })
           });
           if (res && res.ok) {
             const summary = await res.json();

@@ -254,7 +254,21 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
 
     @Override
     public Map<String, Object> importBankTransactions(
-            List<List<String>> rawRows, List<String> colRoles, Map<String, Object> mapping) {
+            List<List<String>> rawRows, List<String> colRoles, Map<String, Object> mapping, String accountId) {
+        // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : validation du compte
+        // cible avant tout calcul/ecriture. accountStore == null (wiring anterieur a CPT-04, encore utilise
+        // par certains tests) ou accountId vide : aucune validation ni rattachement, comportement
+        // strictement identique a avant CPT-07.
+        boolean assignAccount = accountStore != null && accountId != null && !accountId.isBlank();
+        if (assignAccount) {
+            Account account = accountStore.findById(accountId)
+                    .orElseThrow(() -> new IllegalArgumentException("Compte cible inconnu : " + accountId));
+            if (!account.isActif()) {
+                throw new IllegalArgumentException(
+                        "Le compte \"" + account.label() + "\" est clos : import impossible.");
+            }
+        }
+
         // La conversion du mapping demande ne depend pas de l'import courant : elle reste hors verrou.
         BankImportModel.BankColumnMappingModel requestedMapping = mapping != null
                 ? bankImportMapper.toColumnMappingModel(mapping)
@@ -290,6 +304,15 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                     current.matchings()
             ), result);
         });
+
+        // CPT-07 : rattachement des transactions nouvellement creees au compte cible, hors du verrou
+        // d'ecriture principal (meme raisonnement que DefaultEnableBankingSyncService cote bank-pointage) —
+        // BankImportModel ne porte pas lui-meme de notion de compte.
+        if (assignAccount && !summary.newTransactions().isEmpty()) {
+            bankImportCommandService.assignAccountToTransactions(
+                    summary.newTransactions().stream().map(BankImportModel.BankTransactionModel::id).toList(),
+                    accountId);
+        }
 
         return bankImportMapper.toImportSummaryMap(summary);
     }

@@ -907,6 +907,10 @@
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [splitModalTx, setSplitModalTx] = useState(null);
     const [rulePrompt, setRulePrompt] = useState(null);
+    // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : compte cible proposé par
+    // l'écran de confirmation avant tout import manuel, en attente de validation par l'utilisateur.
+    // null = pas de confirmation en cours ; { accountId } = modale ouverte sur ce compte.
+    const [importConfirm, setImportConfirm] = useState(null);
 
     // --- CPT-05 : comptes courants (back/doc/architecture/35-backlog-comptes-courants-multiples.md) ---
     const [accounts, setAccounts] = useState(null); // null = chargement initial ; [] = aucun compte
@@ -1205,10 +1209,10 @@
         return role !== "ignore" && EXCLUSIVE_ROLES.has(role) && r === role ? "ignore" : r;
       }));
     };
-    const doImport = async () => {
+    const doImport = async accountId => {
       if (!rawRows || !colRoles) return;
       try {
-        const result = await BudgetApi.importBankTransactions(rawRows, colRoles, mapping);
+        const result = await BudgetApi.importBankTransactions(rawRows, colRoles, mapping, accountId || null);
         setImportSummary(result);
         if (!result.error) {
           setRawRows(null);
@@ -1226,6 +1230,23 @@
           error: "Erreur lors de l'import : " + error.message
         });
       }
+    };
+    /**
+     * CPT-07 : écran de confirmation du compte cible avant tout import manuel (section 3.1/3.6 du
+     * document 35). Aucun compte déclaré, ou liste des comptes injoignable : comportement antérieur à
+     * CPT-07 conservé (import sans compte), l'écran de gestion des comptes étant lui-même inutilisable
+     * dans ce cas.
+     */
+    const requestImport = () => {
+      if (!rawRows || !colRoles) return;
+      if (accountsLoadError || !accounts || activeAccounts.length === 0) {
+        doImport(null);
+        return;
+      }
+      const defaultAccountId = selectedAccountId && activeAccounts.some(a => a.id === selectedAccountId) ? selectedAccountId : activeAccounts[0].id;
+      setImportConfirm({
+        accountId: defaultAccountId
+      });
     };
     const doSyncEnableBanking = async () => {
       setIsSyncing(true);
@@ -1602,7 +1623,7 @@
       }
     }, /*#__PURE__*/React.createElement(Button, {
       variant: "primary",
-      onClick: doImport
+      onClick: requestImport
     }, "✓ Importer ", rawRows.length, " lignes"), /*#__PURE__*/React.createElement(Button, {
       variant: "secondary",
       onClick: () => {
@@ -2058,7 +2079,47 @@
         border: `1px solid ${C?.line || "#DED6C4"}`,
         fontSize: fontSize?.base || 13
       }
-    }))), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
+    }))), importConfirm && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Confirmer le compte d'import",
+      subtitle: `${rawRows ? rawRows.length : 0} ligne(s) vont être importées dans le compte ci-dessous.`,
+      onClose: () => setImportConfirm(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => setImportConfirm(null)
+        }, "Annuler"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          onClick: () => {
+            const accountId = importConfirm.accountId;
+            setImportConfirm(null);
+            doImport(accountId);
+          }
+        }, "Importer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Compte cible :"), /*#__PURE__*/React.createElement("select", {
+      value: importConfirm.accountId,
+      onChange: e => setImportConfirm(prev => prev ? { ...prev, accountId: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }, activeAccounts.map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.label))))), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
       transaction: splitModalTx,
       categories: sortedCategories,
       onSave: async (txId, splits) => {

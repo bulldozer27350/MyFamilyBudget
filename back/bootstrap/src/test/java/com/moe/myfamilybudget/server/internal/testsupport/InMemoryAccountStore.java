@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.server.internal.testsupport;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.JpaAccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
@@ -14,6 +15,12 @@ public final class InMemoryAccountStore implements AccountStore {
     @Override
     public List<Account> findAll() {
         return delegate.findAll();
+    }
+
+    /** CPT-07 : délègue à {@link JpaAccountStore#findById}, comme les autres méthodes de cette classe. */
+    @Override
+    public Optional<Account> findById(String id) {
+        return delegate.findById(id);
     }
 
     @Override

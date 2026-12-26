@@ -105,4 +105,27 @@ public class BankImportCommandService implements BankImportModifier {
             return null;
         });
     }
+
+    /**
+     * CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : rattache les transactions
+     * designees au compte courant {@code accountId} (typiquement les transactions nouvellement creees par
+     * un import qui vient d'avoir lieu, manuel ou Enable Banking). Comme {@link #replaceMatchingForMonth},
+     * sous verrou et dans une transaction, mais sans lire l'import courant au prealable : delegue
+     * directement a {@link BankWriter#assignAccountToTransactions}.
+     *
+     * <p>Surcharge la methode par defaut de {@link BankImportModifier} : seule implementation du port dans
+     * ce module, utilisee aussi bien par {@code DefaultBankPointageUseCase} (import manuel) que par la
+     * synchronisation Enable Banking (cablage du composition root, {@code DomainEngineConfig}).
+     */
+    @Override
+    public void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
+            return;
+        }
+        transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(UPDATE_SILOS);
+            bankWriter.assignAccountToTransactions(transactionIds, accountId);
+            return null;
+        });
+    }
 }

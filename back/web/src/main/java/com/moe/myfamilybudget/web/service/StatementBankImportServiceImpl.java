@@ -124,8 +124,11 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
 
         try {
             Map<String, Object> mapping = request.getMapping() != null ? toMap(request.getMapping()) : null;
+            // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : accountId absent
+            // (ancien client, ou aucun compte declare) -> aucune validation ni rattachement, voir
+            // DefaultBankPointageUseCase#importBankTransactions.
             Map<String, Object> summary = bankPointageUseCase.importBankTransactions(
-                    request.getRawRows(), request.getColRoles(), mapping);
+                    request.getRawRows(), request.getColRoles(), mapping, request.getAccountId());
             return ResponseEntity.ok(summary);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
