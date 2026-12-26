@@ -1626,6 +1626,19 @@
       return body;
     },
 
+    // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : associe un
+    // compte Enable Banking (par son libellé) à un compte courant interne déjà créé depuis la vue Import.
+    async linkBankConnectionAccount(label, accountId) {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/accounts/link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, accountId })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible d'associer ce compte");
+      return body;
+    },
+
     /**
      * S'abonne aux changements des données d'Import Bancaire (saisie, autre onglet, import…).
      * Sera remplacé par du polling ou du websocket côté back-end.

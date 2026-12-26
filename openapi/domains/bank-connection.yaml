@@ -205,6 +205,34 @@ paths:
               schema:
                 type: object
 
+  /bank-connection/accounts/link:
+    post:
+      summary: >-
+        Associe explicitement un compte Enable Banking (par son libelle, jamais son uid technique)
+        a un compte courant interne existant (CPT-07, reste a faire du document 35)
+      operationId: linkBankConnectionAccount
+      tags:
+        - Connexion Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Association enregistree
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Libelle ou compte cible invalide
+          content:
+            application/json:
+              schema:
+                type: object
+
   /bank-connection/reset:
     post:
       summary: Reinitialise l'etat local d'onboarding Enable Banking pour recommencer depuis l'email

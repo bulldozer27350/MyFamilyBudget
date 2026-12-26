@@ -135,14 +135,21 @@
         : null;
     });
     const [showReassurance, setShowReassurance] = useState(false);
+    // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : comptes
+    // courants internes (créés depuis la vue Import, 3.1 du document 35), pour le sélecteur d'association
+    // d'un compte Enable Banking non encore relié ; sélection en cours par libellé Enable Banking.
+    const [internalAccounts, setInternalAccounts] = useState([]);
+    const [linkSelection, setLinkSelection] = useState({});
 
     const refreshAll = useCallback(async () => {
       if (!api || !api.getBankConnectionStatus) return;
       try {
-        const [st, ss] = await Promise.all([
+        const [st, ss, accs] = await Promise.all([
           api.getBankConnectionStatus(),
-          api.getBankConnectionSyncSettings().catch(() => null)
+          api.getBankConnectionSyncSettings().catch(() => null),
+          api.getAccounts ? api.getAccounts().catch(() => null) : Promise.resolve(null)
         ]);
+        if (Array.isArray(accs)) setInternalAccounts(accs);
         if (st && st.signedIn && !st.hasApplication && api.registerBankConnectionApplication) {
           if (registeringRef.current) return;
           registeringRef.current = true;
@@ -265,6 +272,31 @@
       }
     };
 
+    // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : associe le
+    // compte Enable Banking "label" au compte interne choisi dans le sélecteur (linkSelection). Ce
+    // contrôleur ne crée jamais de compte : la création se fait depuis la vue Import (3.1 du document 35).
+    const handleLinkAccount = async label => {
+      const accountId = linkSelection[label];
+      if (!api || !api.linkBankConnectionAccount || !accountId) return;
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        await api.linkBankConnectionAccount(label, accountId);
+        setLinkSelection(prev => {
+          const next = { ...prev };
+          delete next[label];
+          return next;
+        });
+        setInfoMsg("Compte « " + label + " » associé.");
+        await refreshAll();
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
     const handleReset = async () => {
       if (!api || !api.resetBankConnection) return;
       setBusy(true);
@@ -313,8 +345,47 @@
             /*#__PURE__*/React.createElement("div", { style: { fontSize: 15, fontWeight: 700, color: C?.ink || "#232A2E" } },
               status?.connected ? "🟢 Banque connectée" : "⚪ Aucune banque connectée"),
             status?.connected && Array.isArray(status.accounts) && status.accounts.length > 0 && /*#__PURE__*/React.createElement("div", {
-              style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginTop: 4 }
-            }, "Compte(s) : " + status.accounts.map(a => a.label).join(", ")),
+              style: { fontSize: 12.5, color: C?.inkSoft || "#6B7278", marginTop: 4, display: "flex", flexDirection: "column", gap: 6 }
+            },
+              // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) :
+              // un compte Enable Banking non relié à un compte interne (status.accounts[].matched === false)
+              // ne peut pas être créé depuis cet écran — les comptes se créent dans la vue Import (3.1 du
+              // document 35) — mais peut être associé ici à un compte déjà créé.
+              status.accounts.map(a => /*#__PURE__*/React.createElement("div", { key: a.label },
+                a.matched
+                  ? "Compte : " + a.label + (a.accountLabel && a.accountLabel !== a.label
+                      ? " → relié à « " + a.accountLabel + " »"
+                      : " ✓ relié")
+                  : /*#__PURE__*/React.createElement("div", {
+                      style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }
+                    },
+                      /*#__PURE__*/React.createElement("span", null, "Compte : " + a.label + " — non relié à un compte MyFamilyBudget."),
+                      /*#__PURE__*/React.createElement("select", {
+                        value: linkSelection[a.label] || "",
+                        disabled: busy || internalAccounts.filter(acc => acc.status === "ACTIF").length === 0,
+                        onChange: e => {
+                          const value = e.target.value;
+                          setLinkSelection(prev => ({ ...prev, [a.label]: value }));
+                        },
+                        style: { ...inputStyle, width: 170, padding: "4px 6px", fontSize: 12 }
+                      },
+                        /*#__PURE__*/React.createElement("option", { value: "" }, "Choisir un compte…"),
+                        internalAccounts.filter(acc => acc.status === "ACTIF").map(acc => /*#__PURE__*/React.createElement("option", {
+                          key: acc.id, value: acc.id
+                        }, acc.label))
+                      ),
+                      /*#__PURE__*/React.createElement("button", {
+                        type: "button",
+                        style: btnSmStyle,
+                        disabled: busy || !linkSelection[a.label],
+                        onClick: () => handleLinkAccount(a.label)
+                      }, "Associer")
+                    )
+              )),
+              status.accounts.some(a => !a.matched) && /*#__PURE__*/React.createElement("div", {
+                style: { fontStyle: "italic" }
+              }, "Les comptes se créent dans la vue Import. Créez-y un compte au besoin, puis revenez ici pour l'associer.")
+            ),
             status?.consentDaysRemaining != null && /*#__PURE__*/React.createElement("div", {
               style: {
                 fontSize: 12,

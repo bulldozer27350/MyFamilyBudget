@@ -30,6 +30,7 @@ import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.DefaultEnab
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingClient;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingConfig;
 import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
+import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingAccountLinkStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncSettingsStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
 import java.nio.file.Path;
@@ -206,14 +207,18 @@ public class DomainEngineConfig {
      * <p>CPT-06 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : {@code accountStore} permet
      * de sauter la synchronisation d'un compte Enable Banking rapproché (par libellé) d'un compte interne clos,
      * sans toucher au mapping uid -> dernière date comptabilisée.
+     *
+     * <p>CPT-07, reste à faire : {@code accountLinkStore} permet d'associer explicitement un compte Enable
+     * Banking à un compte interne, indépendamment de toute égalité de libellé (écran « Connexion bancaire »
+     * des Paramètres).
      */
     @Bean
     public EnableBankingSyncService enableBankingSyncService(EnableBankingConfig config, EnableBankingClient client,
             BankImportCommandService bankImportCommandService,
             EnableBankingSyncStateStore stateStore, BankImportCalculationService bankImportCalculationService,
-            AccountStore accountStore) {
+            AccountStore accountStore, EnableBankingAccountLinkStore accountLinkStore) {
         return new DefaultEnableBankingSyncService(config, client, stateStore, bankImportCommandService,
-                bankImportCalculationService, accountStore);
+                bankImportCalculationService, accountStore, accountLinkStore);
     }
 
     @Bean
