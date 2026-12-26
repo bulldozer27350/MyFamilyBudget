@@ -176,8 +176,8 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
-| CPT-06 | bank-pointage | Blocage de l'import manuel et automatique sur un compte clos ; la boucle `DefaultEnableBankingSyncService` saute les comptes clos (mapping `uid` conservé). | 🟡 |
-| CPT-07 | MyFamilyBudget | Écran de confirmation du compte cible avant tout import (manuel et première synchro d'un compte). | 🟡 |
+| CPT-06 | bank-pointage + MyFamilyBudget | Blocage de l'import **automatique** sur un compte clos : la boucle `DefaultEnableBankingSyncService` rapproche chaque compte Enable Banking du compte interne de même libellé (`AccountStore`, nouveau constructeur rétrocompatible, câblage dans `DomainEngineConfig` côté MyFamilyBudget) et saute sa synchronisation s'il est clos, sans toucher au mapping `uid` ni au reste de l'import. Blocage de l'import **manuel** sur un compte clos : reporté sur `CPT-07`, qui introduit le choix du compte cible côté requête — `importBankTransactions`/`importBankCSV` n'ont aujourd'hui aucune notion de compte à vérifier. | 🟢 Fait |
+| CPT-07 | MyFamilyBudget | Écran de confirmation du compte cible avant tout import (manuel et première synchro d'un compte) ; porte aussi le blocage de l'import manuel sur un compte clos (CPT-06), impossible avant l'introduction d'un compte cible explicite dans la requête d'import. | 🟡 |
 
 ### C — Corrections sur les transactions
 

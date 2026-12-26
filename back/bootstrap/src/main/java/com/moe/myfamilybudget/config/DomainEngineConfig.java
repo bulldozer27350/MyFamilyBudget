@@ -29,6 +29,7 @@ import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.DefaultEnab
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.DefaultEnableBankingSyncSettingsService;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingClient;
 import com.moe.myfamilybudget.domain.bankpointage.core.enablebanking.EnableBankingConfig;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncSettingsStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.EnableBankingSyncStateStore;
 import java.nio.file.Path;
@@ -201,13 +202,18 @@ public class DomainEngineConfig {
      * SILO-213 (lot B) : la synchronisation lit puis ecrit l'import bancaire par {@link BankImportCommandService}
      * (port {@code BankImportModifier}), qui prend le verrou du silo Banque/Pointage, ouvre la transaction et lit
      * l'import sous verrou : le silo ne porte ni lecteur ni ecrivain pour cette synchronisation.
+     *
+     * <p>CPT-06 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : {@code accountStore} permet
+     * de sauter la synchronisation d'un compte Enable Banking rapproché (par libellé) d'un compte interne clos,
+     * sans toucher au mapping uid -> dernière date comptabilisée.
      */
     @Bean
     public EnableBankingSyncService enableBankingSyncService(EnableBankingConfig config, EnableBankingClient client,
             BankImportCommandService bankImportCommandService,
-            EnableBankingSyncStateStore stateStore, BankImportCalculationService bankImportCalculationService) {
+            EnableBankingSyncStateStore stateStore, BankImportCalculationService bankImportCalculationService,
+            AccountStore accountStore) {
         return new DefaultEnableBankingSyncService(config, client, stateStore, bankImportCommandService,
-                bankImportCalculationService);
+                bankImportCalculationService, accountStore);
     }
 
     @Bean
