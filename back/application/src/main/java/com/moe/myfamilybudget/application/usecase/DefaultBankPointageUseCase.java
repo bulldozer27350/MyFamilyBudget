@@ -187,9 +187,10 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
      */
     @Override
     public Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
-            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir) {
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir,
+            String accountId) {
         BankTransactionPage result = bankTransactionPageReader.findTransactions(categorized, search, dateFilter,
-                amountFilter, categoryFilter, sortBy, sortDir, page, size);
+                amountFilter, categoryFilter, sortBy, sortDir, page, size, accountId);
         Map<String, Object> response = new HashMap<>();
         response.put("transactions", result.transactions().stream()
                 .map(bankImportMapper::toTransactionMap)

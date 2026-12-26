@@ -79,11 +79,12 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
      */
     @Override
     public ResponseEntity<Object> findBankTransactions(Integer page, Integer size, Boolean categorized, String search,
-            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir) {
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir,
+            String accountId) {
         int safePage = page != null ? page : 0;
         int safeSize = size != null ? size : 100;
         return ResponseEntity.ok(bankPointageUseCase.findBankTransactions(categorized, safePage, safeSize, search,
-                dateFilter, amountFilter, categoryFilter, sortBy, sortDir));
+                dateFilter, amountFilter, categoryFilter, sortBy, sortDir, accountId));
     }
 
     @Override

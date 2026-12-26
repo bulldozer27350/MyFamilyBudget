@@ -57,7 +57,8 @@ public interface BankPointageUseCase {
      *         {@code totalElements}, {@code totalPages}
      */
     Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
-            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir);
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir,
+            String accountId);
 
     /** Remplace le mapping de colonnes de l'import bancaire. */
     void updateBankImportMapping(Map<String, Object> mapping);

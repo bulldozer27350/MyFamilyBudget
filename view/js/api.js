@@ -983,11 +983,12 @@
      * @returns {Promise<{transactions: Array, page: number, size: number, totalElements: number, totalPages: number}>}
      */
     async findBankTransactions(categorized, page = 0, size = 100, search = null, dateFilter = null,
-        amountFilter = null, categoryFilter = null, sortBy = null, sortDir = null) {
+        amountFilter = null, categoryFilter = null, sortBy = null, sortDir = null, accountId = null) {
       const trimmedSearch = (search || '').trim();
       const trimmedDateFilter = (dateFilter || '').trim();
       const trimmedAmountFilter = (amountFilter || '').trim();
       const trimmedCategoryFilter = (categoryFilter || '').trim();
+      const trimmedAccountId = (accountId || '').trim();
       if (typeof fetch !== 'undefined') {
         const params = new URLSearchParams({ page: String(page), size: String(size) });
         if (categorized !== null && categorized !== undefined) {
@@ -1010,6 +1011,9 @@
         }
         if (sortDir) {
           params.set('sortDir', sortDir);
+        }
+        if (trimmedAccountId) {
+          params.set('accountId', trimmedAccountId);
         }
         try {
           const res = await safeFetch(API_BASE_URL + '/bank-import/transactions?' + params.toString());

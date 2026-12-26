@@ -117,6 +117,16 @@ paths:
           description: >
             Sens du tri ("asc" ou "desc" ; toute autre valeur, y compris absente, equivaut a "desc") ;
             ignore si sortBy n'est pas reconnu.
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre par compte courant (CPT-04B,
+            back/doc/architecture/35-backlog-comptes-courants-multiples.md), applique avant la
+            pagination, comme les autres filtres ; absent ou vide : toutes les transactions, quel
+            que soit leur compte.
       responses:
         '200':
           description: Page de transactions

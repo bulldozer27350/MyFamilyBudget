@@ -98,7 +98,13 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
      */
     @Override
     public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
-            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size) {
+            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size,
+            String accountId) {
+        // CPT-04B : accountId volontairement ignoré ici. BankImportModel.BankTransactionModel (le modèle
+        // en mémoire que cette doublure manipule) ne porte pas account_id - seule la vraie base (voir
+        // JpaBankStoreTest, qui exerce le filtre par compte directement sur BankTransactionEntity) le
+        // peut. Ignorer ce paramètre dans la doublure équivaut à ne jamais filtrer par compte, ce qui ne
+        // fausse aucun test existant (aucun ne passe accountId).
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase(Locale.ROOT);
         String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank())
                 ? null : dateFilter.trim().toLowerCase(Locale.ROOT);
