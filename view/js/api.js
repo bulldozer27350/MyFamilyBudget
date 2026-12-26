@@ -952,6 +952,77 @@
     },
 
     /**
+     * Comptes courants (CPT-01 à CPT-05,
+     * back/doc/architecture/35-backlog-comptes-courants-multiples.md). Fonctionnalité backend
+     * uniquement : le concept de compte courant n'existe pas dans le modèle JS local
+     * (service-metier.js) — aucun repli local possible, un échec renvoie null/false à l'appelant
+     * plutôt que de simuler silencieusement un succès.
+     */
+
+    /**
+     * Liste les comptes courants (actifs et clos).
+     * @returns {Promise<Array<{id:string, label:string, status:'ACTIF'|'CLOS'}>|null>} null si le backend est injoignable
+     */
+    async getAccounts() {
+      return fetchJsonOrNull('/accounts');
+    },
+
+    /**
+     * Crée un nouveau compte courant actif.
+     * @param {string} label
+     * @returns {Promise<{id:string, label:string, status:'ACTIF'|'CLOS'}|null>} le compte créé, ou null en cas d'échec (réseau, ou 400 si le libellé est absent/vide)
+     */
+    async createAccount(label) {
+      return fetchJsonOrNull('/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label })
+      });
+    },
+
+    /**
+     * Renomme un compte courant existant.
+     * @param {string} accountId
+     * @param {string} label
+     * @returns {Promise<boolean>} true si le renommage a abouti (200), false sinon (400/404/réseau)
+     */
+    async renameAccount(accountId, label) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * Clôture un compte courant : bloque l'import manuel et automatique (section 3.2 du
+     * document 35), sans restreindre la catégorisation, la ventilation, la suppression ou le
+     * commentaire des transactions déjà présentes. Un compte clos peut être rouvert.
+     * @param {string} accountId
+     * @returns {Promise<boolean>} true si la clôture a abouti (200), false sinon (404/réseau)
+     */
+    async closeAccount(accountId) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/close', {
+        method: 'POST'
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * Rouvre un compte clos (réactive l'import manuel et automatique) ; le mapping Enable Banking
+     * éventuel est conservé tel quel, aucun reconsentement DSP2 n'est nécessaire.
+     * @param {string} accountId
+     * @returns {Promise<boolean>} true si la réouverture a abouti (200), false sinon (404/réseau)
+     */
+    async reopenAccount(accountId) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/reopen', {
+        method: 'POST'
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
      * Import Bancaire : mapping, catégories, règles et transactions.
      * @returns {Promise<Object>} modèle de lecture de l'onglet Import
      */

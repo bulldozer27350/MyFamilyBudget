@@ -673,6 +673,229 @@
     }));
   }
 
+  /**
+   * Barre d'onglets des comptes courants (CPT-05, section 3.1 du document 35 :
+   * back/doc/architecture/35-backlog-comptes-courants-multiples.md). "Tous les comptes" annule le
+   * filtre (comportement identique à avant CPT-05). Les comptes clos ne sont jamais des onglets
+   * actifs par défaut : ils n'apparaissent qu'après activation explicite de la bascule dédiée.
+   */
+  function AccountTabs({
+    activeAccounts,
+    closedAccounts,
+    showClosed,
+    selectedId,
+    onSelect,
+    onToggleClosed,
+    onManage
+  }) {
+    const visibleClosed = showClosed ? closedAccounts : [];
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        alignItems: "center",
+        flexWrap: "wrap",
+        marginBottom: space?.md || 12
+      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === "",
+      onClick: () => onSelect("")
+    }, "Tous les comptes"), activeAccounts.map(a => /*#__PURE__*/React.createElement(Button, {
+      key: a.id,
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === a.id,
+      onClick: () => onSelect(a.id)
+    }, a.label)), visibleClosed.map(a => /*#__PURE__*/React.createElement(Button, {
+      key: a.id,
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === a.id,
+      onClick: () => onSelect(a.id),
+      title: "Compte clos",
+      style: {
+        opacity: 0.65,
+        fontStyle: "italic"
+      }
+    }, a.label, " (clos)")), closedAccounts.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "sm",
+      onClick: onToggleClosed
+    }, showClosed ? "▲ Masquer les comptes clos" : `▼ Afficher les comptes clos (${closedAccounts.length})`), /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "sm",
+      onClick: onManage
+    }, "⚙ Gérer les comptes"));
+  }
+
+  /**
+   * Modale de gestion des comptes courants (CPT-05 : créer / renommer / clôturer / rouvrir,
+   * consommant l'API REST de CPT-04). Cycle de vie Actif/Clos uniquement (section 3.2 du document
+   * 35) : aucune action de suppression n'est proposée ici.
+   */
+  function AccountsManagerModal({
+    accounts,
+    busy,
+    errorMsg,
+    onCreate,
+    onRename,
+    onCloseAccount,
+    onReopenAccount,
+    onClose
+  }) {
+    const [newLabel, setNewLabel] = useState("");
+    const [renamingId, setRenamingId] = useState(null);
+    const [renameLabel, setRenameLabel] = useState("");
+    const [confirmCloseId, setConfirmCloseId] = useState(null);
+
+    const sorted = useMemo(() => [...(accounts || [])].sort((a, b) =>
+      (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+    const accountToClose = sorted.find(a => a.id === confirmCloseId) || null;
+
+    const startRename = a => {
+      setRenamingId(a.id);
+      setRenameLabel(a.label || "");
+    };
+    const submitRename = () => {
+      const trimmed = renameLabel.trim();
+      if (!trimmed) return;
+      onRename(renamingId, trimmed);
+      setRenamingId(null);
+    };
+    const submitCreate = () => {
+      const trimmed = newLabel.trim();
+      if (!trimmed) return;
+      onCreate(trimmed);
+      setNewLabel("");
+    };
+
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: onClose,
+      size: "md",
+      title: "Gérer mes comptes courants",
+      subtitle: "Créez, renommez, clôturez ou rouvrez un compte — aucun compte n'est jamais supprimé.",
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: onClose
+      }, "Fermer")
+    }, errorMsg && /*#__PURE__*/React.createElement(Callout, {
+      variant: "danger",
+      style: {
+        marginBottom: space?.md || 12
+      }
+    }, errorMsg), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        marginBottom: space?.lg || 16
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: newLabel,
+      placeholder: "Nom du nouveau compte (ex : Compte joint)",
+      onChange: e => setNewLabel(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") submitCreate();
+      },
+      style: {
+        flex: 1,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 7,
+        padding: "8px 10px",
+        fontSize: fontSize?.base || 13
+      }
+    }), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      disabled: busy || !newLabel.trim(),
+      onClick: submitCreate
+    }, "➕ Créer")), sorted.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      message: "Aucun compte courant pour l'instant — créez-en un ci-dessus."
+    }) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 8
+      }
+    }, sorted.map(a => /*#__PURE__*/React.createElement("div", {
+      key: a.id,
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "8px 10px",
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 7,
+        background: a.status === "CLOS" ? (C?.panelAlt || "#EFEAE0") : (C?.panel || "#FFFFFF")
+      }
+    }, renamingId === a.id ? /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      autoFocus: true,
+      value: renameLabel,
+      onChange: e => setRenameLabel(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") submitRename();
+        if (e.key === "Escape") setRenamingId(null);
+      },
+      style: {
+        flex: 1,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 6,
+        padding: "5px 8px",
+        fontSize: fontSize?.base || 13
+      }
+    }) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        fontWeight: 600,
+        color: C?.ink || "#232A2E"
+      }
+    }, a.label), /*#__PURE__*/React.createElement(Badge, {
+      variant: a.status === "CLOS" ? "neutral" : "success"
+    }, a.status === "CLOS" ? "Clos" : "Actif"), renamingId === a.id ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      disabled: busy,
+      onClick: submitRename
+    }, "✓"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      onClick: () => setRenamingId(null)
+    }, "✕")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => startRename(a)
+    }, "✏ Renommer"), a.status === "CLOS" ? /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => onReopenAccount(a.id)
+    }, "↻ Rouvrir") : /*#__PURE__*/React.createElement(Button, {
+      variant: "danger",
+      size: "xs",
+      disabled: busy,
+      onClick: () => setConfirmCloseId(a.id)
+    }, "🔒 Clôturer")))))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: !!accountToClose,
+      title: "Clôturer ce compte",
+      message: accountToClose
+        ? `Le compte « ${accountToClose.label} » ne pourra plus recevoir d'import (manuel ou automatique) tant qu'il n'aura pas été rouvert. Les transactions déjà présentes restent inchangées (catégorisation, ventilation, suppression, commentaire).`
+        : "",
+      confirmLabel: "Clôturer",
+      onCancel: () => setConfirmCloseId(null),
+      onConfirm: () => {
+        onCloseAccount(confirmCloseId);
+        setConfirmCloseId(null);
+      }
+    }));
+  }
+
   function ImportBankView({
     openHelp
   }) {
@@ -684,6 +907,115 @@
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [splitModalTx, setSplitModalTx] = useState(null);
     const [rulePrompt, setRulePrompt] = useState(null);
+
+    // --- CPT-05 : comptes courants (back/doc/architecture/35-backlog-comptes-courants-multiples.md) ---
+    const [accounts, setAccounts] = useState(null); // null = chargement initial ; [] = aucun compte
+    const [accountsLoadError, setAccountsLoadError] = useState(false);
+    const [accountsRefreshToken, setAccountsRefreshToken] = useState(0);
+    const refreshAccounts = useCallback(() => setAccountsRefreshToken(t => t + 1), []);
+    const [selectedAccountId, setSelectedAccountId] = useState(""); // "" = tous les comptes (aucun filtre)
+    const [showClosedAccounts, setShowClosedAccounts] = useState(false);
+    const [showAccountsManager, setShowAccountsManager] = useState(false);
+    const [accountsManagerBusy, setAccountsManagerBusy] = useState(false);
+    const [accountsManagerError, setAccountsManagerError] = useState(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      BudgetApi.getAccounts().then(result => {
+        if (cancelled) return;
+        if (result === null) {
+          // Backend injoignable : on affiche malgré tout la barre d'onglets ("Tous les comptes"
+          // reste utilisable), avec un avertissement plutôt qu'un chargement bloqué indéfiniment.
+          setAccountsLoadError(true);
+          setAccounts(prev => prev === null ? [] : prev);
+        } else {
+          setAccountsLoadError(false);
+          setAccounts(result);
+        }
+      });
+      return () => { cancelled = true; };
+    }, [accountsRefreshToken]);
+
+    const activeAccounts = useMemo(() => (accounts || [])
+      .filter(a => a.status === "ACTIF")
+      .sort((a, b) => (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+    const closedAccounts = useMemo(() => (accounts || [])
+      .filter(a => a.status === "CLOS")
+      .sort((a, b) => (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+
+    const setSelectedAccountIdAndResetPage = accountId => {
+      setSelectedAccountId(accountId);
+      setTxPage(0);
+    };
+
+    // Si le compte sélectionné disparaît de l'affichage (bascule des comptes clos désactivée
+    // pendant qu'un onglet clos était actif, compte renommé/clôturé depuis un autre onglet
+    // navigateur…), revenir à "Tous les comptes" plutôt que de garder un filtre invisible dont
+    // l'utilisateur ne voit plus la trace à l'écran.
+    useEffect(() => {
+      if (!selectedAccountId || accounts === null) return;
+      const stillVisible = activeAccounts.some(a => a.id === selectedAccountId)
+        || (showClosedAccounts && closedAccounts.some(a => a.id === selectedAccountId));
+      if (!stillVisible) setSelectedAccountIdAndResetPage("");
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedAccountId, accounts, activeAccounts, closedAccounts, showClosedAccounts]);
+
+    const createAccount = async label => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const created = await BudgetApi.createAccount(label);
+        if (!created) {
+          setAccountsManagerError("Échec de la création du compte — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const renameAccountAction = async (accountId, label) => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.renameAccount(accountId, label);
+        if (!ok) {
+          setAccountsManagerError("Échec du renommage — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const closeAccountAction = async accountId => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.closeAccount(accountId);
+        if (!ok) {
+          setAccountsManagerError("Échec de la clôture — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const reopenAccountAction = async accountId => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.reopenAccount(accountId);
+        if (!ok) {
+          setAccountsManagerError("Échec de la réouverture — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
 
     // --- Étape 4 : pagination serveur des transactions ---
     const TX_PAGE_SIZE = 100;
@@ -775,7 +1107,7 @@
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
             txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-            txSort.key, txSort.dir);
+            txSort.key, txSort.dir, selectedAccountId || null);
           if (!cancelled) setTxPageData(result);
         } catch (error) {
           console.error("Erreur lors du chargement des transactions paginées:", error);
@@ -786,7 +1118,7 @@
       loadTxPage();
       return () => { cancelled = true; };
     }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced, txDateFilterDebounced,
-        txAmountFilterDebounced, txCategoryFilter, txSort]);
+        txAmountFilterDebounced, txCategoryFilter, txSort, selectedAccountId]);
 
     const mapping = bankImportData?.columnMapping || {};
     const categories = bankImportData?.categories || [];
@@ -987,7 +1319,7 @@
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
             txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-            txSort.key, txSort.dir);
+            txSort.key, txSort.dir, selectedAccountId || null);
           setTxPageData(result);
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
@@ -1050,7 +1382,36 @@
         color: C?.inkSoft || "#6B7278",
         marginTop: 3
       }
-    }, "Importez vos fichiers CSV bancaires, configurez les règles d'auto-catégorisation et gérez vos catégories."))), /*#__PURE__*/React.createElement(SectionCard, {
+    }, "Importez vos fichiers CSV bancaires, configurez les règles d'auto-catégorisation et gérez vos catégories."))),
+    /*#__PURE__*/React.createElement(AccountTabs, {
+      activeAccounts: activeAccounts,
+      closedAccounts: closedAccounts,
+      showClosed: showClosedAccounts,
+      selectedId: selectedAccountId,
+      onSelect: setSelectedAccountIdAndResetPage,
+      onToggleClosed: () => setShowClosedAccounts(v => !v),
+      onManage: () => {
+        setAccountsManagerError(null);
+        setShowAccountsManager(true);
+      }
+    }),
+    accountsLoadError && /*#__PURE__*/React.createElement(Callout, {
+      variant: "danger",
+      style: {
+        marginBottom: space?.md || 12
+      }
+    }, "Impossible de charger la liste des comptes courants — vérifiez votre connexion."),
+    showAccountsManager && /*#__PURE__*/React.createElement(AccountsManagerModal, {
+      accounts: accounts || [],
+      busy: accountsManagerBusy,
+      errorMsg: accountsManagerError,
+      onCreate: createAccount,
+      onRename: renameAccountAction,
+      onCloseAccount: closeAccountAction,
+      onReopenAccount: reopenAccountAction,
+      onClose: () => setShowAccountsManager(false)
+    }),
+    /*#__PURE__*/React.createElement(SectionCard, {
       title: "Format du fichier & import",
       subtitle: "Configurez une fois le format de votre banque — réutilisé automatiquement aux imports suivants."
     }, /*#__PURE__*/React.createElement("div", {
@@ -1705,7 +2066,7 @@
         setSplitModalTx(null);
         const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
           txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-          txSort.key, txSort.dir);
+          txSort.key, txSort.dir, selectedAccountId || null);
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)

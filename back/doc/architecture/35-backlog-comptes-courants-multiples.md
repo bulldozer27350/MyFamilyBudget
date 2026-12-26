@@ -170,7 +170,7 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 | CPT-03 | bank-pointage | Port `AccountStore` (créer / renommer / clôturer / rouvrir), implémentation JPA. | 🟢 Fait |
 | CPT-04 | MyFamilyBudget | API REST/OpenAPI de gestion des comptes dans `banque-import.yaml` (tag `Comptes` : `GET`/`POST /accounts`, `PUT /accounts/{id}`, `POST /accounts/{id}/close`\|`reopen`). L'écran de gestion lui-même (créer/renommer/clôturer/rouvrir) est regroupé avec `CPT-05`, les deux étant le même chantier front-end sur la vue Import. | 🟢 Fait |
 | CPT-04B | bank-pointage + MyFamilyBudget | Trou trouvé en préparant `CPT-05` (sans lui, les onglets n'auraient rien à montrer de différent d'un compte à l'autre) : filtre `accountId` sur la page de transactions (`BankTransactionPageReader`, `/bank-import/transactions`, `api.js`). A aussi mis au jour et corrigé un bug plus sérieux : `account_id` n'existait pas côté entités JPA, et aurait été silencieusement effacé par `JpaBankStore.rewrite()` (réécriture complète à chaque mutation) dès la première catégorisation suivant le backfill de `CPT-02` — corrigé par une préservation explicite de la colonne à travers chaque réécriture. | 🟢 Fait |
-| CPT-05 | MyFamilyBudget | Vue Import : un onglet par compte actif, bascule d'affichage des comptes clos, écran de gestion (créer/renommer/clôturer/rouvrir) consommant l'API de `CPT-04`, transactions filtrées par compte via `CPT-04B`. | 🟡 |
+| CPT-05 | MyFamilyBudget | Vue Import : un onglet par compte actif, bascule d'affichage des comptes clos, écran de gestion (créer/renommer/clôturer/rouvrir) consommant l'API de `CPT-04`, transactions filtrées par compte via `CPT-04B`. | 🟢 Fait |
 
 ### B — Cycle de vie et contrôle d'import
 
