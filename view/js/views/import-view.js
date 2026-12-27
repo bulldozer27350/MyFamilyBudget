@@ -907,6 +907,10 @@
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [splitModalTx, setSplitModalTx] = useState(null);
     const [rulePrompt, setRulePrompt] = useState(null);
+    // CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // identifiant de la transaction en attente de confirmation de suppression définitive ;
+    // null = aucune suppression en cours.
+    const [confirmDeleteTxId, setConfirmDeleteTxId] = useState(null);
     // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : compte cible proposé par
     // l'écran de confirmation avant tout import manuel, en attente de validation par l'utilisateur.
     // null = pas de confirmation en cours ; { accountId } = modale ouverte sur ce compte.
@@ -1345,6 +1349,32 @@
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
         }
+      }
+    };
+
+    // CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // suppression définitive d'une transaction, autorisée quel que soit le statut (actif/clos)
+    // du compte. Déclenchée après confirmation (ConfirmDialog), jamais directement par le bouton.
+    const confirmDeleteTransaction = async () => {
+      const txId = confirmDeleteTxId;
+      setConfirmDeleteTxId(null);
+      if (!txId) return;
+      // Retrait optimiste de la page courante, comme setTransactionCategory : on évite de
+      // recharger l'intégralité des transactions pour une suppression unitaire.
+      setTxPageData(prev => prev ? {
+        ...prev,
+        transactions: (prev.transactions || []).filter(t => t.id !== txId),
+        totalElements: Math.max(0, (prev.totalElements || 0) - 1)
+      } : prev);
+      try {
+        await BudgetApi.deleteBankTransaction(txId);
+      } catch (error) {
+        console.error("Erreur lors de la suppression de la transaction:", error);
+      } finally {
+        // Succès ou échec : on resynchronise toujours la page courante (une suppression change
+        // la pagination/le total, contrairement à une simple catégorisation ; un échec doit aussi
+        // rétablir la ligne retirée de façon optimiste ci-dessus).
+        refreshTxPage();
       }
     };
 
@@ -2014,7 +2044,12 @@
           size: "xs",
           onClick: () => setSplitModalTx(t),
           title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories"
-        }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"))));
+        }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"), /*#__PURE__*/React.createElement(Button, {
+          variant: "danger",
+          size: "xs",
+          onClick: () => setConfirmDeleteTxId(t.id),
+          title: "Supprimer définitivement cette transaction (CPT-08)"
+        }, "🗑 Supprimer"))));
       }
     }),
     /*#__PURE__*/React.createElement("div", {
@@ -2131,6 +2166,13 @@
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)
+    }), confirmDeleteTxId && /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: true,
+      title: "Supprimer la transaction",
+      message: "Supprimer définitivement cette transaction bancaire ? Cette action est irréversible.",
+      confirmLabel: "Supprimer",
+      onCancel: () => setConfirmDeleteTxId(null),
+      onConfirm: confirmDeleteTransaction
     }));
   }
   exports.ImportBankView = ImportBankView;

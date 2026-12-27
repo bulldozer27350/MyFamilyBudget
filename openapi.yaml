@@ -206,6 +206,9 @@ paths:
   /bank-import/transactions:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions'
 
+  /bank-import/transactions/{txId}:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}'
+
   /bank-import/transactions/{txId}/category:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1category'
 

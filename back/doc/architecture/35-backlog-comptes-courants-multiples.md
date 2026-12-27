@@ -183,7 +183,7 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
-| CPT-08 | bank-pointage + MyFamilyBudget | Suppression définitive d'une transaction, autorisée quel que soit le statut du compte. | 🟡 |
+| CPT-08 | MyFamilyBudget | Suppression définitive d'une transaction, autorisée quel que soit le statut du compte (`DELETE /bank-import/transactions/{txId}`, `DefaultBankPointageUseCase#deleteTransaction`). Correction de périmètre à la conception : contrairement à `CPT-07`, pas de nouveau port côté `bank-pointage` — la suppression se représente nativement dans `BankImportModel` (il suffit de retirer la transaction de `transactions()`), et `JpaBankStore.rewrite()` préserve déjà `account_id` à travers une réécriture complète (`CPT-04B`). Passe donc par `BankImportCommandService#modifyBankImport`, comme `unlinkPendingOperation` : désassocie au passage toute opération en attente qui référençait la transaction (`linkedTxId`, repassée en statut `pending`) et retire la transaction des rapprochements qui la citaient (`MatchingLinkModel.txIds()`), pour ne jamais laisser de référence vers une transaction disparue. Confirmation simple côté IHM (`ConfirmDialog`) avant suppression. | 🟢 Fait |
 | CPT-09 | bank-pointage + MyFamilyBudget | Champ `comment` optionnel sur une transaction, éditable quel que soit le statut du compte. | 🟡 |
 | CPT-10 | bank-pointage + MyFamilyBudget | Action « Déplacer vers un autre compte » (3.3) : dédoublonnage par compte scopé, avertissement si destination close (annuler/confirmer), choix fusionner/abandonner/forcer en cas de doublon détecté. | 🟡 |
 

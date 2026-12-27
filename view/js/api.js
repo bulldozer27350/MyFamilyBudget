@@ -1444,6 +1444,38 @@
     },
 
     /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * supprime définitivement une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée. Opération destructive, sans corbeille ni état
+     * intermédiaire : à n'appeler qu'après confirmation explicite côté IHM.
+     * @param {string} txId - Identifiant de la transaction
+     * @returns {Promise<void>}
+     */
+    async deleteBankTransaction(txId) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/transactions/' + encodeURIComponent(txId);
+        try {
+          const res = await safeFetch(url, { method: 'DELETE' });
+          if (res && res.ok) {
+            app().BankImportService.deleteBankTransaction(txId);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec suppression transaction sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'DELETE',
+            url,
+            description: 'Import bancaire — suppression d\'une transaction'
+          });
+        }
+      }
+      return Promise.resolve(app().BankImportService.deleteBankTransaction(txId));
+    },
+
+    /**
      * Force l'import d'une transaction marquée comme doublon.
      * @returns {Promise<void>}
      */

@@ -335,4 +335,45 @@ class StatementBankImportServiceImplIntegrationTest {
         assertThat(stored.transactions()).hasSize(2);
         assertThat(stored.transactions().stream().filter(t -> t.label().equals("ABONNEMENT SALLE DE SPORT")).count()).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("CPT-08 (document 35) : deleteBankTransaction supprime la transaction et nettoie ses références")
+    void testDeleteTransactionCleansUpReferences() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionModel tx1 = new BankImportModel.BankTransactionModel(
+                "tx1", "2026-02-01", "BILLET SNCF PARIS", "", new java.math.BigDecimal("-45.00"), "", null);
+        BankImportModel.BankTransactionModel tx2 = new BankImportModel.BankTransactionModel(
+                "tx2", "2026-02-02", "RESTAURANT LE BISTROT", "", new java.math.BigDecimal("-32.50"), "", null);
+        // Opération en attente déjà rapprochée avec tx1 : doit être désassociée par la suppression.
+        BankImportModel.PendingOperationModel clearedOp = new BankImportModel.PendingOperationModel(
+                "op1", "2026-02-01", "2026-02-01", "debit", "", "Virement SNCF",
+                new java.math.BigDecimal("-45.00"), "", "cleared", "tx1", "2026-02-02", "", null, "", "manual");
+        // Rapprochement citant tx1 et tx2 sur une ligne budgétaire : seule la référence à tx1 doit disparaître.
+        BankImportModel.MatchingModel matching = new BankImportModel.MatchingModel(
+                "2026-02", java.util.List.of(new BankImportModel.MatchingLinkModel("bl1", java.util.List.of("tx1", "tx2"))));
+
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(tx1, tx2), java.util.List.of(clearedOp), java.util.List.of(matching)
+        ));
+
+        ResponseEntity<Void> resp = service.deleteBankTransaction("tx1");
+        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
+
+        BankImportModel stored = bankStore.getBankImport();
+        assertThat(stored.transactions()).extracting(BankImportModel.BankTransactionModel::id).containsExactly("tx2");
+
+        BankImportModel.PendingOperationModel updatedOp = stored.pendingOperations().get(0);
+        assertThat(updatedOp.status()).isEqualTo("pending");
+        assertThat(updatedOp.linkedTxId()).isNull();
+        assertThat(updatedOp.clearedDate()).isNull();
+
+        BankImportModel.MatchingLinkModel updatedLink = stored.matchings().get(0).links().get(0);
+        assertThat(updatedLink.txIds()).containsExactly("tx2");
+
+        // Identifiant inconnu : aucun effet, pas d'erreur.
+        ResponseEntity<Void> noopResp = service.deleteBankTransaction("inconnu");
+        assertThat(noopResp.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions()).hasSize(1);
+    }
 }

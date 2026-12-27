@@ -265,6 +265,23 @@ paths:
           description: Transaction non trouvée
 
 
+  /bank-import/transactions/{txId}:
+    delete:
+      summary: Supprime definitivement une transaction bancaire (CPT-08, document 35)
+      operationId: deleteBankTransaction
+      tags:
+        - Import Bancaire
+      parameters:
+        - name: txId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Transaction supprimee (sans effet si deja absente)
+
+
   /bank-import/{listKey}:
     post:
       summary: Ajoute une entree dans une section d'import bancaire (categorie ou regle)

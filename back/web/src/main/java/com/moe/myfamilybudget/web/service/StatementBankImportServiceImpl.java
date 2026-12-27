@@ -162,6 +162,17 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * suppression définitive, sans effet si {@code txId} est absent ou inconnu (pas de 404 — même
+     * convention que {@code unlinkPendingOperation}/{@code ignorePendingOperation}).
+     */
+    @Override
+    public ResponseEntity<Void> deleteBankTransaction(String txId) {
+        bankPointageUseCase.deleteTransaction(txId);
+        return ResponseEntity.noContent().build();
+    }
+
     // ---------------------------------------------------------------------------
     // CRUD Catégories & Règles (add / update / remove)
     // ---------------------------------------------------------------------------

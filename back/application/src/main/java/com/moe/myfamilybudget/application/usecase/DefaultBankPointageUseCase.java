@@ -394,6 +394,60 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         });
     }
 
+    /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : sans
+     * ajout de port dédié côté {@code bank-pointage} — contrairement à {@code assignAccountToTransactions}
+     * (CPT-07), la suppression d'une transaction se représente nativement dans {@link BankImportModel}
+     * (il suffit de la retirer de {@code transactions()}), et {@code JpaBankStore#rewrite} préserve déjà
+     * {@code account_id} à travers une réécriture complète (CPT-02/CPT-04B). Passe donc par
+     * {@link #bankImportCommandService} comme {@link #unlinkPendingOperation(String)}, sans toucher au
+     * silo {@code bank-pointage-core}.
+     */
+    @Override
+    public void deleteTransaction(String txId) {
+        if (txId == null || txId.isBlank()) {
+            return;
+        }
+        bankImportCommandService.modifyBankImport(current -> {
+            List<BankImportModel.BankTransactionModel> updatedTxs = current.transactions().stream()
+                    .filter(tx -> !tx.id().equals(txId))
+                    .collect(Collectors.toList());
+            if (updatedTxs.size() == current.transactions().size()) {
+                // Identifiant absent ou déjà supprimé : aucun effet (même convention que
+                // ignorePendingOperation/unlinkPendingOperation sur un identifiant inconnu).
+                return BankImportChange.unchanged(null);
+            }
+
+            List<BankImportModel.PendingOperationModel> updatedOps = current.pendingOperations().stream()
+                    .map(op -> txId.equals(op.linkedTxId())
+                            ? new BankImportModel.PendingOperationModel(
+                            op.id(), op.date(), op.expectedDate(), op.type(), op.refNumber(),
+                            op.label(), op.amount(), op.categoryId(), "pending", null,
+                            null, op.notes(), op.splits(), op.budgetLineId(), op.origin())
+                            : op)
+                    .collect(Collectors.toList());
+
+            List<BankImportModel.MatchingModel> updatedMatchings = current.matchings().stream()
+                    .map(matching -> new BankImportModel.MatchingModel(
+                            matching.month(),
+                            matching.links().stream()
+                                    .map(link -> !link.txIds().contains(txId)
+                                            ? link
+                                            : new BankImportModel.MatchingLinkModel(
+                                                    link.budgetLineId(),
+                                                    link.txIds().stream()
+                                                            .filter(id -> !id.equals(txId))
+                                                            .collect(Collectors.toList())))
+                                    .collect(Collectors.toList())))
+                    .collect(Collectors.toList());
+
+            return BankImportChange.write(new BankImportModel(
+                    current.columnMapping(), current.categories(), current.rules(),
+                    updatedTxs, updatedOps, updatedMatchings
+            ), null);
+        });
+    }
+
     @Override
     public Map<String, Object> addBankImportLigne(String listKey, Map<String, Object> row) {
         if ("categories".equals(listKey)) {

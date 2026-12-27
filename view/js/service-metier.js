@@ -1312,6 +1312,38 @@ function deps() {
   }
 
   /**
+   * Supprime définitivement une transaction bancaire (CPT-08, section 3.4 du document
+   * back/doc/architecture/35-backlog-comptes-courants-multiples.md) : la retire de la liste des
+   * transactions, désassocie toute opération en attente qui la référençait comme transaction liée
+   * (même réinitialisation que unlinkPendingOperation : statut "pending", linkedTxId/clearedDate
+   * effacés), et la retire des rapprochements qui la citaient. Sans effet si l'identifiant est
+   * inconnu.
+   * @param {string} txId
+   */
+  function deleteBankTransaction(txId) {
+    const currentData = loadFullData();
+    if (!currentData.bankImport?.transactions) return;
+    const existed = currentData.bankImport.transactions.some(t => t.id === txId);
+    if (!existed) return;
+    currentData.bankImport.transactions = currentData.bankImport.transactions.filter(t => t.id !== txId);
+    if (currentData.bankImport.pendingOperations) {
+      currentData.bankImport.pendingOperations = currentData.bankImport.pendingOperations.map(o =>
+        o.linkedTxId === txId ? { ...o, status: "pending", linkedTxId: null, clearedDate: null } : o
+      );
+    }
+    if (currentData.bankImport.matchings) {
+      currentData.bankImport.matchings = currentData.bankImport.matchings.map(m => ({
+        ...m,
+        links: (m.links || []).map(l => ({
+          ...l,
+          txIds: (l.txIds || []).filter(id => id !== txId)
+        }))
+      }));
+    }
+    saveFullData(currentData);
+  }
+
+  /**
    * Force l'import d'une transaction marquée comme doublon.
    * @param {Object} tx - Transaction à importer
    */
@@ -1951,6 +1983,7 @@ function deps() {
     recalculateBankImportRules,
     setBankImportTransactionCategory,
     updateBankTransactionSplits,
+    deleteBankTransaction,
     forceImportBankTransaction,
     importBankTransactions,
     subscribeBankImport

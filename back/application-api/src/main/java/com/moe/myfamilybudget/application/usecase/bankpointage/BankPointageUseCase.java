@@ -93,6 +93,18 @@ public interface BankPointageUseCase {
     void updateBankTransactionSplits(String txId, List<Map<String, Object>> splits);
 
     /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * supprime définitivement une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée. Nettoie, dans le même mouvement, les rapprochements qui la
+     * citent (elle disparaît de tous les {@code MatchingLinkModel.txIds()} qui la contenaient) et
+     * toute opération en attente qui la référence comme transaction liée ({@code linkedTxId}) —
+     * repassée au statut {@code "pending"}, {@code linkedTxId}/{@code clearedDate} réinitialisés,
+     * même traitement que {@link #unlinkPendingOperation(String)} — pour ne jamais laisser de
+     * référence vers une transaction disparue. Sans effet si {@code txId} est absent ou inconnu.
+     */
+    void deleteTransaction(String txId);
+
+    /**
      * Ajoute une ligne (catégorie ou règle).
      *
      * @throws IllegalArgumentException si {@code listKey} ne désigne aucune liste connue
