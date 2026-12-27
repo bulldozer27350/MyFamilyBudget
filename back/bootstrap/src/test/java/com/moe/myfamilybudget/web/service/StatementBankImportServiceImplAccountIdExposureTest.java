@@ -75,7 +75,7 @@ class StatementBankImportServiceImplAccountIdExposureTest {
                 "op1", "2026-01-20", "2026-01-20", "cheque", "", "Loyer", new BigDecimal("-600"), "",
                 "pending", null, null, "", List.of());
         bankStore.updateBankImport(
-                new BankImportModel(List.of(), List.of(), List.of(), List.of(tx), List.of(op), List.of()));
+                new BankImportModel(null, List.of(), List.of(), List.of(tx), List.of(op), List.of()));
         bankStore.assignAccountToTransactions(List.of("tx1"), account.id());
         bankStore.assignAccountToPendingOperations(List.of("op1"), account.id());
 
@@ -98,7 +98,7 @@ class StatementBankImportServiceImplAccountIdExposureTest {
         BankImportModel.BankTransactionModel tx = new BankImportModel.BankTransactionModel(
                 "tx1", "2026-01-15", "LECLERC SUPER", "debit", new BigDecimal("-85.50"), "");
         bankStore.updateBankImport(
-                new BankImportModel(List.of(), List.of(), List.of(), List.of(tx), List.of(), List.of()));
+                new BankImportModel(null, List.of(), List.of(), List.of(tx), List.of(), List.of()));
 
         ResponseEntity<Object> response = service.getBankImport();
 

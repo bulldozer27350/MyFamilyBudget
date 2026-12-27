@@ -70,7 +70,7 @@ class PendingOperationsServiceImplAccountIdExposureTest {
                 "op1", "2026-01-20", "2026-01-20", "cheque", "", "Loyer", new BigDecimal("-600"), "",
                 "pending", null, null, "", List.of());
         bankStore.updateBankImport(
-                new BankImportModel(List.of(), List.of(), List.of(), List.of(tx), List.of(op), List.of()));
+                new BankImportModel(null, List.of(), List.of(), List.of(tx), List.of(op), List.of()));
         bankStore.assignAccountToTransactions(List.of("tx1"), account.id());
         bankStore.assignAccountToPendingOperations(List.of("op1"), account.id());
 
