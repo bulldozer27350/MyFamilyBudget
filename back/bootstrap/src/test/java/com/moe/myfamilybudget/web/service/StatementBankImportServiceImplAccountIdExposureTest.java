@@ -16,6 +16,7 @@ import com.moe.myfamilybudget.application.mapper.PointageMapper;
 import com.moe.myfamilybudget.application.mapper.StatementBankImportMapper;
 import com.moe.myfamilybudget.application.usecase.DefaultBankPointageUseCase;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankPointageUseCase;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
 import com.moe.myfamilybudget.domain.bankpointage.core.DefaultBankImportCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
@@ -59,7 +60,7 @@ class StatementBankImportServiceImplAccountIdExposureTest {
                 new BankImportCommandService(bankStore, bankStore, silos -> { }, RecordingTransactionRunner.direct()),
                 new DefaultBankImportCalculationService(), new DefaultPointageCalculationService(),
                 new StatementBankImportMapper(), new PointageMapper(),
-                null, accountStore);
+                (BankProvisionStore) null, accountStore);
         service = new StatementBankImportServiceImpl(bankPointageUseCase, new ExcelToCsvService());
     }
 
