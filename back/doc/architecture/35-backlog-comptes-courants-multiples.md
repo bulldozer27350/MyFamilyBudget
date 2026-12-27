@@ -148,9 +148,25 @@ que soit le nombre de comptes.
 ### 3.7 Reste des écrans
 
 - **Analyse** : filtre « compte » ajouté aux filtres personnalisés.
-- **Échéances et projections futures (Trésorerie, Vue d'ensemble)** : vision agrégée (somme des
-  comptes actifs), aucune scission du moteur de simulation dans ce chantier (voir point ouvert
-  `CPT-20`).
+- **Prévision et planification (Trésorerie, Vue d'ensemble, Retraite, Patrimoine, Impôts)** :
+  consultation seule, sur le **cumul des comptes courants**, sans détail par compte. Si une action
+  sur un compte courant devait un jour y être ajoutée, elle devra faire choisir le compte visé.
+  Aucune scission du moteur de simulation.
+- **Réglages par compte (`CPT-20A`)**, saisis dans la vue Import (3.1) : solde initial (avant la
+  première transaction importée), date pivot, mode pivot (automatique ou manuel) et, en mode
+  manuel, solde du compte à sa date de bascule. Il n'existe plus de solde, de date ni de mode pivot
+  globaux.
+- **Solde d'un compte à l'instant T** :
+  - automatique : solde initial + transactions du compte jusqu'à T ;
+  - manuel : solde saisi à la date de bascule + transactions du compte postérieures à cette date,
+    jusqu'à T.
+- **Cumul** : somme des soldes de tous les comptes au même instant T. Les comptes clos sont inclus
+  (un compte soldé y pèse zéro). Pour la prévision et la planification, ce cumul remplace le solde
+  courant unique ; T est la date pivot la plus récente des comptes actifs, à défaut la date du jour.
+- **Pointage** : chaque onglet affiche le solde et les opérations à venir de son seul compte.
+- **Reprise de l'existant** : la date et le mode pivot actuels, ainsi que `startBalance` (solde
+  initial en automatique, solde à la date de bascule en manuel), sont repris une seule fois sur le
+  « Compte principal ». Les autres comptes sont à renseigner.
 - **Aucune perte de données tolérée** à aucune étape (principe déjà posé, confirmé ici) : approche
   additive, backfill testé, pas de suppression d'un ancien chemin avant période de confiance.
 
@@ -158,8 +174,8 @@ que soit le nombre de comptes.
 
 | Dépôt | Rôle dans ce chantier |
 |---|---|
-| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, statut, port), rattachement des transactions/opérations en attente, suppression/commentaire de transaction, déplacement entre comptes, blocage d'import sur compte clos, calcul du solde agrégé par compte (`CPT-20B`). |
-| `myfamilybudget-domain-treasury` | Rôle laissé ouvert par `CPT-20A` : lecture (et, selon la décision, exposition) du solde agrégé par compte pour la simulation ; aucune scission du moteur dans ce chantier dans tous les cas. |
+| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, statut, port), rattachement des transactions/opérations en attente, suppression/commentaire de transaction, déplacement entre comptes, blocage d'import sur compte clos, réglages de solde par compte (`CPT-20B`). |
+| `myfamilybudget-domain-treasury` | Aucune modification (`CPT-20A`) : les anciens réglages globaux sont conservés pour la reprise. |
 | `MyFamilyBudget` | API REST/OpenAPI (`openapi/domains/banque-import.yaml`), vues Import et Pointage (`view/js/views/*`), filtre compte sur Analyse, ce document. |
 
 Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujourd'hui) :
@@ -208,26 +224,26 @@ reste du schéma relationnel) : les sous-items ci-dessous portent uniquement sur
 | CPT-12A | MyFamilyBudget | Backend seul, sans IHM : `accountId` exposé en lecture seule sur `BankTransactionDto` et `PendingOperationDto` (`GET /bank-import`), peuplé côté mapping à partir de `AccountStore#findAll` + `BankReader#findTransactionsByAccount` (`CPT-10`) et `findPendingOperationsByAccount` (`CPT-11A`) — aucun changement du modèle de domaine `BankImportModel`, même principe que `CPT-04B`/`CPT-09` (le compte reste hors du modèle, porté par la seule colonne). Socle commun à `CPT-12B` et à `CPT-13`. Dépend de `CPT-11A`. Correctif livré avec `CPT-12B` : `accountId` est aussi exposé par `GET /pending-operations`, modèle de lecture réellement consommé par la vue Pointage. | 🟢 Fait |
 | CPT-12B | MyFamilyBudget | IHM seule : vue Pointage (`pending-view.js`), un onglet par compte actif, comptes clos sur bascule (même principe que `CPT-05`), répartition des opérations par `accountId` (`CPT-12A`) ; aucun état « non affecté » (3.6) : une ligne sans compte connu est montrée dans le « Compte principal », à défaut dans le premier compte actif. Une opération créée depuis un onglet (saisie, import CB, forçage d'un doublon, import des prévisions) est rattachée à ce compte par un appel à l'endpoint de `CPT-11C`. Imports désactivés sur un onglet de compte clos (3.2). Le pointage manuel ne propose que les transactions du compte de l'opération. Les soldes en tête de vue restent agrégés (`CPT-20`), et la détection de doublon à l'import CB reste globale. Dépend de `CPT-12A`. | 🟢 Fait |
 | CPT-12C | MyFamilyBudget | Rapprochement automatique (`POST /pending-operations/reconcile`) exécuté compte par compte dans `DefaultBankPointageUseCase` : une opération n'est appariée qu'aux transactions de son compte (comptes clos compris, 3.2), et jamais à une transaction déjà liée depuis un autre compte. Import CB : `config.accountId` optionnel sur `POST /pending-operations/import-cb` ; la détection de doublon (exacte et approchée) se limite aux opérations de ce compte, les opérations créées y sont rattachées côté backend (l'appel complémentaire de `CPT-12B` à la réaffectation disparaît pour cet import), 400 si le compte est inconnu ou clos. Sans `accountId`, comportement antérieur. Même règle de repli que `CPT-12B` pour une ligne sans compte connu. Aucun changement dans `bank-pointage` : les ports de `CPT-11A`/`CPT-11B` suffisent. Dépend de `CPT-12A`. | 🟢 Fait |
+| CPT-12D | MyFamilyBudget (+ bank-pointage si nécessaire) | Détection de doublon de l'import des **transactions** (CSV, fichier, synchronisation Enable Banking) limitée au compte cible (3.3) : tant qu'elle est globale, une opération identique sur deux comptes est ignorée sur le second, ce qui fausse le cumul (3.7). | 🟡 |
 
 ### E — Autres écrans et clôture
 
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
 | CPT-13 | MyFamilyBudget | Filtre « compte » dans le filtre personnalisé de la vue Analyse (`analyse-view.js`) : liste des comptes de `CPT-04` (actifs et clos), appliqué aux transactions, ventilations et opérations en attente. Patch front-end seul. Les données de la vue pouvant venir du store local, le rattachement est relu sur `GET /bank-import` (`CPT-12A`) ; même règle de repli que `CPT-12B` pour une ligne sans compte connu. Les autres onglets de l'Analyse restent agrégés. Dépend de `CPT-12A`. | 🟢 Fait |
-| CPT-20A | MyFamilyBudget (doc seul) | Trancher le point ouvert §6, sans toucher au code : mode de calcul du solde agrégé par compte (piste à discuter : somme des `bank_transaction.amount` rattachées à chaque compte actif, en lecture seule, n'alimentant jamais `TresorerieSettingsReader` ni `startBalance`) et écran qui l'affichera (Vue d'ensemble ou Paramètres > Connexion bancaire). Patch documentaire uniquement. | 🟡 |
-| CPT-20B | bank-pointage | Port de lecture agrégée (ex. `BankReader#computeAccountBalances()` → une valeur par compte), méthode par défaut, selon la décision de `CPT-20A`. Dépend de `CPT-20A`. | 🟡 |
-| CPT-20C | treasury ou MyFamilyBudget (selon `CPT-20A`) | Exposition en lecture seule du solde agrégé par compte sur l'écran retenu en `CPT-20A`, à partir du port de `CPT-20B` ; aucune modification de `TresorerieSettingsReader` ni du moteur de simulation. Dépend de `CPT-20B`. | 🟡 |
+| CPT-20A | MyFamilyBudget (doc seul) | Point tranché : solde initial, date pivot et mode pivot par compte ; la prévision et la planification utilisent le cumul des soldes des comptes, en consultation (3.7). | 🟢 Fait |
+| CPT-20B | bank-pointage | Réglages par compte : colonnes additives nullables sur `account` (solde initial, date pivot, mode pivot, solde à la date de bascule), modèle `Account`, lecture et écriture par `AccountStore` (évolution rétrocompatible). Dépend de `CPT-20A`. | 🟡 |
+| CPT-20C | MyFamilyBudget | Ces réglages dans l'API des comptes, la vue Import et l'export/import JSON ; reprise unique des réglages globaux actuels sur le « Compte principal », sans supprimer les anciennes valeurs. Dépend de `CPT-20B`. | 🟡 |
+| CPT-20D | MyFamilyBudget | Calcul du solde par compte et du cumul (3.7), à la place du solde pivot global, dans le front et le backend ; retrait de la saisie correspondante des Paramètres. Dépend de `CPT-20C`. | 🟡 |
+| CPT-20E | MyFamilyBudget | Vue Pointage : solde, débits et crédits en attente calculés sur le seul compte de l'onglet (remplace les soldes agrégés de `CPT-12B`). Dépend de `CPT-20D`. | 🟡 |
 | CPT-99 | tous | Nettoyage final, mise à jour des statuts de ce document, préparation du commit de fusion (section 2) dans chaque dépôt concerné. | 🟡 |
 
 ## 6. Points ouverts restants
 
-- **CPT-20 (Trésorerie)** : solde agrégé (retenu par défaut) vs scission complète du moteur de
-  simulation par compte. La scission complète est volontairement exclue de ce chantier ; à
-  reprendre, dans un document dédié, seulement si un besoin réel se confirme après usage du solde
-  agrégé.
+- ~~CPT-20 (Trésorerie)~~ : tranché à `CPT-20A` (3.7). La scission du moteur de simulation par
+  compte reste hors de ce chantier.
 - ~~Comportement exact de « Fusionner » (3.3)~~ : confirmé et implémenté tel que défini en section
   3.3 (`CPT-10`, livré).
 - Un compte peut-il être rattaché à plusieurs devises/banques distinctes ? Hors périmètre explicite
   (une devise unique, l'euro, reste supposée partout ailleurs dans MFB).
-- Faut-il exposer un solde par compte sur la Vue d'ensemble (`11-domaine-overview.md`) ? À statuer
-  au moment de `CPT-05`/`CPT-12`, sans bloquer les lots A/B.
+- ~~Solde par compte sur la Vue d'ensemble~~ : non, cumul seul (`CPT-20A`, 3.7).
