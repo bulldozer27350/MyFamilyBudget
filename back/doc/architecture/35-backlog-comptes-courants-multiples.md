@@ -15,6 +15,12 @@ Convention d'identifiants : `CPT-nn`.
 > faisant déjà depuis l'onglet d'un compte précis (3.1/CPT-07), une opération certaine n'apparaît
 > que dans l'onglet de ce compte dès sa création — `CPT-10` (déplacer vers un autre compte) reste
 > le seul mécanisme de correction, sans doublon avec un système d'affectation propre au Pointage.
+>
+> Révision 3 : aucune décision de conception rouverte. Les items restants (sections D et E, non
+> encore livrés à cette révision) sont découpés en sous-items lettrés (`CPT-11A`, `CPT-11B`...),
+> chacun scopé à un seul port, un seul endpoint ou un seul écran, pour tenir dans un seul patch —
+> le même principe que `CPT-04B`, déjà inséré ainsi à côté de `CPT-04`. Un sous-item ne se livre
+> qu'après ceux dont il dépend (dépendance précisée dans sa ligne le cas échéant).
 
 ## 1. Pourquoi ce document
 
@@ -152,8 +158,8 @@ que soit le nombre de comptes.
 
 | Dépôt | Rôle dans ce chantier |
 |---|---|
-| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, statut, port), rattachement des transactions/opérations en attente, suppression/commentaire de transaction, déplacement entre comptes, blocage d'import sur compte clos. |
-| `myfamilybudget-domain-treasury` | Lecture agrégée du solde par compte pour la simulation (`CPT-20`) ; aucune scission du moteur dans ce chantier. |
+| `myfamilybudget-domain-bank-pointage` | Porteur du concept `Account` (table, statut, port), rattachement des transactions/opérations en attente, suppression/commentaire de transaction, déplacement entre comptes, blocage d'import sur compte clos, calcul du solde agrégé par compte (`CPT-20B`). |
+| `myfamilybudget-domain-treasury` | Rôle laissé ouvert par `CPT-20A` : lecture (et, selon la décision, exposition) du solde agrégé par compte pour la simulation ; aucune scission du moteur dans ce chantier dans tous les cas. |
 | `MyFamilyBudget` | API REST/OpenAPI (`openapi/domains/banque-import.yaml`), vues Import et Pointage (`view/js/views/*`), filtre compte sur Analyse, ce document. |
 
 Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujourd'hui) :
@@ -189,17 +195,27 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 
 ### D — Opérations en cours
 
+`account_id` existe déjà sur `bank_pending_operation` (colonne ajoutée par `CPT-02`, avec le
+reste du schéma relationnel) : les sous-items ci-dessous portent uniquement sur son exploitation
+(lecture scopée, réaffectation, écrans), pas sur la colonne elle-même.
+
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
-| CPT-11 | bank-pointage | `account_id` sur l'opération en attente ; action « changer de compte cible ». | 🟡 |
-| CPT-12 | MyFamilyBudget | Vue Pointage : un onglet par compte ; une opération certaine importée n'apparaît que dans l'onglet de son compte, aucun état « non affecté » (3.6). | 🟡 |
+| CPT-11A | bank-pointage | Port de lecture `BankReader#findPendingOperationsByAccount(accountId)` (méthode par défaut), même principe que `findTransactionsByAccount` (`CPT-10`) côté transactions. Nécessaire à `CPT-11C` (vérification avant réaffectation) et à `CPT-12A` (répartition par compte). | 🟡 |
+| CPT-11B | bank-pointage | Port d'écriture ciblée `BankWriter#assignAccountToPendingOperations(ids, accountId)` (méthode par défaut), même principe que `assignAccountToTransactions` (`CPT-07`). Pas de détection de doublon : absente du besoin de réaffectation (3.5), à la différence du déplacement de transaction (`CPT-10`). | 🟡 |
+| CPT-11C | MyFamilyBudget | Backend seul, sans IHM : nouvel endpoint de réaffectation d'opération(s) en attente (DTO liste d'identifiants + `targetAccountId`, entrée OpenAPI, `DefaultBankPointageUseCase#changePendingOperationAccount`) câblé sur `CPT-11B` ; 400 si le compte cible est inconnu. Dépend de `CPT-11A`/`CPT-11B`. | 🟡 |
+| CPT-11D | MyFamilyBudget | IHM seule : action « Changer de compte cible » sur une opération en attente (vue Pointage, `pending-view.js`), consommant l'endpoint de `CPT-11C` et la liste des comptes de l'API `CPT-04`. Dépend de `CPT-11C`. | 🟡 |
+| CPT-12A | MyFamilyBudget | Backend seul, sans IHM : `accountId` exposé en lecture seule sur `BankTransactionDto` et `PendingOperationDto` (`GET /bank-import`), peuplé côté mapping à partir de `AccountStore#findAll` + `BankReader#findTransactionsByAccount` (`CPT-10`) et `findPendingOperationsByAccount` (`CPT-11A`) — aucun changement du modèle de domaine `BankImportModel`, même principe que `CPT-04B`/`CPT-09` (le compte reste hors du modèle, porté par la seule colonne). Socle commun à `CPT-12B` et à `CPT-13`. Dépend de `CPT-11A`. | 🟡 |
+| CPT-12B | MyFamilyBudget | IHM seule : vue Pointage (`pending-view.js`), un onglet par compte actif (même principe que `CPT-05` sur la vue Import), répartition des opérations en attente par `accountId` exposé en `CPT-12A` ; aucun état « non affecté » (3.6). Dépend de `CPT-12A`. | 🟡 |
 
 ### E — Autres écrans et clôture
 
 | Id | Dépôt | Contenu | Statut |
 |---|---|---|---|
-| CPT-13 | MyFamilyBudget | Filtre « compte » dans les filtres personnalisés de la vue Analyse. | 🟡 |
-| CPT-20 | treasury | Décision + implémentation du solde agrégé par compte en lecture seule pour la simulation (point ouvert, section 6) ; aucune modification du contrat `TresorerieSettingsReader` côté moteur de calcul. | 🟡 |
+| CPT-13 | MyFamilyBudget | Filtre « compte » dans les filtres personnalisés de la vue Analyse (`analyse-view.js`) : option de compte (liste `CPT-04`), prédicat sur `accountId`, déjà exposé par `CPT-12A` sur les deux DTO consommés par cette vue — aucun nouvel endpoint nécessaire, patch front-end seul. Dépend de `CPT-12A`. | 🟡 |
+| CPT-20A | MyFamilyBudget (doc seul) | Trancher le point ouvert §6, sans toucher au code : mode de calcul du solde agrégé par compte (piste à discuter : somme des `bank_transaction.amount` rattachées à chaque compte actif, en lecture seule, n'alimentant jamais `TresorerieSettingsReader` ni `startBalance`) et écran qui l'affichera (Vue d'ensemble ou Paramètres > Connexion bancaire). Patch documentaire uniquement. | 🟡 |
+| CPT-20B | bank-pointage | Port de lecture agrégée (ex. `BankReader#computeAccountBalances()` → une valeur par compte), méthode par défaut, selon la décision de `CPT-20A`. Dépend de `CPT-20A`. | 🟡 |
+| CPT-20C | treasury ou MyFamilyBudget (selon `CPT-20A`) | Exposition en lecture seule du solde agrégé par compte sur l'écran retenu en `CPT-20A`, à partir du port de `CPT-20B` ; aucune modification de `TresorerieSettingsReader` ni du moteur de simulation. Dépend de `CPT-20B`. | 🟡 |
 | CPT-99 | tous | Nettoyage final, mise à jour des statuts de ce document, préparation du commit de fusion (section 2) dans chaque dépôt concerné. | 🟡 |
 
 ## 6. Points ouverts restants
