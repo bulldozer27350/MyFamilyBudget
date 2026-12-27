@@ -219,7 +219,19 @@ public interface BankPointageUseCase {
     void changePendingOperationAccount(List<String> pendingOperationIds, String targetAccountId);
 
     /** Importe des opérations CB en attente depuis des lignes brutes déjà découpées en colonnes. */
-    Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate);
+    default Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate) {
+        return importPendingCB(rawRows, colRoles, dateFormat, usePurchaseDate, null);
+    }
+
+    /**
+     * CPT-12C : import CB rattache a un compte. La detection de doublon se limite aux operations en
+     * attente de ce compte et les operations creees y sont rattachees.
+     *
+     * @param accountId compte cible ; {@code null} ou vide : detection globale, aucun rattachement
+     * @throws IllegalArgumentException compte inconnu ou clos
+     */
+    Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat,
+            boolean usePurchaseDate, String accountId);
 
     /** Fusionne une opération bancaire importée avec une opération manuelle existante ; sans effet si
      * {@code manualOpId} est absent. */

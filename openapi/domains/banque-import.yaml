@@ -614,6 +614,11 @@ paths:
   /pending-operations/import-cb:
     post:
       summary: Importe des operations CB differees depuis un releve CSV
+      description: >
+        Corps : rawRows, colRoles et config (dateFormat, usePurchaseDate, accountId). accountId
+        (CPT-12C, optionnel) designe le compte cible : la detection de doublon se limite a ses
+        operations en attente et les operations creees y sont rattachees. 400 si ce compte est
+        inconnu ou clos.
       operationId: importPendingCB
       tags:
         - Operations en cours

@@ -115,8 +115,11 @@ public class PendingOperationsServiceImpl implements OperationsEnCoursApi {
         String dateFormat = String.valueOf(configMap.getOrDefault("dateFormat", map.getOrDefault("dateFormat", "DD-MM-YYYY")));
         boolean usePurchaseDate = Boolean.parseBoolean(String.valueOf(configMap.getOrDefault("usePurchaseDate", map.getOrDefault("usePurchaseDate", false))));
 
-        Map<String, Object> summary = bankPointageUseCase.importPendingCB(rawRows, colRoles, dateFormat, usePurchaseDate);
-        return ResponseEntity.ok(summary);
+        Object rawAccountId = configMap.get("accountId");
+        String accountId = rawAccountId != null ? rawAccountId.toString() : null;
+
+        return ResponseEntity.ok(bankPointageUseCase.importPendingCB(
+                rawRows, colRoles, dateFormat, usePurchaseDate, accountId));
     }
 
     @Override

@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -72,6 +73,9 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
  */
 @Service
 public class DefaultBankPointageUseCase implements BankPointageUseCase {
+
+    /** Compte cree par le backfill de CPT-02, repli pour les lignes sans compte connu (CPT-12C). */
+    private static final String DEFAULT_ACCOUNT_ID = "compte-principal";
 
     private final BankReader bankReader;
     private final BankTransactionPageReader bankTransactionPageReader;
@@ -910,9 +914,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     public Map<String, Object> reconcilePendingOperations() {
         // SILO-213 (lot B, etape b) : lecture, calcul et ecriture sous le verrou du silo Banque.
         AutoMatchResultModel matchResult = bankImportCommandService.modifyBankImport(current -> {
-            AutoMatchResultModel result = bankImportCalculationService.autoMatchPendingOperations(
-                    current.pendingOperations(), current.transactions()
-            );
+            AutoMatchResultModel result = autoMatchByAccount(current);
             if (result.matchCount() <= 0) {
                 return BankImportChange.unchanged(result);
             }
@@ -926,6 +928,77 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         response.put("matchCount", matchResult.matchCount());
         response.put("needsReviewCount", matchResult.needsReviewCount());
         return response;
+    }
+
+    /**
+     * CPT-12C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : le
+     * rapprochement automatique se fait compte par compte, une operation en attente n'etant comparee
+     * qu'aux transactions de son propre compte. Un compte clos reste traite (3.2 : ses operations
+     * ouvertes doivent pouvoir se solder). Sans gestion de comptes, le rapprochement reste global.
+     */
+    private AutoMatchResultModel autoMatchByAccount(BankImportModel current) {
+        List<Account> accounts = accountStore != null ? accountStore.findAll() : Collections.emptyList();
+        if (accounts.isEmpty()) {
+            return bankImportCalculationService.autoMatchPendingOperations(
+                    current.pendingOperations(), current.transactions());
+        }
+        Map<String, String> transactionAccountIds = new HashMap<>();
+        Map<String, String> pendingOperationAccountIds = new HashMap<>();
+        collectAccountIds(transactionAccountIds, pendingOperationAccountIds);
+        String fallbackAccountId = fallbackAccountId(accounts);
+
+        Map<String, List<BankImportModel.PendingOperationModel>> operationsByAccount = current.pendingOperations()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        op -> pendingOperationAccountIds.getOrDefault(op.id(), fallbackAccountId),
+                        LinkedHashMap::new, Collectors.toList()));
+
+        Map<String, BankImportModel.PendingOperationModel> matchedOperations = new HashMap<>();
+        Map<String, BankImportModel.BankTransactionModel> matchedTransactions = new HashMap<>();
+        int matchCount = 0;
+        int needsReviewCount = 0;
+        for (Map.Entry<String, List<BankImportModel.PendingOperationModel>> entry : operationsByAccount.entrySet()) {
+            String accountId = entry.getKey();
+            // Une transaction deja liee a une operation d'un autre compte (deplacement ou reaffectation
+            // apres pointage) ne doit pas etre liee une seconde fois.
+            Set<String> linkedElsewhere = current.pendingOperations().stream()
+                    .filter(op -> !accountId.equals(
+                            pendingOperationAccountIds.getOrDefault(op.id(), fallbackAccountId)))
+                    .map(BankImportModel.PendingOperationModel::linkedTxId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            List<BankImportModel.BankTransactionModel> accountTransactions = current.transactions().stream()
+                    .filter(tx -> accountId.equals(transactionAccountIds.getOrDefault(tx.id(), fallbackAccountId)))
+                    .filter(tx -> !linkedElsewhere.contains(tx.id()))
+                    .collect(Collectors.toList());
+
+            AutoMatchResultModel partial = bankImportCalculationService.autoMatchPendingOperations(
+                    entry.getValue(), accountTransactions);
+            partial.updatedOperations().forEach(op -> matchedOperations.put(op.id(), op));
+            partial.updatedTransactions().forEach(tx -> matchedTransactions.put(tx.id(), tx));
+            matchCount += partial.matchCount();
+            needsReviewCount += partial.needsReviewCount();
+        }
+
+        return new AutoMatchResultModel(
+                matchCount,
+                current.pendingOperations().stream()
+                        .map(op -> matchedOperations.getOrDefault(op.id(), op))
+                        .collect(Collectors.toList()),
+                current.transactions().stream()
+                        .map(tx -> matchedTransactions.getOrDefault(tx.id(), tx))
+                        .collect(Collectors.toList()),
+                needsReviewCount);
+    }
+
+    /** Meme regle de repli que la vue Pointage (CPT-12B) : compte principal, sinon premier compte actif. */
+    private static String fallbackAccountId(List<Account> accounts) {
+        return accounts.stream()
+                .filter(a -> DEFAULT_ACCOUNT_ID.equals(a.id()))
+                .findFirst()
+                .or(() -> accounts.stream().filter(Account::isActif).findFirst())
+                .orElse(accounts.get(0))
+                .id();
     }
 
     @Override
@@ -998,7 +1071,20 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
 
     @Override
     public Map<String, Object> importPendingCB(
-            List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate) {
+            List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate,
+            String accountId) {
+        // CPT-12C : avec un compte cible, les doublons ne sont cherches que parmi les operations de ce
+        // compte, et les operations creees y sont rattachees. Sans compte : comportement anterieur.
+        boolean scoped = accountStore != null && accountId != null && !accountId.isBlank();
+        if (scoped) {
+            Account account = accountStore.findById(accountId)
+                    .orElseThrow(() -> new IllegalArgumentException("Compte cible inconnu : " + accountId));
+            if (!account.isActif()) {
+                throw new IllegalArgumentException(
+                        "Le compte \"" + account.label() + "\" est clos : import impossible.");
+            }
+        }
+
         // SILO-213 (lot B, etape b2) : lecture, calcul et ecriture sous le verrou du silo Banque.
         PendingImportSummaryModel summary = bankImportCommandService.modifyBankImport(current -> {
             PendingImportSummaryModel result = bankImportCalculationService.importPendingCB(
@@ -1006,7 +1092,7 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                     colRoles,
                     dateFormat,
                     usePurchaseDate,
-                    current.pendingOperations(),
+                    scoped ? pendingOperationsOfAccount(current, accountId) : current.pendingOperations(),
                     current.rules()
             );
             if (result.newOperations().isEmpty()) {
@@ -1020,7 +1106,25 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             ), result);
         });
 
+        // Hors du verrou d'ecriture principal, comme pour les transactions (CPT-07).
+        if (scoped && !summary.newOperations().isEmpty()) {
+            bankImportCommandService.assignAccountToPendingOperations(
+                    summary.newOperations().stream().map(BankImportModel.PendingOperationModel::id).toList(),
+                    accountId);
+        }
+
         return bankImportMapper.toPendingImportSummaryMap(summary);
+    }
+
+    /** Operations en attente d'un compte, les lignes sans compte connu revenant au compte de repli. */
+    private List<BankImportModel.PendingOperationModel> pendingOperationsOfAccount(
+            BankImportModel current, String accountId) {
+        Map<String, String> pendingOperationAccountIds = new HashMap<>();
+        collectAccountIds(new HashMap<>(), pendingOperationAccountIds);
+        String fallbackAccountId = fallbackAccountId(accountStore.findAll());
+        return current.pendingOperations().stream()
+                .filter(op -> accountId.equals(pendingOperationAccountIds.getOrDefault(op.id(), fallbackAccountId)))
+                .collect(Collectors.toList());
     }
 
     @Override

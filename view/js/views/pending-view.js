@@ -1259,20 +1259,15 @@
       }
 
       if (api && api.importPendingCB) {
-        const knownIds = new Set(pendingOperations.map(op => op.id));
+        // CPT-12C : le compte de l'onglet part avec la requête ; le backend y limite la détection
+        // de doublon et y rattache les opérations créées.
         const summary = await api.importPendingCB(importRawRows, importColRoles, {
           dateFormat: importDateFormat,
-          usePurchaseDate: importUsePurchaseDate
+          usePurchaseDate: importUsePurchaseDate,
+          ...(currentAccountId ? { accountId: currentAccountId } : {})
         });
         setImportSummary(summary);
-        const refreshed = await loadDataFromApi();
-        const createdIds = (refreshed?.pendingOperations || [])
-          .filter(op => !knownIds.has(op.id) && !op.accountId && op.status === "pending")
-          .map(op => op.id);
-        if (currentAccountId && createdIds.length > 0) {
-          await assignToAccount(createdIds, currentAccountId);
-          await loadDataFromApi();
-        }
+        await loadDataFromApi();
         if (summary.imported > 0) {
           const firstOpDate = summary.firstOpDate;
           const targetMonthISO = firstOpDate ? firstOpDate.slice(0, 7) : monthISO;
