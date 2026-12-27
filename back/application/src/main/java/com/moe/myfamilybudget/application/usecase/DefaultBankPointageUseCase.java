@@ -177,9 +177,32 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     // Import bancaire
     // ---------------------------------------------------------------------------
 
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : enrichit
+     * chaque transaction/opération en attente de son {@code accountId} (lecture seule), calculé à partir
+     * de {@link AccountStore#findAll()} et de {@link BankReader#findTransactionsByAccount}/
+     * {@link BankReader#findPendingOperationsByAccount} (CPT-10/CPT-11A) — {@link BankImportModel} ne
+     * porte pas lui-même cette notion. {@code accountStore} absent (constructeur de compatibilité sans
+     * gestion de comptes) : comportement antérieur à CPT-12A, inchangé.
+     */
     @Override
     public Map<String, Object> getBankImport() {
-        return bankImportMapper.toBankImportResponseMap(bankReader.getBankImport());
+        BankImportModel current = bankReader.getBankImport();
+        Map<String, String> transactionAccountIds = Collections.emptyMap();
+        Map<String, String> pendingOperationAccountIds = Collections.emptyMap();
+        if (accountStore != null) {
+            transactionAccountIds = new HashMap<>();
+            pendingOperationAccountIds = new HashMap<>();
+            for (Account account : accountStore.findAll()) {
+                for (BankImportModel.BankTransactionModel tx : bankReader.findTransactionsByAccount(account.id())) {
+                    transactionAccountIds.put(tx.id(), account.id());
+                }
+                for (BankImportModel.PendingOperationModel op : bankReader.findPendingOperationsByAccount(account.id())) {
+                    pendingOperationAccountIds.put(op.id(), account.id());
+                }
+            }
+        }
+        return bankImportMapper.toBankImportResponseMap(current, transactionAccountIds, pendingOperationAccountIds);
     }
 
     /**

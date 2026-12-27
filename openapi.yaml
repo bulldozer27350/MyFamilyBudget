@@ -791,6 +791,14 @@ components:
           type: string
           nullable: true
           description: Commentaire libre (CPT-09, document 35, section 3.4)
+        accountId:
+          type: string
+          nullable: true
+          readOnly: true
+          description: >-
+            Compte courant auquel la transaction est rattachée (CPT-12A, document 35, section 5).
+            Calculé à la lecture à partir de la colonne account_id ; BankImportModel ne porte pas
+            cette notion (voir CPT-04B), donc ce champ n'est jamais consommé en écriture.
 
     BankImportDto:
       type: object
@@ -862,6 +870,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BankTransactionSplitDto'
+        accountId:
+          type: string
+          nullable: true
+          readOnly: true
+          description: >-
+            Compte courant auquel l'opération en attente est rattachée (CPT-12A, document 35,
+            section 5). Calculé à la lecture à partir de la colonne account_id ; BankImportModel
+            ne porte pas cette notion (voir CPT-04B), donc ce champ n'est jamais consommé en écriture.
 
     BankImportRuleDto:
       type: object
