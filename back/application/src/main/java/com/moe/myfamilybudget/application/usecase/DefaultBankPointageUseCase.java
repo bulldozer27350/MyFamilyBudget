@@ -178,6 +178,25 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     // ---------------------------------------------------------------------------
 
     /**
+     * CPT-12A : remplit les correspondances id -> accountId des transactions et des opérations en
+     * attente. Sans gestion de comptes ({@code accountStore} absent), elles restent vides.
+     */
+    private void collectAccountIds(Map<String, String> transactionAccountIds,
+            Map<String, String> pendingOperationAccountIds) {
+        if (accountStore == null) {
+            return;
+        }
+        for (Account account : accountStore.findAll()) {
+            for (BankImportModel.BankTransactionModel tx : bankReader.findTransactionsByAccount(account.id())) {
+                transactionAccountIds.put(tx.id(), account.id());
+            }
+            for (BankImportModel.PendingOperationModel op : bankReader.findPendingOperationsByAccount(account.id())) {
+                pendingOperationAccountIds.put(op.id(), account.id());
+            }
+        }
+    }
+
+    /**
      * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : enrichit
      * chaque transaction/opération en attente de son {@code accountId} (lecture seule), calculé à partir
      * de {@link AccountStore#findAll()} et de {@link BankReader#findTransactionsByAccount}/
@@ -188,20 +207,9 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     @Override
     public Map<String, Object> getBankImport() {
         BankImportModel current = bankReader.getBankImport();
-        Map<String, String> transactionAccountIds = Collections.emptyMap();
-        Map<String, String> pendingOperationAccountIds = Collections.emptyMap();
-        if (accountStore != null) {
-            transactionAccountIds = new HashMap<>();
-            pendingOperationAccountIds = new HashMap<>();
-            for (Account account : accountStore.findAll()) {
-                for (BankImportModel.BankTransactionModel tx : bankReader.findTransactionsByAccount(account.id())) {
-                    transactionAccountIds.put(tx.id(), account.id());
-                }
-                for (BankImportModel.PendingOperationModel op : bankReader.findPendingOperationsByAccount(account.id())) {
-                    pendingOperationAccountIds.put(op.id(), account.id());
-                }
-            }
-        }
+        Map<String, String> transactionAccountIds = new HashMap<>();
+        Map<String, String> pendingOperationAccountIds = new HashMap<>();
+        collectAccountIds(transactionAccountIds, pendingOperationAccountIds);
         return bankImportMapper.toBankImportResponseMap(current, transactionAccountIds, pendingOperationAccountIds);
     }
 
@@ -882,6 +890,9 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     @Override
     public Map<String, Object> getPendingOperations() {
         BankImportModel current = bankReader.getBankImport();
+        Map<String, String> transactionAccountIds = new HashMap<>();
+        Map<String, String> pendingOperationAccountIds = new HashMap<>();
+        collectAccountIds(transactionAccountIds, pendingOperationAccountIds);
         return bankImportMapper.toPendingOperationsResponseMap(
                 current,
                 budgetReader.getCharges(),
@@ -890,7 +901,9 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                 SettingsComposer.compose(
                         retirementSettingsReader.getRetirementSettings(), taxSettingsReader.getTaxSettings(),
                         tresorerieSettingsReader.getTresorerieSettings(), simulationSettingsReader.getSimulationSettings(),
-                        economicAssumptionsReader.getEconomicAssumptions()));
+                        economicAssumptionsReader.getEconomicAssumptions()),
+                transactionAccountIds,
+                pendingOperationAccountIds);
     }
 
     @Override

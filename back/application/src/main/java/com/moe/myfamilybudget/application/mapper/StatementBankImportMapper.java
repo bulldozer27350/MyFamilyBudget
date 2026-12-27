@@ -376,6 +376,24 @@ public class StatementBankImportMapper {
             List<IncomeModel> incomes,
             List<OneOffExpenseModel> oneoff,
             SettingsView settings) {
+        return toPendingOperationsResponseMap(bankImport, charges, incomes, oneoff, settings,
+                Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : variante
+     * de {@code GET /pending-operations} exposant {@code accountId} en lecture seule, même principe que
+     * {@link #toBankImportResponseMap(BankImportModel, Map, Map)}. C'est ce modèle de lecture que
+     * consomme la vue Pointage (CPT-12B).
+     */
+    public Map<String, Object> toPendingOperationsResponseMap(
+            BankImportModel bankImport,
+            List<ChargeModel> charges,
+            List<IncomeModel> incomes,
+            List<OneOffExpenseModel> oneoff,
+            SettingsView settings,
+            Map<String, String> transactionAccountIds,
+            Map<String, String> pendingOperationAccountIds) {
         if (bankImport == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
 
@@ -385,12 +403,14 @@ public class StatementBankImportMapper {
         List<ChargeModel> chargesForIndicators = charges != null ? charges : Collections.emptyList();
         map.put("pendingOperations", bankImport.pendingOperations() != null
                 ? bankImport.pendingOperations().stream()
-                        .map(op -> toPendingOperationMap(op, chargesForIndicators))
+                        .map(op -> toPendingOperationMap(op, chargesForIndicators, pendingOperationAccountIds.get(op.id())))
                         .collect(Collectors.toList())
                 : Collections.emptyList());
 
         map.put("transactions", bankImport.transactions() != null
-                ? bankImport.transactions().stream().map(this::toTransactionMap).collect(Collectors.toList())
+                ? bankImport.transactions().stream()
+                        .map(t -> toTransactionMap(t, transactionAccountIds.get(t.id())))
+                        .collect(Collectors.toList())
                 : Collections.emptyList());
 
         map.put("categories", bankImport.categories() != null
