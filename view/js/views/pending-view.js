@@ -214,6 +214,16 @@
     const [matchingSearch, setMatchingSearch] = useState("");
     const [categorizationConflict, setCategorizationConflict] = useState(null);
     const [confirmDeleteOpId, setConfirmDeleteOpId] = useState(null);
+    // CPT-11D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+    // reassignModal = { opId, targetAccountId } tant que l'utilisateur choisit le nouveau compte
+    // cible d'une opération en attente déjà créée (action « Changer de compte cible ») ; null =
+    // aucune réaffectation en cours.
+    const [reassignModal, setReassignModal] = useState(null);
+    const [reassignError, setReassignError] = useState(null);
+    // Comptes courants (CPT-04), consommés ici uniquement pour peupler le sélecteur du compte
+    // cible ci-dessus : pas d'onglet par compte dans cette vue pour l'instant (CPT-12B, non livré).
+    const [accounts, setAccounts] = useState(null);
+    const [accountsRefreshToken, setAccountsRefreshToken] = useState(0);
     const toastCtx = useToast ? useToast() : { showToast: () => {} };
     const [showReliquats, setShowReliquats] = useState(true);
 
@@ -285,6 +295,21 @@
         return () => unsub && unsub();
       }
     }, [data]);
+
+    // CPT-11D : liste des comptes (actifs et clos) pour le sélecteur de compte cible de l'action
+    // « Changer de compte cible ». Même principe que le chargement des comptes de CPT-05
+    // (import-view.js) : un échec laisse accounts à [] plutôt que de bloquer la vue.
+    useEffect(() => {
+      let cancelled = false;
+      const apiInstance = getApi();
+      if (apiInstance && apiInstance.getAccounts) {
+        apiInstance.getAccounts().then(result => {
+          if (cancelled) return;
+          setAccounts(result || []);
+        });
+      }
+      return () => { cancelled = true; };
+    }, [accountsRefreshToken]);
 
     const monthISO = `${selYear}-${String(selMonth).padStart(2, "0")}`;
     const monthLabel = new Date(selYear, selMonth - 1, 1).toLocaleDateString("fr-FR", {
@@ -771,6 +796,33 @@
 
     const handleDeleteOp = opId => {
       setConfirmDeleteOpId(opId);
+    };
+
+    // CPT-11D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+    // action « Changer de compte cible » sur une opération en attente déjà créée, consommant
+    // l'endpoint backend de CPT-11C. Contrairement au déplacement d'une transaction (CPT-10), pas
+    // de détection de doublon à relancer ni d'avertissement particulier sur un compte clos — le
+    // choix reste possible quel que soit son statut (section 3.5, 3.2).
+    const openReassignModal = opId => {
+      setReassignError(null);
+      setReassignModal({ opId, targetAccountId: "" });
+    };
+
+    const submitReassignAccount = async () => {
+      if (!reassignModal || !reassignModal.targetAccountId) return;
+      const { opId, targetAccountId } = reassignModal;
+      const apiInstance = getApi();
+      if (!apiInstance || !apiInstance.reassignPendingOperationAccount) {
+        setReassignError("Fonctionnalité indisponible (backend injoignable).");
+        return;
+      }
+      const ok = await apiInstance.reassignPendingOperationAccount([opId], targetAccountId);
+      if (!ok) {
+        setReassignError("La réaffectation a échoué (compte inconnu ou backend injoignable).");
+        return;
+      }
+      setReassignModal(null);
+      showToast("Compte cible de l'opération modifié.");
     };
 
     const confirmDeleteOp = () => {
@@ -1842,6 +1894,11 @@
         onClick: () => openEditModal(op),
         title: "Modifier"
       }, "✏️"), /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "xs",
+        onClick: () => openReassignModal(op.id),
+        title: "Changer de compte cible"
+      }, "🔄"), /*#__PURE__*/React.createElement(Button, {
         variant: "danger",
         size: "xs",
         onClick: () => handleDeleteOp(op.id),
@@ -2186,6 +2243,11 @@
         onClick: () => openEditModal(op),
         title: "Modifier"
       }, "✏️"), /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        size: "xs",
+        onClick: () => openReassignModal(op.id),
+        title: "Changer de compte cible"
+      }, "🔄"), /*#__PURE__*/React.createElement(Button, {
         variant: "danger",
         size: "xs",
         onClick: () => handleDeleteOp(op.id),
@@ -3434,7 +3496,48 @@
       confirmLabel: "Supprimer",
       onCancel: () => setConfirmDeleteOpId(null),
       onConfirm: confirmDeleteOp
-    }));
+    }), reassignModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Changer de compte cible",
+      subtitle: "CPT-11D : réaffecte cette opération en attente vers un autre compte, actif ou clos.",
+      onClose: () => setReassignModal(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => setReassignModal(null)
+        }, "Annuler"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          disabled: !reassignModal.targetAccountId,
+          onClick: submitReassignAccount
+        }, "Changer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Nouveau compte cible :"), /*#__PURE__*/React.createElement("select", {
+      value: reassignModal.targetAccountId,
+      onChange: e => setReassignModal(prev => prev ? { ...prev, targetAccountId: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }, /*#__PURE__*/React.createElement("option", { value: "" }, "— choisir —"),
+    (accounts || []).map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.status === "CLOS" ? `${a.label} (clos)` : a.label))),
+    reassignError && /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.danger || "#B3452B", marginTop: space?.xs || 4 }
+    }, reassignError))));
   }
   exports.PendingOperationsView = PendingOperationsView;
   exports.OP_TYPES = OP_TYPES;

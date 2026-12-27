@@ -1023,6 +1023,27 @@
     },
 
     /**
+     * CPT-11D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * réaffecte une sélection d'opérations en attente vers un autre compte, actif ou clos
+     * (action « Changer de compte cible »). Même principe que {@link getAccounts}/
+     * {@link closeAccount} ci-dessus : aucun repli local (le concept de compte n'existe pas dans
+     * `service-metier.js`), un échec renvoie `false` plutôt que de simuler silencieusement un
+     * succès. Aucune détection de doublon relancée côté backend (CPT-11C), à la différence du
+     * déplacement d'une transaction ({@link moveBankTransactions}, CPT-10).
+     * @param {string[]} pendingOperationIds - Identifiants des opérations en attente à réaffecter
+     * @param {string} targetAccountId - Compte de destination
+     * @returns {Promise<boolean>} true si la réaffectation a abouti (200), false sinon (400/réseau)
+     */
+    async reassignPendingOperationAccount(pendingOperationIds, targetAccountId) {
+      const res = await safeFetch(API_BASE_URL + '/pending-operations/reassign-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pendingOperationIds, targetAccountId })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
      * Import Bancaire : mapping, catégories, règles et transactions.
      * @returns {Promise<Object>} modèle de lecture de l'onglet Import
      */
