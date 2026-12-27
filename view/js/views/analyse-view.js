@@ -556,6 +556,25 @@
     const [customBudgetLineIds, setCustomBudgetLineIds] = useState([]);
     const [customSortKey, setCustomSortKey] = useState("date");
     const [customSortDir, setCustomSortDir] = useState(-1);
+    // CPT-13 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // filtre « compte ». Les données de cette vue peuvent venir du store local, qui ne garantit
+    // pas accountId : le rattachement est relu sur GET /bank-import (CPT-12A).
+    const [customAccountId, setCustomAccountId] = useState("");
+    const [accountInfo, setAccountInfo] = useState({ accounts: [], byId: {} });
+    useEffect(() => {
+      let cancelled = false;
+      if (api && api.getAccounts && api.getBankImport) {
+        Promise.all([api.getAccounts(), api.getBankImport()]).then(([accounts, bankImport]) => {
+          if (cancelled) return;
+          const byId = {};
+          [...(bankImport?.transactions || []), ...(bankImport?.pendingOperations || [])].forEach(item => {
+            if (item && item.id && item.accountId) byId[item.id] = item.accountId;
+          });
+          setAccountInfo({ accounts: accounts || [], byId });
+        }).catch(err => console.error("Erreur chargement des comptes (Analyse):", err));
+      }
+      return () => { cancelled = true; };
+    }, [apiData]);
     const cutoffISO = useMemo(() => {
       if (!monthsBack) return null;
       const d = new Date();
@@ -1062,9 +1081,13 @@
     }, [budgetLineOptions]);
     const customAllOps = useMemo(() => {
       const ops = [];
+      // Même règle que la vue Pointage (CPT-12B) : sans compte connu, « Compte principal ».
+      const fallbackAccount = accountInfo.accounts.find(a => a.id === "compte-principal")
+        || accountInfo.accounts.find(a => a.status !== "CLOS") || accountInfo.accounts[0];
       const pushOp = (refId, date, label, amount, categoryId, budgetLineId, origin) => {
         ops.push({
           key: refId,
+          accountId: accountInfo.byId[String(refId).split("#")[0]] || fallbackAccount?.id || null,
           date: date || "",
           label: label || "—",
           amount,
@@ -1096,9 +1119,10 @@
         }
       });
       return ops;
-    }, [transactions, pendingOperations, txBudgetLineMap, categoryLabelMap, budgetLineLabelMap]);
+    }, [transactions, pendingOperations, txBudgetLineMap, categoryLabelMap, budgetLineLabelMap, accountInfo]);
     const customFilteredOps = useMemo(() => {
       const filtered = customAllOps.filter(op => {
+        if (customAccountId && op.accountId !== customAccountId) return false;
         if (customDateFrom && (!op.date || op.date < customDateFrom)) return false;
         if (customDateTo && (!op.date || op.date > customDateTo)) return false;
         if (customCategoryIds.length > 0 && (!op.categoryId || !customCategoryIds.includes(op.categoryId))) return false;
@@ -1110,7 +1134,7 @@
         const bv = b[customSortKey] ?? "";
         return av < bv ? customSortDir : av > bv ? -customSortDir : 0;
       });
-    }, [customAllOps, customDateFrom, customDateTo, customCategoryIds, customBudgetLineIds, customSortKey, customSortDir]);
+    }, [customAllOps, customAccountId, customDateFrom, customDateTo, customCategoryIds, customBudgetLineIds, customSortKey, customSortDir]);
     const customKpis = useMemo(() => {
       const expenseOps = customFilteredOps.filter(o => o.amount < 0);
       const incomeOps = customFilteredOps.filter(o => o.amount > 0);
@@ -1131,8 +1155,9 @@
       }
     };
     const customIcon = key => customSortKey === key ? customSortDir === 1 ? " ↑" : " ↓" : "";
-    const customHasFilters = !!(customDateFrom || customDateTo || customCategoryIds.length > 0 || customBudgetLineIds.length > 0);
+    const customHasFilters = !!(customAccountId || customDateFrom || customDateTo || customCategoryIds.length > 0 || customBudgetLineIds.length > 0);
     const resetCustomFilters = () => {
+      setCustomAccountId("");
       setCustomDateFrom("");
       setCustomDateTo("");
       setCustomCategoryIds([]);
@@ -2215,7 +2240,7 @@
       onClick: resetCustomFilters
     }, "✕ Réinitialiser les filtres")), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Filtres",
-      subtitle: "Combinez une période, des catégories bancaires et des lignes de budget (sélection multiple)."
+      subtitle: "Combinez un compte, une période, des catégories bancaires et des lignes de budget (sélection multiple)."
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
@@ -2223,7 +2248,26 @@
         gap: 16,
         alignItems: "flex-end"
       }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    }, accountInfo.accounts.length > 0 && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11.5,
+        textTransform: "uppercase",
+        letterSpacing: 0.4,
+        color: C?.inkSoft || "#6B7278",
+        fontWeight: 600,
+        marginBottom: 5
+      }
+    }, "Compte"), /*#__PURE__*/React.createElement("select", {
+      "aria-label": "Compte",
+      value: customAccountId,
+      onChange: e => setCustomAccountId(e.target.value),
+      style: inputStyle
+    }, /*#__PURE__*/React.createElement("option", {
+      value: ""
+    }, "Tous les comptes"), accountInfo.accounts.map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.status === "CLOS" ? `${a.label} (clos)` : a.label)))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 11.5,
         textTransform: "uppercase",
