@@ -117,4 +117,39 @@ class StatementBankImportServiceImplAccountTest {
         assertThat(transactions).hasSize(1);
         assertThat(bankStore.accountIdOf(transactions.get(0).id())).isNull();
     }
+
+    @Test
+    @DisplayName("CPT-12D : la detection de doublon de l'import est scopee au compte cible, pas globale")
+    void testDuplicateDetectionScopedToTargetAccount() {
+        Account accountA = accountStore.create("Compte A");
+        Account accountB = accountStore.create("Compte B");
+
+        ResponseEntity<Object> firstImport = service.importBankTransactions(request(accountA.id()));
+        assertThat(firstImport.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions()).hasSize(1);
+
+        // Meme ligne (date/libelle/montant identiques) que le premier import, mais vers un AUTRE compte :
+        // avant CPT-12D, la detection de doublon globale l'aurait ecartee a tort.
+        ResponseEntity<Object> secondImport = service.importBankTransactions(request(accountB.id()));
+
+        assertThat(secondImport.getStatusCode().is2xxSuccessful()).isTrue();
+        java.util.List<BankImportModel.BankTransactionModel> transactions = bankStore.getBankImport().transactions();
+        assertThat(transactions).hasSize(2);
+        long inAccountB = transactions.stream()
+                .filter(tx -> accountB.id().equals(bankStore.accountIdOf(tx.id())))
+                .count();
+        assertThat(inAccountB).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("CPT-12D : un second import identique dans le MEME compte reste ecarte comme doublon")
+    void testDuplicateDetectionStillAppliesWithinSameAccount() {
+        Account account = accountStore.create("Compte A");
+
+        service.importBankTransactions(request(account.id()));
+        ResponseEntity<Object> secondImport = service.importBankTransactions(request(account.id()));
+
+        assertThat(secondImport.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions()).hasSize(1);
+    }
 }

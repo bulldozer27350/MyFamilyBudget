@@ -312,6 +312,18 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                 ? bankImportMapper.toColumnMappingModel(mapping)
                 : null;
 
+        // CPT-12D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5, lot D) :
+        // la detection de doublon est relancee contre les seules transactions deja rattachees au compte
+        // cible (meme port que CPT-10, BankReader#findTransactionsByAccount), pas contre tout le silo —
+        // sinon une transaction identique importee sur un autre compte etait ignoree a tort comme
+        // doublon, faussant le cumul inter-comptes (section 3.7 du document 35). Lu hors du verrou
+        // d'ecriture principal, meme raisonnement que le rattachement post-import ci-dessous (CPT-07) et
+        // que moveTransactionsToAccount (CPT-10). Aucun compte cible (comportement anterieur a CPT-07) :
+        // comportement inchange, dedoublonnage global sur les transactions courantes.
+        List<BankImportModel.BankTransactionModel> existingForDedup = assignAccount
+                ? bankReader.findTransactionsByAccount(accountId)
+                : null;
+
         // SILO-213 (lot B, etape b2) : lecture, calcul et ecriture sous le verrou du silo Banque. Une
         // IllegalArgumentException du calcul (colonnes/lignes incoherentes) annule la transaction et est
         // propagee telle quelle (cf. javadoc de BankImportCommandService#modifyBankImport) ; le contrôleur la
@@ -320,11 +332,15 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             BankImportModel.BankColumnMappingModel mappingModel =
                     requestedMapping != null ? requestedMapping : current.columnMapping();
 
+            List<BankImportModel.BankTransactionModel> dedupScope = existingForDedup != null
+                    ? existingForDedup
+                    : (current.transactions() != null ? current.transactions() : Collections.emptyList());
+
             BankImportSummaryModel result = bankImportCalculationService.importTransactions(
                     rawRows,
                     colRoles,
                     mappingModel,
-                    current.transactions(),
+                    dedupScope,
                     current.rules()
             );
 
