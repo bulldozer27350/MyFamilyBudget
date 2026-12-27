@@ -220,10 +220,11 @@
     // aucune réaffectation en cours.
     const [reassignModal, setReassignModal] = useState(null);
     const [reassignError, setReassignError] = useState(null);
-    // Comptes courants (CPT-04), consommés ici uniquement pour peupler le sélecteur du compte
-    // cible ci-dessus : pas d'onglet par compte dans cette vue pour l'instant (CPT-12B, non livré).
+    // Comptes courants (CPT-04) : onglets de la vue (CPT-12B) et sélecteur du compte cible ci-dessus.
     const [accounts, setAccounts] = useState(null);
     const [accountsRefreshToken, setAccountsRefreshToken] = useState(0);
+    const [selectedAccountId, setSelectedAccountId] = useState(null);
+    const [showClosedAccounts, setShowClosedAccounts] = useState(false);
     const toastCtx = useToast ? useToast() : { showToast: () => {} };
     const [showReliquats, setShowReliquats] = useState(true);
 
@@ -324,7 +325,13 @@
       
       const pendingMap = new Map();
       apiPending.forEach(op => { if (op && op.id) pendingMap.set(op.id, op); });
-      storePending.forEach(op => { if (op && op.id) pendingMap.set(op.id, op); });
+      storePending.forEach(op => {
+        if (!op || !op.id) return;
+        // CPT-12B : accountId n'est connu avec certitude que du backend (CPT-12A) ; la copie
+        // locale, qui peut l'ignorer ou être périmée, ne doit pas l'écraser.
+        const accountId = pendingMap.get(op.id)?.accountId || op.accountId;
+        pendingMap.set(op.id, accountId ? { ...op, accountId } : op);
+      });
       const mergedPending = Array.from(pendingMap.values());
 
       const storeTx = Array.isArray(data?.bankImport?.transactions) ? data.bankImport.transactions : [];
@@ -482,6 +489,7 @@
           setTreasuryImportLoading(false);
           return;
         }
+        await assignToAccount((result.imported || []).map(op => op.id).filter(Boolean), currentAccountId);
         await loadDataFromApi();
         const importedCount = Array.isArray(result.imported) ? result.imported.length : 0;
         const skippedCount = Array.isArray(result.skipped) ? result.skipped.length : 0;
@@ -498,6 +506,25 @@
       }
     };
 
+    // CPT-12B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+    // un onglet par compte actif, les comptes clos sur demande (une opération ouverte doit pouvoir
+    // se solder après clôture, section 3.2). Sans liste de comptes (backend injoignable ou aucun
+    // compte), aucun onglet et aucun filtrage.
+    const activeAccounts = (accounts || []).filter(a => a.status !== "CLOS");
+    const closedAccounts = (accounts || []).filter(a => a.status === "CLOS");
+    const visibleAccounts = showClosedAccounts ? [...activeAccounts, ...closedAccounts] : activeAccounts;
+    const currentAccount = visibleAccounts.find(a => a.id === selectedAccountId) || visibleAccounts[0] || null;
+    const currentAccountId = currentAccount ? currentAccount.id : null;
+    const isCurrentAccountClosed = currentAccount?.status === "CLOS";
+    // Pas d'état « non affecté » (section 3.6) : une ligne sans compte connu est montrée dans le
+    // « Compte principal » (backfill de CPT-02), à défaut dans le premier compte actif.
+    const fallbackAccount = (accounts || []).find(a => a.id === "compte-principal") || activeAccounts[0] || (accounts || [])[0];
+    const fallbackAccountId = fallbackAccount ? fallbackAccount.id : null;
+    const accountIdOf = item => (accounts || []).some(a => a.id === item?.accountId) ? item.accountId : fallbackAccountId;
+    const accountOperations = currentAccountId
+      ? pendingOperations.filter(op => accountIdOf(op) === currentAccountId)
+      : pendingOperations;
+
     const startBalance = Number(sourceData?.settings?.startBalance) || 0;
     const cumulTxsMonth = useMemo(() => {
       return transactions.filter(t => t.date && t.date.slice(0, 7) <= monthISO).reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -513,8 +540,8 @@
     const totalCreditsEnAttente = activePendingCredits.reduce((s, op) => s + (Number(op.amount) || 0), 0);
     const soldeDisponibleReel = soldeBanque + totalDebitsEnCours + totalCreditsEnAttente;
     const reliquats = useMemo(() => {
-      return pendingOperations.filter(op => op.status === "pending" && op.date && op.date.slice(0, 7) < monthISO);
-    }, [pendingOperations, monthISO]);
+      return accountOperations.filter(op => op.status === "pending" && op.date && op.date.slice(0, 7) < monthISO);
+    }, [accountOperations, monthISO]);
     const reliquatsTotal = reliquats.reduce((s, op) => s + (Number(op.amount) || 0), 0);
     const monthOps = useMemo(() => {
       // Fix : une opération "ignored" (supprimée via handleDeleteOp -> deletePendingOperation,
@@ -522,14 +549,14 @@
       // fonctionner) ne doit jamais réapparaître dans la vue du mois après un rechargement des
       // données, contrairement à allPendingOps/historyOps qui filtrent déjà explicitement sur
       // "pending"/"cleared".
-      return pendingOperations.filter(op => op.status !== "ignored" && op.date && op.date.slice(0, 7) === monthISO);
-    }, [pendingOperations, monthISO]);
+      return accountOperations.filter(op => op.status !== "ignored" && op.date && op.date.slice(0, 7) === monthISO);
+    }, [accountOperations, monthISO]);
     const allPendingOps = useMemo(() => {
-      return pendingOperations.filter(op => op.status === "pending");
-    }, [pendingOperations]);
+      return accountOperations.filter(op => op.status === "pending");
+    }, [accountOperations]);
     const historyOps = useMemo(() => {
-      return pendingOperations.filter(op => op.status === "cleared");
-    }, [pendingOperations]);
+      return accountOperations.filter(op => op.status === "cleared");
+    }, [accountOperations]);
     const currentDataset = useMemo(() => {
       if (filterView === "all_pending") return allPendingOps;
       if (filterView === "history") return historyOps;
@@ -714,6 +741,7 @@
         status: editingOp ? (editingOp.status || "pending") : "pending",
         linkedTxId: editingOp ? (editingOp.linkedTxId || null) : null,
         clearedDate: editingOp ? (editingOp.clearedDate || null) : null,
+        ...(!editingOp && currentAccountId ? { accountId: currentAccountId } : {}),
         ...opPayload
       };
 
@@ -781,12 +809,16 @@
       // 4. Appel asynchrone du service / API en arrière-plan sans bloquer l'interface
       const apiInstance = getApi();
       if (apiInstance && apiInstance.savePendingOperation) {
-        apiInstance.savePendingOperation(fullOpObj, targetOpId).then(res => {
+        apiInstance.savePendingOperation(fullOpObj, targetOpId).then(async res => {
           if (res && res.id && res.id !== targetOpId) {
             setApiData(prev => prev ? {
               ...prev,
               pendingOperations: (prev.pendingOperations || []).map(o => o.id === targetOpId ? res : o)
             } : prev);
+          }
+          if (!editingOp && currentAccountId) {
+            await assignToAccount([res?.id || targetOpId], currentAccountId);
+            await loadDataFromApi();
           }
         }).catch(err => {
           console.error("Erreur savePendingOperation:", err);
@@ -808,6 +840,18 @@
       setReassignModal({ opId, targetAccountId: "" });
     };
 
+    // CPT-12B : les endpoints de création ne connaissent pas le compte ; l'opération créée depuis un
+    // onglet y est rattachée juste après, via l'endpoint de réaffectation de CPT-11C (section 3.5).
+    const assignToAccount = async (ids, accountId) => {
+      if (!accountId || ids.length === 0) return;
+      const apiInstance = getApi();
+      if (!apiInstance || !apiInstance.reassignPendingOperationAccount) return;
+      const ok = await apiInstance.reassignPendingOperationAccount(ids, accountId);
+      if (!ok) {
+        showToast("⚠️ Rattachement au compte impossible : vérifiez le compte cible avec l'action 🔄.");
+      }
+    };
+
     const submitReassignAccount = async () => {
       if (!reassignModal || !reassignModal.targetAccountId) return;
       const { opId, targetAccountId } = reassignModal;
@@ -822,6 +866,7 @@
         return;
       }
       setReassignModal(null);
+      await loadDataFromApi();
       showToast("Compte cible de l'opération modifié.");
     };
 
@@ -895,7 +940,9 @@
       if (!matchingOp) return [];
       const q = matchingSearch.trim().toLowerCase();
       const targetAmt = Math.abs(Number(matchingOp.amount) || 0);
-      return transactions.filter(t => !usedTxIds.has(t.id)).filter(t => {
+      // CPT-12B : une opération ne se pointe que sur une transaction de son propre compte.
+      const opAccountId = accountIdOf(matchingOp);
+      return transactions.filter(t => !usedTxIds.has(t.id) && accountIdOf(t) === opAccountId).filter(t => {
         if (!q) return true;
         return (t.label || "").toLowerCase().includes(q) || String(t.amount).includes(q) || (t.date || "").includes(q);
       }).map(t => {
@@ -914,7 +961,7 @@
         if (!a.isSuggested && b.isSuggested) return 1;
         return a.date < b.date ? 1 : -1;
       });
-    }, [matchingOp, transactions, usedTxIds, matchingSearch]);
+    }, [matchingOp, transactions, usedTxIds, matchingSearch, accounts]);
 
     /**
      * Finalise le rapprochement d'une opération en cours avec une transaction bancaire, en appliquant
@@ -1212,12 +1259,20 @@
       }
 
       if (api && api.importPendingCB) {
+        const knownIds = new Set(pendingOperations.map(op => op.id));
         const summary = await api.importPendingCB(importRawRows, importColRoles, {
           dateFormat: importDateFormat,
           usePurchaseDate: importUsePurchaseDate
         });
         setImportSummary(summary);
-        await loadDataFromApi();
+        const refreshed = await loadDataFromApi();
+        const createdIds = (refreshed?.pendingOperations || [])
+          .filter(op => !knownIds.has(op.id) && !op.accountId && op.status === "pending")
+          .map(op => op.id);
+        if (currentAccountId && createdIds.length > 0) {
+          await assignToAccount(createdIds, currentAccountId);
+          await loadDataFromApi();
+        }
         if (summary.imported > 0) {
           const firstOpDate = summary.firstOpDate;
           const targetMonthISO = firstOpDate ? firstOpDate.slice(0, 7) : monthISO;
@@ -1282,6 +1337,7 @@
           status: "pending",
           linkedTxId: null,
           clearedDate: null,
+          ...(currentAccountId ? { accountId: currentAccountId } : {}),
           notes: purchaseDate && !importUsePurchaseDate ? `Achat le ${purchaseDate.split("-").reverse().join("/")}` : ""
         };
 
@@ -1339,7 +1395,8 @@
 
     const forceImportPendingDuplicate = async op => {
       const rules = sourceData.rules || [];
-      const categorizedOp = applyRulesToTransactions([op], rules)[0] || op;
+      const ruledOp = applyRulesToTransactions([op], rules)[0] || op;
+      const categorizedOp = currentAccountId ? { ...ruledOp, accountId: currentAccountId } : ruledOp;
       if (update) {
         update("bankImport", b => ({
           ...b,
@@ -1355,7 +1412,9 @@
       });
       const apiInstance = getApi();
       if (apiInstance && apiInstance.forceImportPendingOperation) {
-        apiInstance.forceImportPendingOperation(op).catch(err => console.error(err));
+        apiInstance.forceImportPendingOperation(op)
+          .then(() => assignToAccount([op.id], currentAccountId))
+          .catch(err => console.error(err));
       }
       setImportSummary(prev => prev ? {
         ...prev,
@@ -1572,7 +1631,36 @@
       size: "xs",
       onClick: () => navMonth(1),
       style: { border: "none", color: C?.ink || "#232A2E", fontSize: 15 }
-    }, "►")))), /*#__PURE__*/React.createElement("div", {
+    }, "►")))), currentAccountId && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginBottom: space?.md || 12
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: space?.sm || 8,
+        flexWrap: "wrap",
+        alignItems: "center"
+      }
+    }, visibleAccounts.map(a => /*#__PURE__*/React.createElement(Button, {
+      key: a.id,
+      variant: a.id === currentAccountId ? "navy" : "secondary",
+      size: "sm",
+      onClick: () => setSelectedAccountId(a.id)
+    }, a.status === "CLOS" ? `🔒 ${a.label} (clos)` : `🏦 ${a.label}`,
+    ` (${pendingOperations.filter(op => op.status === "pending" && accountIdOf(op) === a.id).length})`)),
+    closedAccounts.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "sm",
+      onClick: () => setShowClosedAccounts(!showClosedAccounts)
+    }, showClosedAccounts ? "▲ Masquer les comptes clos" : `▼ Afficher les comptes clos (${closedAccounts.length})`)),
+    /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: fontSize?.sm || 12.5,
+        color: C?.inkSoft || "#6B7278",
+        marginTop: space?.xs || 4
+      }
+    }, "Les soldes ci-dessous couvrent tous les comptes ; les listes d'opérations, le compte sélectionné.")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 12,
@@ -1982,11 +2070,13 @@
       variant: "secondary",
       size: "sm",
       onClick: openTreasuryImportModal,
+      disabled: isCurrentAccountClosed,
       title: "Importe les charges périodiques de Trésorerie marquées « certain » et dues ce mois-ci"
     }, "📋 Importer les prévisions"), /*#__PURE__*/React.createElement(Button, {
       variant: "pineOutline",
       size: "sm",
       onClick: () => setShowImportModal(true),
+      disabled: isCurrentAccountClosed,
       title: "Importer un fichier CSV d'encours de carte bancaire différée"
     }, "📥 Importer encours CB"), /*#__PURE__*/React.createElement(Button, {
       variant: "primary",
