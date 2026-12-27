@@ -6,7 +6,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -30,6 +32,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.PendingImportSummaryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankTransactionPage;
+import com.moe.myfamilybudget.domain.bankpointage.model.TransactionMoveConflictModel;
 import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankImportChange;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankProvisionStore;
@@ -496,6 +499,179 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
                     current.matchings()
             ), null);
         });
+    }
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : voir la
+     * javadoc de {@link BankPointageUseCase#moveTransactionsToAccount}.
+     *
+     * <p>Lit l'import courant et les transactions déjà présentes dans le compte de destination
+     * ({@link BankReader#findTransactionsByAccount}) hors du verrou d'écriture principal — même
+     * raisonnement que {@link #importBankTransactions} (CPT-07) : {@link BankImportModel} ne porte pas
+     * lui-même de notion de compte. Les transactions sans conflit (ou résolues en {@code force}) sont
+     * rattachées au compte cible via {@link BankImportCommandService#assignAccountToTransactions}
+     * (écriture ciblée) ; celles résolues en {@code merge} sont supprimées dans un unique passage
+     * {@link BankImportCommandService#modifyBankImport}, avec la même logique de nettoyage des
+     * rapprochements et opérations en attente liées que {@link #deleteTransaction}, en y ajoutant le
+     * report du commentaire de la transaction déplacée sur celle conservée si cette dernière n'en avait
+     * pas.
+     */
+    @Override
+    public Map<String, Object> moveTransactionsToAccount(List<String> transactionIds, String targetAccountId,
+            Map<String, String> resolutions) {
+        if (transactionIds == null || transactionIds.isEmpty()
+                || targetAccountId == null || targetAccountId.isBlank()) {
+            return toMoveResultMap(Collections.emptyList(), Collections.emptyList());
+        }
+        if (accountStore == null) {
+            throw new IllegalStateException("Gestion des comptes non disponible");
+        }
+        accountStore.findById(targetAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("Compte cible inconnu : " + targetAccountId));
+
+        Map<String, String> safeResolutions = resolutions != null ? resolutions : Collections.emptyMap();
+
+        BankImportModel current = bankReader.getBankImport();
+        Map<String, BankImportModel.BankTransactionModel> byId = current.transactions().stream()
+                .collect(Collectors.toMap(BankImportModel.BankTransactionModel::id, tx -> tx, (a, b) -> a));
+        List<BankImportModel.BankTransactionModel> candidates = transactionIds.stream()
+                .map(byId::get)
+                .filter(Objects::nonNull)
+                .toList();
+        if (candidates.isEmpty()) {
+            return toMoveResultMap(Collections.emptyList(), Collections.emptyList());
+        }
+
+        List<BankImportModel.BankTransactionModel> targetTransactions =
+                bankReader.findTransactionsByAccount(targetAccountId);
+        Map<String, TransactionMoveConflictModel> conflictByMovedId =
+                bankImportCalculationService.findMoveConflicts(candidates, targetTransactions).stream()
+                        .collect(Collectors.toMap(TransactionMoveConflictModel::movedTransactionId, c -> c));
+
+        List<TransactionMoveConflictModel> reportedConflicts = new ArrayList<>();
+        List<String> toAssign = new ArrayList<>();
+        // Déplacée (clé) -> conservée (valeur), pour les conflits résolus en "merge".
+        Map<String, BankImportModel.BankTransactionModel> toMerge = new LinkedHashMap<>();
+
+        for (BankImportModel.BankTransactionModel candidate : candidates) {
+            TransactionMoveConflictModel conflict = conflictByMovedId.get(candidate.id());
+            if (conflict == null) {
+                toAssign.add(candidate.id());
+                continue;
+            }
+            String resolution = safeResolutions.get(candidate.id());
+            if (resolution == null) {
+                reportedConflicts.add(conflict);
+                continue;
+            }
+            switch (resolution.trim().toLowerCase(Locale.ROOT)) {
+                case "force" -> toAssign.add(candidate.id());
+                case "merge" -> toMerge.put(candidate.id(), conflict.existingInTarget());
+                case "abandon" -> { /* Rien ne change pour cette transaction. */ }
+                default -> reportedConflicts.add(conflict);
+            }
+        }
+
+        List<String> moved = new ArrayList<>();
+        if (!toAssign.isEmpty()) {
+            bankImportCommandService.assignAccountToTransactions(toAssign, targetAccountId);
+            moved.addAll(toAssign);
+        }
+        if (!toMerge.isEmpty()) {
+            mergeMovedTransactions(toMerge);
+            moved.addAll(toMerge.keySet());
+        }
+
+        return toMoveResultMap(moved, reportedConflicts);
+    }
+
+    /**
+     * CPT-10 : supprime les transactions déplacées résolues en "merge" (clés de {@code toMerge}), en
+     * reportant leur commentaire sur la transaction conservée ({@code toMerge.get(movedId).id()}) si
+     * celle-ci n'en avait pas — même nettoyage des opérations en attente liées et des rapprochements
+     * qu'une suppression ordinaire ({@link #deleteTransaction}).
+     */
+    private void mergeMovedTransactions(Map<String, BankImportModel.BankTransactionModel> toMerge) {
+        bankImportCommandService.modifyBankImport(current -> {
+            Map<String, String> keptIdByMovedId = toMerge.entrySet().stream()
+                    .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().id()));
+
+            // Décision prise sur l'état courant (sous verrou), pas sur l'état lu avant la détection de
+            // conflit : évite de reporter un commentaire devenu obsolète entre-temps.
+            Map<String, String> commentToReportByKeptId = new HashMap<>();
+            for (String keptId : new java.util.LinkedHashSet<>(keptIdByMovedId.values())) {
+                BankImportModel.BankTransactionModel keptFresh = byId(current, keptId);
+                if (keptFresh == null || (keptFresh.comment() != null && !keptFresh.comment().isBlank())) {
+                    continue;
+                }
+                keptIdByMovedId.entrySet().stream()
+                        .filter(e -> e.getValue().equals(keptId))
+                        .map(Map.Entry::getKey)
+                        .map(movedId -> byId(current, movedId))
+                        .filter(Objects::nonNull)
+                        .map(BankImportModel.BankTransactionModel::comment)
+                        .filter(c -> c != null && !c.isBlank())
+                        .findFirst()
+                        .ifPresent(c -> commentToReportByKeptId.put(keptId, c));
+            }
+
+            List<BankImportModel.BankTransactionModel> updatedTxs = current.transactions().stream()
+                    .filter(tx -> !keptIdByMovedId.containsKey(tx.id()))
+                    .map(tx -> {
+                        String commentToReport = commentToReportByKeptId.get(tx.id());
+                        if (commentToReport == null || commentToReport.isBlank()) {
+                            return tx;
+                        }
+                        return new BankImportModel.BankTransactionModel(tx.id(), tx.date(), tx.label(), tx.type(),
+                                tx.amount(), tx.categoryId(), tx.splits(), commentToReport);
+                    })
+                    .collect(Collectors.toList());
+
+            java.util.Set<String> movedIds = keptIdByMovedId.keySet();
+            List<BankImportModel.PendingOperationModel> updatedOps = current.pendingOperations().stream()
+                    .map(op -> movedIds.contains(op.linkedTxId())
+                            ? new BankImportModel.PendingOperationModel(
+                            op.id(), op.date(), op.expectedDate(), op.type(), op.refNumber(),
+                            op.label(), op.amount(), op.categoryId(), "pending", null,
+                            null, op.notes(), op.splits(), op.budgetLineId(), op.origin())
+                            : op)
+                    .collect(Collectors.toList());
+
+            List<BankImportModel.MatchingModel> updatedMatchings = current.matchings().stream()
+                    .map(matching -> new BankImportModel.MatchingModel(
+                            matching.month(),
+                            matching.links().stream()
+                                    .map(link -> link.txIds().stream().noneMatch(movedIds::contains)
+                                            ? link
+                                            : new BankImportModel.MatchingLinkModel(
+                                                    link.budgetLineId(),
+                                                    link.txIds().stream()
+                                                            .filter(id -> !movedIds.contains(id))
+                                                            .collect(Collectors.toList())))
+                                    .collect(Collectors.toList())))
+                    .collect(Collectors.toList());
+
+            return BankImportChange.write(new BankImportModel(
+                    current.columnMapping(), current.categories(), current.rules(),
+                    updatedTxs, updatedOps, updatedMatchings
+            ), null);
+        });
+    }
+
+    private static BankImportModel.BankTransactionModel byId(BankImportModel model, String txId) {
+        return model.transactions().stream().filter(t -> t.id().equals(txId)).findFirst().orElse(null);
+    }
+
+    private Map<String, Object> toMoveResultMap(List<String> moved, List<TransactionMoveConflictModel> conflicts) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("moved", moved);
+        result.put("conflicts", conflicts.stream().map(c -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("transactionId", c.movedTransactionId());
+            m.put("existingTransaction", bankImportMapper.toTransactionMap(c.existingInTarget()));
+            return m;
+        }).collect(Collectors.toList()));
+        return result;
     }
 
     @Override

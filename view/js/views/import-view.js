@@ -911,6 +911,13 @@
     // identifiant de la transaction en attente de confirmation de suppression définitive ;
     // null = aucune suppression en cours.
     const [confirmDeleteTxId, setConfirmDeleteTxId] = useState(null);
+    // CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+    // moveModal = { txId, targetAccountId } tant que l'utilisateur choisit le compte cible ;
+    // moveConflict = { txId, targetAccountId, existingTransaction } quand le backend a détecté un
+    // doublon dans le compte de destination et attend un choix fusionner/abandonner/forcer.
+    const [moveModal, setMoveModal] = useState(null);
+    const [moveConflict, setMoveConflict] = useState(null);
+    const [moveError, setMoveError] = useState(null);
     // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : compte cible proposé par
     // l'écran de confirmation avant tout import manuel, en attente de validation par l'utilisateur.
     // null = pas de confirmation en cours ; { accountId } = modale ouverte sur ce compte.
@@ -1400,6 +1407,30 @@
         // Succès ou échec : on resynchronise toujours la page courante (une suppression change
         // la pagination/le total, contrairement à une simple catégorisation ; un échec doit aussi
         // rétablir la ligne retirée de façon optimiste ci-dessus).
+        refreshTxPage();
+      }
+    };
+
+    // CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+    // déplacement d'une transaction vers un autre compte (actif ou clos — l'avertissement sur un
+    // compte clos est affiché avant l'appel, dans le Modal lui-même, pas ici). Un appel sans
+    // résolution peut revenir avec un conflit de doublon à trancher (moveConflict ci-dessous) ;
+    // un appel avec résolution ("merge"/"abandon"/"force") le referme toujours.
+    const submitMoveTransaction = async (txId, targetAccountId, resolution) => {
+      setMoveError(null);
+      const resolutions = resolution ? { [txId]: resolution } : undefined;
+      const result = await BudgetApi.moveBankTransactions([txId], targetAccountId, resolutions);
+      if (!result) {
+        setMoveError("Le déplacement a échoué (compte inconnu ou backend injoignable).");
+        return;
+      }
+      if (result.conflicts && result.conflicts.length > 0) {
+        const conflict = result.conflicts[0];
+        setMoveConflict({ txId, targetAccountId, existingTransaction: conflict.existingTransaction });
+        return;
+      }
+      setMoveConflict(null);
+      if (result.moved && result.moved.length > 0) {
         refreshTxPage();
       }
     };
@@ -2089,6 +2120,11 @@
           onClick: () => setSplitModalTx(t),
           title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories"
         }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"), /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          size: "xs",
+          onClick: () => { setMoveError(null); setMoveModal({ txId: t.id, targetAccountId: "" }); },
+          title: "Déplacer cette transaction vers un autre compte (CPT-10)"
+        }, "📤 Déplacer"), /*#__PURE__*/React.createElement(Button, {
           variant: "danger",
           size: "xs",
           onClick: () => setConfirmDeleteTxId(t.id),
@@ -2217,7 +2253,96 @@
       confirmLabel: "Supprimer",
       onCancel: () => setConfirmDeleteTxId(null),
       onConfirm: confirmDeleteTransaction
-    }));
+    }), moveModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Déplacer vers un autre compte",
+      subtitle: "CPT-10 : la transaction peut être déplacée vers un compte actif ou clos.",
+      onClose: () => setMoveModal(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => setMoveModal(null)
+        }, "Annuler"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          disabled: !moveModal.targetAccountId,
+          onClick: () => {
+            const { txId, targetAccountId } = moveModal;
+            setMoveModal(null);
+            submitMoveTransaction(txId, targetAccountId, null);
+          }
+        }, "Déplacer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Compte de destination :"), /*#__PURE__*/React.createElement("select", {
+      value: moveModal.targetAccountId,
+      onChange: e => setMoveModal(prev => prev ? { ...prev, targetAccountId: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }, /*#__PURE__*/React.createElement("option", { value: "" }, "— choisir —"),
+    (accounts || []).map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.status === "CLOS" ? `${a.label} (clos)` : a.label))),
+    moveModal.targetAccountId
+      && (accounts || []).find(a => a.id === moveModal.targetAccountId)?.status === "CLOS"
+      && /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: fontSize?.sm || 12.5, color: C?.danger || "#B3452B", marginTop: space?.xs || 4 }
+      }, "⚠ Ce compte est clos : le déplacement reste possible, mais vérifiez votre choix."),
+    moveError && /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.danger || "#B3452B", marginTop: space?.xs || 4 }
+    }, moveError))), moveConflict && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Doublon détecté dans le compte de destination",
+      subtitle: "Une transaction quasi identique existe déjà dans le compte choisi (CPT-10).",
+      onClose: () => setMoveConflict(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "abandon");
+          }
+        }, "Abandonner"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "force");
+          }
+        }, "Forcer (garder les deux)"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "merge");
+          }
+        }, "Fusionner")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, `Transaction déjà présente : ${moveConflict.existingTransaction?.date || ""} — `
+      + `${moveConflict.existingTransaction?.label || ""} — `
+      + `${moveConflict.existingTransaction?.amount != null ? moveConflict.existingTransaction.amount : ""}`)));
   }
   exports.ImportBankView = ImportBankView;
   exports.SortFilterTable = SortFilterTable;

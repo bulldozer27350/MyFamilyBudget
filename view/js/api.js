@@ -1514,6 +1514,31 @@
     },
 
     /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+     * déplace une sélection de transactions vers un autre compte, actif ou clos. Comme
+     * {@link getAccounts}/{@link closeAccount} ci-dessus, fonctionnalité liée aux comptes : aucun
+     * repli local (`service-metier.js` ne modélise pas l'`accountId` des transactions), un échec
+     * renvoie `null` plutôt que de simuler silencieusement un succès.
+     * @param {string[]} transactionIds - Identifiants des transactions à déplacer
+     * @param {string} targetAccountId - Compte de destination
+     * @param {Object<string,string>} [resolutions] - Résolution ("merge"|"abandon"|"force") par
+     *        transaction en conflit de doublon détecté dans le compte de destination
+     * @returns {Promise<{moved:string[], conflicts:Array<{transactionId:string, existingTransaction:Object}>}|null>}
+     *          null si le backend est injoignable ou le compte de destination inconnu
+     */
+    async moveBankTransactions(transactionIds, targetAccountId, resolutions) {
+      return fetchJsonOrNull('/bank-import/transactions/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transactionIds,
+          targetAccountId,
+          resolutions: resolutions || undefined
+        })
+      });
+    },
+
+    /**
      * Force l'import d'une transaction marquée comme doublon.
      * @returns {Promise<void>}
      */

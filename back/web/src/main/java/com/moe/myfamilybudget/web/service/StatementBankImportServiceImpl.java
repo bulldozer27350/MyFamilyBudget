@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import com.moe.myfamilybudget.api.controller.ImportBancaireApi;
 import com.moe.myfamilybudget.api.model.BankTransactionSplitDto;
 import com.moe.myfamilybudget.api.model.ImportBankTransactionsRequestDto;
+import com.moe.myfamilybudget.api.model.MoveBankTransactionsRequestDto;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCategoryRequestDto;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCommentRequestDto;
 import com.moe.myfamilybudget.api.model.UpdateBankImportLigneRequestDto;
@@ -241,6 +242,28 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : déplace une
+     * sélection de transactions vers un autre compte ; voir la javadoc de
+     * {@link BankPointageUseCase#moveTransactionsToAccount} pour le détail de la réponse
+     * ({@code moved}/{@code conflicts}) et des résolutions de conflit ({@code merge}/{@code abandon}/
+     * {@code force}).
+     */
+    @Override
+    public ResponseEntity<Object> moveBankTransactions(MoveBankTransactionsRequestDto body) {
+        if (body == null || body.getTransactionIds() == null || body.getTargetAccountId() == null
+                || body.getTargetAccountId().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Transactions ou compte de destination manquant."));
+        }
+        try {
+            Map<String, Object> result = bankPointageUseCase.moveTransactionsToAccount(
+                    body.getTransactionIds(), body.getTargetAccountId(), body.getResolutions());
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @Override

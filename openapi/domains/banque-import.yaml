@@ -412,6 +412,39 @@ paths:
           description: Transaction non trouvee
 
 
+  /bank-import/transactions/move:
+    post:
+      summary: >
+        Deplace une selection de transactions vers un autre compte (CPT-10, document 35, section 3.3) :
+        correction, pas un import - le compte de destination peut etre actif ou clos, aucun blocage
+        serveur (l'avertissement sur un compte clos est porte par l'IHM, qui connait deja le statut des
+        comptes affiches). La detection de doublon existante est relancee, scopee au compte de
+        destination : une transaction candidate en conflit sans resolution fournie (ou avec une valeur
+        non reconnue) n'est pas deplacee et apparait dans "conflicts" de la reponse, pour que l'IHM
+        demande un choix puis rejoue l'appel avec "resolutions" complete.
+      operationId: moveBankTransactions
+      tags:
+        - Import Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBankTransactionsRequestDto'
+      responses:
+        '200':
+          description: >
+            Resultat du deplacement : "moved" (identifiants effectivement deplaces ou fusionnes) et
+            "conflicts" (liste de {"transactionId", "existingTransaction"} pour les transactions en
+            attente d'une resolution).
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Compte de destination inconnu ou absent
+
+
   /bank-import/rules/recalculate:
     post:
       summary: Reapplique les regles aux transactions non categorisees
@@ -925,6 +958,34 @@ components:
           type: string
           nullable: true
           description: Commentaire libre (CPT-09) ; chaîne vide ou absente pour effacer le commentaire existant
+
+
+    MoveBankTransactionsRequestDto:
+      type: object
+      required: [transactionIds, targetAccountId]
+      properties:
+        transactionIds:
+          type: array
+          items:
+            type: string
+          description: Identifiants des transactions a deplacer (CPT-10) ; les identifiants inconnus sont ignores silencieusement
+        targetAccountId:
+          type: string
+          description: Compte de destination, actif ou clos
+        resolutions:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: string
+            enum: [merge, abandon, force]
+          description: >
+            Resolution a appliquer par transaction en conflit de doublon detecte dans le compte de
+            destination (document 35, section 3.3) : cle = identifiant de la transaction deplacee, valeur
+            = "merge" (la ligne deplacee est supprimee, la ligne deja presente est conservee, son
+            commentaire complete par celui de la ligne deplacee s'il etait vide), "abandon" (le
+            deplacement de cette transaction n'a pas lieu) ou "force" (le deplacement a lieu quand meme,
+            les deux lignes coexistent). Absente ou sans entree pour une transaction en conflit : cette
+            transaction n'est pas deplacee et apparait dans "conflicts" de la reponse.
 
 
     ImportBankTransactionsRequestDto:

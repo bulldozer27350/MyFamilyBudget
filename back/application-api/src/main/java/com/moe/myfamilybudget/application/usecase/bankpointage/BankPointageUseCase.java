@@ -115,6 +115,38 @@ public interface BankPointageUseCase {
     void setBankTransactionComment(String txId, String comment);
 
     /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : déplace une
+     * sélection de transactions vers un autre compte, actif ou clos (correction, pas un import — aucun
+     * blocage serveur sur un compte clos : l'avertissement est porté par l'IHM, qui connaît déjà le statut
+     * des comptes affichés). La détection de doublon existante est relancée, scopée au compte de
+     * destination : toute transaction candidate dont la date/libellé/montant correspond déjà à une
+     * transaction du compte de destination est un conflit, résolu par {@code resolutions} (clé :
+     * identifiant de la transaction déplacée ; valeur : {@code "merge"} — la transaction déplacée est
+     * supprimée, celle déjà présente dans le compte de destination est conservée, son commentaire complété
+     * par celui de la transaction déplacée si son propre commentaire était vide — {@code "abandon"} — rien
+     * ne change pour cette transaction — ou {@code "force"} — le déplacement a lieu quand même, les deux
+     * lignes coexistent dans le compte de destination).
+     *
+     * <p>Une transaction en conflit sans résolution fournie (ou avec une valeur non reconnue) n'est pas
+     * déplacée et apparaît dans la clé {@code "conflicts"} de la réponse, pour que l'IHM demande un choix
+     * puis rejoue l'appel avec {@code resolutions} complété.
+     *
+     * @param transactionIds  identifiants des transactions à déplacer ; les identifiants absents ou
+     *                        inconnus sont ignorés silencieusement
+     * @param targetAccountId compte de destination
+     * @param resolutions     résolution par transaction en conflit (voir ci-dessus) ; {@code null} ou
+     *                        absence d'entrée pour une transaction en conflit : aucune résolution fournie
+     * @return map avec les clés {@code "moved"} (identifiants effectivement déplacés ou fusionnés, dans
+     *         cet ordre) et {@code "conflicts"} (liste de maps {@code transactionId}/{@code
+     *         existingTransaction}, cette dernière au même format que {@link #forceImportBankTransaction})
+     * @throws IllegalArgumentException si {@code targetAccountId} est vide ou désigne un compte inconnu
+     * @throws IllegalStateException    si la gestion des comptes n'est pas disponible (câblage antérieur à
+     *                                   CPT-04, qui n'implémentait pas encore cette fonctionnalité)
+     */
+    Map<String, Object> moveTransactionsToAccount(List<String> transactionIds, String targetAccountId,
+            Map<String, String> resolutions);
+
+    /**
      * Ajoute une ligne (catégorie ou règle).
      *
      * @throws IllegalArgumentException si {@code listKey} ne désigne aucune liste connue

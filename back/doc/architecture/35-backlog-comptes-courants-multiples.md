@@ -108,8 +108,8 @@ destination clos ou non — c'est une correction, pas un import) :
   ligne quasi identique y existe déjà, trois choix sont proposés à l'utilisateur :
   - **Fusionner** : la ligne déplacée est supprimée ; la ligne déjà présente dans le compte de
     destination est conservée (catégorie, ventilation, commentaire), sauf si son commentaire est
-    vide et que la ligne déplacée en a un, auquel cas ce commentaire est repris. *(Comportement par
-    défaut proposé — à ajuster en conception détaillée de `CPT-10` si besoin.)*
+    vide et que la ligne déplacée en a un, auquel cas ce commentaire est repris. *(Confirmé et
+    implémenté tel quel à `CPT-10`.)*
   - **Abandonner** : le déplacement n'a pas lieu, rien ne change.
   - **Forcer l'import** : le déplacement a lieu quand même, les deux lignes coexistent sciemment
     dans le compte de destination.
@@ -185,7 +185,7 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
 |---|---|---|---|
 | CPT-08 | MyFamilyBudget | Suppression définitive d'une transaction, autorisée quel que soit le statut du compte (`DELETE /bank-import/transactions/{txId}`, `DefaultBankPointageUseCase#deleteTransaction`). Correction de périmètre à la conception : contrairement à `CPT-07`, pas de nouveau port côté `bank-pointage` — la suppression se représente nativement dans `BankImportModel` (il suffit de retirer la transaction de `transactions()`), et `JpaBankStore.rewrite()` préserve déjà `account_id` à travers une réécriture complète (`CPT-04B`). Passe donc par `BankImportCommandService#modifyBankImport`, comme `unlinkPendingOperation` : désassocie au passage toute opération en attente qui référençait la transaction (`linkedTxId`, repassée en statut `pending`) et retire la transaction des rapprochements qui la citaient (`MatchingLinkModel.txIds()`), pour ne jamais laisser de référence vers une transaction disparue. Confirmation simple côté IHM (`ConfirmDialog`) avant suppression. | 🟢 Fait |
 | CPT-09 | bank-pointage + MyFamilyBudget | Champ `comment` optionnel sur une transaction, éditable quel que soit le statut du compte. Contrairement à `account_id` (CPT-02/CPT-04B), ce champ fait partie de `BankImportModel.BankTransactionModel` (nouveau composant en dernière position, constructeurs télescopés rétrocompatibles) : colonne `bank_transaction.comment` (TEXT, nullable) côté `bank-pointage`, transportée directement par `BankRelationalMapper` (aucune préservation particulière à travers `JpaBankStore#rewrite`, à la différence de CPT-02). Côté MyFamilyBudget : `PUT /bank-import/transactions/{txId}/comment` (`DefaultBankPointageUseCase#setBankTransactionComment`, même schéma que `updateBankTransactionSplits`, 404 si transaction inconnue), champ propagé dans l'export/import JSON complet (`OverviewMapper#toBankImportDto`/`toBankImportModel`, `BankTransactionDto.comment`) pour éviter toute perte silencieuse au format de sauvegarde. IHM : champ texte libre sous le libellé dans le tableau de catégorisation (vue Import), sauvegarde à la perte de focus. | 🟢 Fait |
-| CPT-10 | bank-pointage + MyFamilyBudget | Action « Déplacer vers un autre compte » (3.3) : dédoublonnage par compte scopé, avertissement si destination close (annuler/confirmer), choix fusionner/abandonner/forcer en cas de doublon détecté. | 🟡 |
+| CPT-10 | bank-pointage + MyFamilyBudget | Action « Déplacer vers un autre compte » (3.3) : dédoublonnage par compte scopé, avertissement si destination close (annuler/confirmer), choix fusionner/abandonner/forcer en cas de doublon détecté. Côté `bank-pointage` : `BankReader#findTransactionsByAccount` (méthode par défaut, nouveau port de lecture minimal — pas d'écriture supplémentaire, `BankWriter#assignAccountToTransactions` de `CPT-07` suffit) et `BankImportCalculationService#findMoveConflicts` (réutilise la clé de déduplication existante, désormais scopée au compte de destination plutôt que globale) + nouveau modèle `TransactionMoveConflictModel`. Côté MyFamilyBudget : `POST /bank-import/transactions/move` (`MoveBankTransactionsRequestDto` : `transactionIds`, `targetAccountId`, `resolutions` optionnel par transaction en conflit), `DefaultBankPointageUseCase#moveTransactionsToAccount` — les transactions sans conflit (ou résolues en `force`) sont rattachées via `assignAccountToTransactions` (écriture ciblée, pas de verrou du silo complet) ; celles résolues en `merge` sont supprimées via `BankImportCommandService#modifyBankImport`, même nettoyage des opérations en attente liées et des rapprochements que `CPT-08`. Une transaction en conflit sans résolution fournie n'est pas déplacée et remonte dans `conflicts` de la réponse, pour que l'IHM demande le choix puis rejoue l'appel. IHM (vue Import) : bouton « 📤 Déplacer » par transaction (portée volontairement limitée à une transaction à la fois pour cette première version — l'API accepte déjà une liste), sélection du compte cible (actif ou clos, avertissement si clos), puis dialogue de résolution si un conflit est renvoyé. | 🟢 Fait |
 
 ### D — Opérations en cours
 
@@ -208,8 +208,8 @@ Hors périmètre à ce stade (aucun ne modélise de solde de compte courant aujo
   simulation par compte. La scission complète est volontairement exclue de ce chantier ; à
   reprendre, dans un document dédié, seulement si un besoin réel se confirme après usage du solde
   agrégé.
-- Comportement exact de « Fusionner » (3.3) : défini par défaut en section 3.3, à confirmer ou
-  affiner au moment de la conception détaillée de `CPT-10`.
+- ~~Comportement exact de « Fusionner » (3.3)~~ : confirmé et implémenté tel que défini en section
+  3.3 (`CPT-10`, livré).
 - Un compte peut-il être rattaché à plusieurs devises/banques distinctes ? Hors périmètre explicite
   (une devise unique, l'euro, reste supposée partout ailleurs dans MFB).
 - Faut-il exposer un solde par compte sur la Vue d'ensemble (`11-domaine-overview.md`) ? À statuer

@@ -103,6 +103,21 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         return transactionAccountIds.get(transactionId);
     }
 
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : equivalent en
+     * memoire de {@code JpaBankStore#findTransactionsByAccount}, pour les tests de deplacement de
+     * transaction vers un autre compte.
+     */
+    @Override
+    public List<BankImportModel.BankTransactionModel> findTransactionsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        return bankImport.transactions().stream()
+                .filter(t -> accountId.equals(transactionAccountIds.get(t.id())))
+                .toList();
+    }
+
     @Override
     public void replace(BankImportModel bankImport) {
         this.bankImport = bankImport != null ? bankImport : emptyImport();
