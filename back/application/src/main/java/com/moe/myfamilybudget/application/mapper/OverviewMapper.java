@@ -812,7 +812,11 @@ public class OverviewMapper {
                         t.getType(),
                         t.getAmount(),
                         t.getCategoryId(),
-                        t.getSplits() != null ? t.getSplits().stream().map(s -> new BankImportModel.BankTransactionSplitModel(s.getId(), s.getCategoryId(), s.getAmount(), s.getLabel())).collect(Collectors.toList()) : List.of()
+                        t.getSplits() != null ? t.getSplits().stream().map(s -> new BankImportModel.BankTransactionSplitModel(s.getId(), s.getCategoryId(), s.getAmount(), s.getLabel())).collect(Collectors.toList()) : List.of(),
+                        // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+                        // absence du champ dans un export antérieur à CPT-09 traitée comme "" (normalisation déjà
+                        // assurée par le constructeur canonique de BankTransactionModel).
+                        t.getComment()
                 ))
                 .collect(Collectors.toList()) : List.of();
         List<BankImportModel.CategoryModel> categories = dto.getCategories() != null ? dto.getCategories().stream()
@@ -860,6 +864,8 @@ public class OverviewMapper {
             dto.setType(t.type());
             dto.setAmount(t.amount());
             dto.setCategoryId(t.categoryId());
+            // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4)
+            dto.setComment(t.comment());
             if (t.splits() != null && !t.splits().isEmpty()) {
                 dto.setSplits(t.splits().stream().map(s -> {
                     BankTransactionSplitDto sdto = new BankTransactionSplitDto();

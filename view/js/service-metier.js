@@ -1344,6 +1344,23 @@ function deps() {
   }
 
   /**
+   * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : met à
+   * jour le commentaire libre d'une transaction bancaire, quel que soit le statut (actif/clos) du
+   * compte auquel elle est rattachée, au même titre que la catégorisation. Sans effet si
+   * l'identifiant est inconnu.
+   * @param {string} txId - ID de la transaction
+   * @param {string} comment - Commentaire libre (chaîne vide pour l'effacer)
+   */
+  function setBankTransactionComment(txId, comment) {
+    const currentData = loadFullData();
+    if (!currentData.bankImport?.transactions) return;
+    currentData.bankImport.transactions = currentData.bankImport.transactions.map(t =>
+      t.id === txId ? { ...t, comment: comment || "" } : t
+    );
+    saveFullData(currentData);
+  }
+
+  /**
    * Force l'import d'une transaction marquée comme doublon.
    * @param {Object} tx - Transaction à importer
    */
@@ -1984,6 +2001,7 @@ function deps() {
     setBankImportTransactionCategory,
     updateBankTransactionSplits,
     deleteBankTransaction,
+    setBankTransactionComment,
     forceImportBankTransaction,
     importBankTransactions,
     subscribeBankImport

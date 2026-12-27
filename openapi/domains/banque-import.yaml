@@ -384,6 +384,34 @@ paths:
           description: Categorie de transaction mise a jour
 
 
+  /bank-import/transactions/{txId}/comment:
+    put:
+      summary: >
+        Met a jour le commentaire libre d'une transaction bancaire (CPT-09, document 35, section 3.4) :
+        editable quel que soit le statut (actif/clos) du compte auquel elle est rattachee, au meme
+        titre que la categorisation.
+      operationId: setBankTransactionComment
+      tags:
+        - Import Bancaire
+      parameters:
+        - name: txId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBankTransactionCommentRequestDto'
+      responses:
+        '200':
+          description: Commentaire de transaction mis a jour
+        '404':
+          description: Transaction non trouvee
+
+
   /bank-import/rules/recalculate:
     post:
       summary: Reapplique les regles aux transactions non categorisees
@@ -887,6 +915,16 @@ components:
           type: string
           nullable: true
           description: Mot-clé pour créer ou mettre à jour une règle de catégorisation (optionnel)
+
+
+    SetBankTransactionCommentRequestDto:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          nullable: true
+          description: Commentaire libre (CPT-09) ; chaîne vide ou absente pour effacer le commentaire existant
 
 
     ImportBankTransactionsRequestDto:

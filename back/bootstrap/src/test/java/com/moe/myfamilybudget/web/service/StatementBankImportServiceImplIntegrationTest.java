@@ -15,6 +15,7 @@ import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculatio
 import com.moe.myfamilybudget.api.model.ImportBankTransactionsRequestDto;
 import com.moe.myfamilybudget.api.model.ReconcilePendingOperations200Response;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCategoryRequestDto;
+import com.moe.myfamilybudget.api.model.SetBankTransactionCommentRequestDto;
 import com.moe.myfamilybudget.api.model.UpdateBankImportLigneRequestDto;
 import com.moe.myfamilybudget.application.mapper.PointageMapper;
 import com.moe.myfamilybudget.application.mapper.StatementBankImportMapper;
@@ -375,5 +376,43 @@ class StatementBankImportServiceImplIntegrationTest {
         ResponseEntity<Void> noopResp = service.deleteBankTransaction("inconnu");
         assertThat(noopResp.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(bankStore.getBankImport().transactions()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("CPT-09 (document 35) : setBankTransactionComment met à jour le commentaire sans affecter les autres champs")
+    void testSetBankTransactionCommentUpdatesCommentOnly() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionSplitModel split = new BankImportModel.BankTransactionSplitModel(
+                "s1", "cat_a", new java.math.BigDecimal("-20.00"), "part A");
+        BankImportModel.BankTransactionModel tx1 = new BankImportModel.BankTransactionModel(
+                "tx1", "2026-02-01", "BILLET SNCF PARIS", "", new java.math.BigDecimal("-45.00"), "cat_transport",
+                java.util.List.of(split));
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(tx1), current.pendingOperations(), current.matchings()
+        ));
+
+        SetBankTransactionCommentRequestDto body = new SetBankTransactionCommentRequestDto();
+        body.setComment("A vérifier au retour du voyage");
+        ResponseEntity<Void> resp = service.setBankTransactionComment("tx1", body);
+        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
+
+        BankImportModel.BankTransactionModel updated = bankStore.getBankImport().transactions().get(0);
+        assertThat(updated.comment()).isEqualTo("A vérifier au retour du voyage");
+        assertThat(updated.categoryId()).isEqualTo("cat_transport");
+        assertThat(updated.splits()).hasSize(1);
+
+        // Effacement du commentaire : chaîne vide, pas null.
+        SetBankTransactionCommentRequestDto clearBody = new SetBankTransactionCommentRequestDto();
+        clearBody.setComment(null);
+        ResponseEntity<Void> clearResp = service.setBankTransactionComment("tx1", clearBody);
+        assertThat(clearResp.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions().get(0).comment()).isEqualTo("");
+
+        // Identifiant inconnu : 404.
+        SetBankTransactionCommentRequestDto unknownBody = new SetBankTransactionCommentRequestDto();
+        unknownBody.setComment("peu importe");
+        ResponseEntity<Void> notFoundResp = service.setBankTransactionComment("inconnu", unknownBody);
+        assertThat(notFoundResp.getStatusCode().value()).isEqualTo(404);
     }
 }

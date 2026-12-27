@@ -123,6 +123,8 @@ public class StatementBankImportMapper {
         } else {
             map.put("splits", Collections.emptyList());
         }
+        // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4)
+        map.put("comment", model.comment());
         return map;
     }
 
@@ -178,6 +180,8 @@ public class StatementBankImportMapper {
         String type = (String) map.getOrDefault("type", "");
         BigDecimal amount = toBigDecimal(map.get("amount"));
         String categoryId = (String) map.getOrDefault("categoryId", "");
+        // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4)
+        String comment = (String) map.getOrDefault("comment", "");
 
         List<BankImportModel.BankTransactionSplitModel> splits = Collections.emptyList();
         if (map.get("splits") instanceof List<?> list) {
@@ -192,7 +196,7 @@ public class StatementBankImportMapper {
             }).collect(Collectors.toList());
         }
 
-        return new BankImportModel.BankTransactionModel(id, date, label, type, amount, categoryId, splits);
+        return new BankImportModel.BankTransactionModel(id, date, label, type, amount, categoryId, splits, comment);
     }
 
     public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model) {

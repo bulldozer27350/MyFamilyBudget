@@ -105,6 +105,16 @@ public interface BankPointageUseCase {
     void deleteTransaction(String txId);
 
     /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : met à
+     * jour le commentaire libre d'une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée, au même titre que la catégorisation. {@code null} ou vide
+     * efface le commentaire existant.
+     *
+     * @throws BankLigneNotFoundException si {@code txId} ne désigne aucune transaction connue
+     */
+    void setBankTransactionComment(String txId, String comment);
+
+    /**
      * Ajoute une ligne (catégorie ou règle).
      *
      * @throws IllegalArgumentException si {@code listKey} ne désigne aucune liste connue

@@ -1352,6 +1352,32 @@
       }
     };
 
+    // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // commentaire libre d'une transaction, éditable quel que soit le statut (actif/clos) du
+    // compte, au même titre que la catégorisation. Sauvegarde à la perte de focus du champ
+    // (onBlur), même logique de mise à jour optimiste / resynchronisation en cas d'échec que
+    // setTransactionCategory.
+    const updateTransactionComment = async (txId, comment) => {
+      const trimmed = (comment || "").trim();
+      setTxPageData(prev => prev ? {
+        ...prev,
+        transactions: (prev.transactions || []).map(t => t.id === txId ? { ...t, comment: trimmed } : t)
+      } : prev);
+      try {
+        await BudgetApi.setBankTransactionComment(txId, trimmed);
+      } catch (error) {
+        console.error("Erreur lors de la mise à jour du commentaire:", error);
+        try {
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
+            txSort.key, txSort.dir, selectedAccountId || null);
+          setTxPageData(result);
+        } catch (reloadError) {
+          console.error("Erreur lors de la resynchronisation après échec:", reloadError);
+        }
+      }
+    };
+
     // CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
     // suppression définitive d'une transaction, autorisée quel que soit le statut (actif/clos)
     // du compte. Déclenchée après confirmation (ConfirmDialog), jamais directement par le bouton.
@@ -1996,7 +2022,25 @@
               fontFamily: "'IBM Plex Mono', monospace"
             }
           }, eurExact(s.amount)));
-        })))), /*#__PURE__*/React.createElement("td", {
+        }))), /*#__PURE__*/React.createElement("input", {
+          type: "text",
+          defaultValue: t.comment || "",
+          placeholder: "Commentaire…",
+          title: "Commentaire (CPT-09, document 35)",
+          onBlur: e => updateTransactionComment(t.id, e.target.value),
+          style: {
+            display: "block",
+            width: "100%",
+            marginTop: 4,
+            fontSize: 11,
+            fontStyle: "italic",
+            color: C?.inkSoft || "#6B7278",
+            border: "none",
+            borderBottom: `1px dashed ${C?.line || "#DED6C4"}`,
+            background: "transparent",
+            padding: "2px 0"
+          }
+        })), /*#__PURE__*/React.createElement("td", {
           style: {
             padding: "7px",
             textAlign: "right",

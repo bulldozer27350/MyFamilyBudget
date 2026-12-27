@@ -212,6 +212,9 @@ paths:
   /bank-import/transactions/{txId}/category:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1category'
 
+  /bank-import/transactions/{txId}/comment:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1comment'
+
   /bank-import/rules/recalculate:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1rules~1recalculate'
 
@@ -784,6 +787,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BankTransactionSplitDto'
+        comment:
+          type: string
+          nullable: true
+          description: Commentaire libre (CPT-09, document 35, section 3.4)
 
     BankImportDto:
       type: object

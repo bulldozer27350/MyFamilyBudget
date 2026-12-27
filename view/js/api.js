@@ -1444,6 +1444,44 @@
     },
 
     /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * met à jour le commentaire libre d'une transaction bancaire, quel que soit le statut
+     * (actif/clos) du compte auquel elle est rattachée, au même titre que la catégorisation.
+     * @param {string} txId - Identifiant de la transaction
+     * @param {string} comment - Commentaire libre (chaîne vide pour l'effacer)
+     * @returns {Promise<void>}
+     */
+    async setBankTransactionComment(txId, comment) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/transactions/' + encodeURIComponent(txId) + '/comment';
+        const body = { comment: comment || '' };
+        try {
+          const res = await safeFetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (res && res.ok) {
+            app().BankImportService.setBankTransactionComment(txId, comment);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec mise à jour du commentaire de transaction sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'PUT',
+            url,
+            body,
+            description: 'Import bancaire — commentaire d\'une transaction'
+          });
+        }
+      }
+      return Promise.resolve(app().BankImportService.setBankTransactionComment(txId, comment));
+    },
+
+    /**
      * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
      * supprime définitivement une transaction bancaire, quel que soit le statut (actif/clos) du
      * compte auquel elle est rattachée. Opération destructive, sans corbeille ni état

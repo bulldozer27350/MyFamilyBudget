@@ -448,6 +448,56 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         });
     }
 
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : même
+     * schéma que {@link #updateBankTransactionSplits}, le commentaire faisant lui aussi partie de
+     * {@link BankImportModel.BankTransactionModel}.
+     */
+    @Override
+    public void setBankTransactionComment(String txId, String comment) {
+        String normalizedComment = comment != null ? comment : "";
+
+        // SILO-213 (lot B, etape b2) : lecture, controle et ecriture sous le verrou du silo Banque.
+        bankImportCommandService.modifyBankImport(current -> {
+            List<BankImportModel.BankTransactionModel> currentTxs = current.transactions();
+
+            int txIndex = -1;
+            for (int i = 0; i < currentTxs.size(); i++) {
+                if (currentTxs.get(i).id().equals(txId)) {
+                    txIndex = i;
+                    break;
+                }
+            }
+            if (txIndex == -1) {
+                throw new BankLigneNotFoundException("Transaction bancaire introuvable : " + txId);
+            }
+
+            BankImportModel.BankTransactionModel existingTx = currentTxs.get(txIndex);
+            BankImportModel.BankTransactionModel updatedTx = new BankImportModel.BankTransactionModel(
+                    existingTx.id(),
+                    existingTx.date(),
+                    existingTx.label(),
+                    existingTx.type(),
+                    existingTx.amount(),
+                    existingTx.categoryId(),
+                    existingTx.splits(),
+                    normalizedComment
+            );
+
+            List<BankImportModel.BankTransactionModel> updatedTxs = new ArrayList<>(currentTxs);
+            updatedTxs.set(txIndex, updatedTx);
+
+            return BankImportChange.write(new BankImportModel(
+                    current.columnMapping(),
+                    current.categories(),
+                    current.rules(),
+                    updatedTxs,
+                    current.pendingOperations(),
+                    current.matchings()
+            ), null);
+        });
+    }
+
     @Override
     public Map<String, Object> addBankImportLigne(String listKey, Map<String, Object> row) {
         if ("categories".equals(listKey)) {

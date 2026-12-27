@@ -20,6 +20,7 @@ import com.moe.myfamilybudget.api.controller.ImportBancaireApi;
 import com.moe.myfamilybudget.api.model.BankTransactionSplitDto;
 import com.moe.myfamilybudget.api.model.ImportBankTransactionsRequestDto;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCategoryRequestDto;
+import com.moe.myfamilybudget.api.model.SetBankTransactionCommentRequestDto;
 import com.moe.myfamilybudget.api.model.UpdateBankImportLigneRequestDto;
 import com.moe.myfamilybudget.application.error.DataParsingException;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankLigneNotFoundException;
@@ -221,6 +222,24 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
             return ResponseEntity.badRequest().build();
         }
         bankPointageUseCase.setBankImportTransactionCategory(txId, body.getCategoryId(), body.getRuleKeyword());
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * commentaire libre d'une transaction, éditable quel que soit le statut (actif/clos) du compte
+     * auquel elle est rattachée, au même titre que la catégorisation.
+     */
+    @Override
+    public ResponseEntity<Void> setBankTransactionComment(String txId, SetBankTransactionCommentRequestDto body) {
+        if (body == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            bankPointageUseCase.setBankTransactionComment(txId, body.getComment());
+        } catch (BankLigneNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.ok().build();
     }
 
