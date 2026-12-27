@@ -936,6 +936,30 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         });
     }
 
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : voir la
+     * javadoc de {@link BankPointageUseCase#changePendingOperationAccount}. Même validation du compte
+     * cible que {@link #moveTransactionsToAccount} (CPT-10), sans détection de doublon ni calcul de
+     * conflit : délègue directement à {@link BankImportCommandService#assignAccountToPendingOperations}
+     * (CPT-11B).
+     */
+    @Override
+    public void changePendingOperationAccount(List<String> pendingOperationIds, String targetAccountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        if (accountStore == null) {
+            throw new IllegalStateException("Gestion des comptes non disponible");
+        }
+        if (targetAccountId == null || targetAccountId.isBlank()) {
+            throw new IllegalArgumentException("Compte cible inconnu : " + targetAccountId);
+        }
+        accountStore.findById(targetAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("Compte cible inconnu : " + targetAccountId));
+
+        bankImportCommandService.assignAccountToPendingOperations(pendingOperationIds, targetAccountId);
+    }
+
     @Override
     public Map<String, Object> importPendingCB(
             List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate) {

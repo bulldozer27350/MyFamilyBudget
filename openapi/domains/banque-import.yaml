@@ -587,6 +587,30 @@ paths:
           description: Deliee
 
 
+  /pending-operations/reassign-account:
+    post:
+      summary: >
+        Reaffecte une selection d'operations en cours vers un autre compte (CPT-11C, document 35,
+        section 3.5) : backend seul, sans IHM - action "Changer de compte cible" exposee ici pour
+        consommation future par la vue Pointage (CPT-11D). Aucune detection de doublon relancee,
+        a la difference du deplacement d'une transaction (CPT-10) : absente du besoin de
+        reaffectation d'une operation en attente.
+      operationId: changePendingOperationAccount
+      tags:
+        - Operations en cours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePendingOperationAccountRequestDto'
+      responses:
+        '200':
+          description: Operations en attente reaffectees
+        '400':
+          description: Compte de destination inconnu ou absent
+
+
   /pending-operations/import-cb:
     post:
       summary: Importe des operations CB differees depuis un releve CSV
@@ -986,6 +1010,22 @@ components:
             deplacement de cette transaction n'a pas lieu) ou "force" (le deplacement a lieu quand meme,
             les deux lignes coexistent). Absente ou sans entree pour une transaction en conflit : cette
             transaction n'est pas deplacee et apparait dans "conflicts" de la reponse.
+
+
+    ChangePendingOperationAccountRequestDto:
+      type: object
+      required: [pendingOperationIds, targetAccountId]
+      properties:
+        pendingOperationIds:
+          type: array
+          items:
+            type: string
+          description: >
+            Identifiants des operations en attente a reaffecter (CPT-11C) ; les identifiants
+            absents ou inconnus sont ignores silencieusement
+        targetAccountId:
+          type: string
+          description: Compte de destination, actif ou clos
 
 
     ImportBankTransactionsRequestDto:

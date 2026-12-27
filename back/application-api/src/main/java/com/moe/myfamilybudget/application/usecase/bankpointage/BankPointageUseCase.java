@@ -201,6 +201,23 @@ public interface BankPointageUseCase {
      */
     void unlinkPendingOperation(String operationId);
 
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * réaffecte une sélection d'opérations en attente vers un autre compte (backend seul, action «
+     * Changer de compte cible » appelée depuis la vue Pointage à CPT-11D) ; délègue à
+     * {@code BankWriter#assignAccountToPendingOperations} (CPT-11B) via le command service. Contrairement à
+     * {@link #moveTransactionsToAccount}, aucune détection de doublon n'est relancée : absente du besoin
+     * de réaffectation d'une opération en attente (section 3.5).
+     *
+     * @param pendingOperationIds identifiants des opérations en attente à réaffecter ; les identifiants
+     *                            absents ou inconnus sont ignorés silencieusement
+     * @param targetAccountId     compte de destination, actif ou clos
+     * @throws IllegalArgumentException si {@code targetAccountId} est vide ou désigne un compte inconnu
+     * @throws IllegalStateException    si la gestion des comptes n'est pas disponible (câblage antérieur à
+     *                                   CPT-04, qui n'implémentait pas encore cette fonctionnalité)
+     */
+    void changePendingOperationAccount(List<String> pendingOperationIds, String targetAccountId);
+
     /** Importe des opérations CB en attente depuis des lignes brutes déjà découpées en colonnes. */
     Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate);
 

@@ -128,4 +128,23 @@ public class BankImportCommandService implements BankImportModifier {
             return null;
         });
     }
+
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : rattache
+     * les operations en attente designees au compte courant {@code accountId} (action « Changer de compte
+     * cible »). Meme gabarit que {@link #assignAccountToTransactions} (CPT-07), mais pas d'exposition sur
+     * {@link BankImportModifier} : contrairement a la synchronisation Enable Banking pour les transactions,
+     * aucun appelant hors application n'a besoin de reaffecter une operation en attente sans dependre de
+     * ce module.
+     */
+    public void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(UPDATE_SILOS);
+            bankWriter.assignAccountToPendingOperations(pendingOperationIds, accountId);
+            return null;
+        });
+    }
 }

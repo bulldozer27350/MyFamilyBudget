@@ -42,6 +42,12 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
      * provisions ci-dessus.
      */
     private final Map<String, String> transactionAccountIds = new HashMap<>();
+    /**
+     * CPT-11A/CPT-11B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * equivalent en memoire de la colonne {@code account_id} de {@code bank_pending_operation} cote reel,
+     * meme principe que {@link #transactionAccountIds} cote transactions (CPT-07).
+     */
+    private final Map<String, String> pendingOperationAccountIds = new HashMap<>();
     private BankImportModel bankImport = emptyImport();
 
     @Override
@@ -115,6 +121,49 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         }
         return bankImport.transactions().stream()
                 .filter(t -> accountId.equals(transactionAccountIds.get(t.id())))
+                .toList();
+    }
+
+    /**
+     * CPT-11B : equivalent en memoire de {@code JpaBankStore#assignAccountToPendingOperations} — memes
+     * regles que {@link #assignAccountToTransactions} cote transactions (identifiants absents de l'import
+     * courant : ignores silencieusement).
+     */
+    @Override
+    public void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        Set<String> knownIds = bankImport.pendingOperations().stream()
+                .map(BankImportModel.PendingOperationModel::id)
+                .collect(Collectors.toSet());
+        boolean any = false;
+        for (String pendingOperationId : pendingOperationIds) {
+            if (knownIds.contains(pendingOperationId)) {
+                pendingOperationAccountIds.put(pendingOperationId, accountId);
+                any = true;
+            }
+        }
+        if (any) {
+            events.add(new BankImportMutatedEvent("assignAccountToPendingOperations"));
+        }
+    }
+
+    /** Compte rattache a une operation en attente (par {@link #assignAccountToPendingOperations}), {@code null} si aucun. */
+    public String pendingOperationAccountIdOf(String pendingOperationId) {
+        return pendingOperationAccountIds.get(pendingOperationId);
+    }
+
+    /**
+     * CPT-11A : equivalent en memoire de {@code JpaBankStore#findPendingOperationsByAccount}.
+     */
+    @Override
+    public List<BankImportModel.PendingOperationModel> findPendingOperationsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        return bankImport.pendingOperations().stream()
+                .filter(op -> accountId.equals(pendingOperationAccountIds.get(op.id())))
                 .toList();
     }
 
