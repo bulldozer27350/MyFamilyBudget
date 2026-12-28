@@ -126,6 +126,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/BudgetDataDto'
 
+  /budget/import/analyze:
+    post:
+      summary: Analyse une sauvegarde avant import, sans rien ecrire (CPT-21B)
+      operationId: analyzeBudgetImport
+      tags:
+        - SauvegardeComptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetDataDto'
+      responses:
+        '200':
+          description: Points a trancher avant import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetImportAnalysisDto'
+
+  /budget/import/confirm:
+    post:
+      summary: Importe une sauvegarde selon les choix de comptes, tout ou rien (CPT-21B)
+      operationId: confirmBudgetImport
+      tags:
+        - SauvegardeComptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetImportConfirmRequestDto'
+      responses:
+        '200':
+          description: Import reussi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetDataDto'
+        '400':
+          description: Choix invalide ou manquant, aucune ecriture
+
   /budget/reset:
     post:
       summary: Reinitialise l'ensemble des donnees
@@ -802,6 +844,49 @@ components:
             écriture sur `POST /api/v1/budget/import` à la condition que l'identifiant désigne un
             compte déjà existant (CPT-21A, document 35, section 3.8) ; sinon ignoré sans erreur
             (voir `CPT-21B`, non livré).
+
+    BudgetImportUnknownAccountDto:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        transactionCount:
+          type: integer
+        pendingOperationCount:
+          type: integer
+
+    BudgetImportAnalysisDto:
+      type: object
+      properties:
+        unknownAccounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetImportUnknownAccountDto'
+        fallbackAccountRequired:
+          type: boolean
+        unassignedTransactionCount:
+          type: integer
+        unassignedPendingOperationCount:
+          type: integer
+
+    BudgetImportConfirmRequestDto:
+      type: object
+      required:
+        - budget
+      properties:
+        budget:
+          $ref: '#/components/schemas/BudgetDataDto'
+        accountIdsToImport:
+          type: array
+          items:
+            type: string
+          description: Comptes inconnus a creer ; les autres sont ignores avec leurs lignes.
+        fallbackAccountId:
+          type: string
+          nullable: true
+          description: Compte des lignes sans compte.
 
     BankImportDto:
       type: object
