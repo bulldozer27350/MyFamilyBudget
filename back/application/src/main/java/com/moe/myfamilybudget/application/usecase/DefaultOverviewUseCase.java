@@ -145,7 +145,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
     private static OverviewResultModel toApplicationModel(
             com.moe.myfamilybudget.application.model.OverviewResultModel model) {
         if (model == null) {
-            return new OverviewResultModel(null, null, null, false, 0, null, null, null, null, null, null, null, null);
+            return new OverviewResultModel(null, null, null, false, 0, null, null, null, null, null, null, null, null, null);
         }
         return new OverviewResultModel(
                 model.years(),
@@ -154,6 +154,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
                 model.useConstantEuros(),
                 model.retireYear(),
                 model.pivotBalance(),
+                model.pivotDate(),
                 model.patrimoineActuel(),
                 model.fluxNetActuel(),
                 model.retireCharges(),

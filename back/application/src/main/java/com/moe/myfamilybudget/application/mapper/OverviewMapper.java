@@ -228,6 +228,7 @@ public class OverviewMapper {
         dto.setUseConstantEuros(model.useConstantEuros());
         dto.setRetireYear(model.retireYear());
         dto.setPivotBalance(model.pivotBalance());
+        dto.setPivotDate(model.pivotDate());
         dto.setPatrimoineActuel(model.patrimoineActuel());
         dto.setFluxNetActuel(model.fluxNetActuel());
         dto.setRetireCharges(model.retireCharges());

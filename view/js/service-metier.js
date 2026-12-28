@@ -160,6 +160,7 @@ function deps() {
       useConstantEuros,
       retireYear,
       pivotBalance: computePivotBalance(data),
+      pivotDate: data?.settings?.pivotDate || null,
       patrimoineActuel: (data?.placements || []).reduce((s, p) => s + (Number(p.balance) || 0), 0),
       fluxNetActuel: ((cashflow || []).find(c => c.year === new Date().getFullYear()) || cashflow[0] || {}).net || 0,
       retireCharges,

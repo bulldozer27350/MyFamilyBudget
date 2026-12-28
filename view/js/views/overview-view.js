@@ -17,7 +17,8 @@
     calculateDetailedFinancialTimeline,
     projectPlacementBalanceAt,
     projectLoanCrdToDate,
-    classifyAllocation
+    classifyAllocation,
+    withRetainedBalance
   } = exports.calculateDetailedFinancialTimeline ? exports : window.BudgetApp || {};
   const {
     SectionCard,
@@ -925,6 +926,7 @@
     retireYear,
     patrimoine,
     pivotBalance,
+    pivotDate,
     retireCharges,
     totalPensions,
     retirePatrimoine,
@@ -932,16 +934,18 @@
     financialOnlyRente,
     openHelp
   }) {
+    // CPT-20D-5 : tous les blocs de la page partent du solde retenu par le modèle de lecture.
+    const viewData = useMemo(() => withRetainedBalance(data, pivotBalance, pivotDate), [data, pivotBalance, pivotDate]);
+    const retainedBalanceLabel = pivotDate ? `Solde réel au ${new Date(pivotDate + 'T12:00:00').toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    })}` : "Solde réel des comptes";
     const handleExportPatrimoinePDF = () => {
-      const pivotLabel = pivotBalance !== null ? data.settings.pivotDate ? `Solde réel au ${new Date(data.settings.pivotDate + 'T12:00:00').toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      })}` : "Solde réel (Date Pivot)" : "Trésorerie de départ";
-      exportPatrimoineReportPDF(data, {
+      exportPatrimoineReportPDF(viewData, {
         patrimoineActuel,
         pivotBalance,
-        pivotLabel
+        pivotLabel: pivotBalance !== null ? retainedBalanceLabel : "Trésorerie de départ"
       });
     };
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
@@ -964,21 +968,16 @@
       }
     }, (() => {
       if (pivotBalance !== null) {
-        const pivotLabel = data.settings.pivotDate ? `Solde réel au ${new Date(data.settings.pivotDate + 'T12:00:00').toLocaleDateString('fr-FR', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        })}` : "Solde réel (Date Pivot)";
         return /*#__PURE__*/React.createElement(KPI, {
-          label: pivotLabel,
+          label: retainedBalanceLabel,
           value: eur(pivotBalance),
           accent: C?.pine || "#2F5D50",
-          sub: "📌 Date Pivot active"
+          sub: pivotDate ? "📌 Date Pivot active" : "Cumul des comptes à ce jour"
         });
       }
       return /*#__PURE__*/React.createElement(KPI, {
         label: "Trésorerie de départ",
-        value: eur(data?.settings.startBalance),
+        value: eur(viewData?.settings.startBalance),
         accent: C?.pine || "#2F5D50"
       });
     })(), /*#__PURE__*/React.createElement(KPI, {
@@ -997,18 +996,18 @@
       title: "Trésorerie disponible cumulée, Passif & Patrimoine Net",
       subtitle: "Total des avoirs bruts, passif restant (crédits), patrimoine net réel et trésorerie dispo. Zoom molette et glisser-déposer horizontal."
     }, /*#__PURE__*/React.createElement(InteractiveTreasuryChart, {
-      data: data,
+      data: viewData,
       years: years,
       height: 350,
       useConstantEuros: useConstantEuros
     })), /*#__PURE__*/React.createElement(ProjectedTransfersCard, {
-      data: data,
+      data: viewData,
       years: years,
       useConstantEuros: useConstantEuros
     }), /*#__PURE__*/React.createElement(LoansSummaryCard, {
-      data: data
+      data: viewData
     }), /*#__PURE__*/React.createElement(RealEstateCard, {
-      data: data
+      data: viewData
     }), /*#__PURE__*/React.createElement(FIREGaugeCard, {
       retireYear: retireYear,
       retirePatrimoine: retirePatrimoine,
@@ -1022,7 +1021,7 @@
       retireCharges: retireCharges,
       openHelp: openHelp
     }), /*#__PURE__*/React.createElement(AssetAllocationCard, {
-      data: data,
+      data: viewData,
       openHelp: openHelp
     }), /*#__PURE__*/React.createElement(SectionCard, {
       title: "Patrimoine placé — 3 scénarios",

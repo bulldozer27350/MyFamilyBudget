@@ -104,6 +104,7 @@ public class OverviewCalculationService {
             useConstantEuros,
             retireYear,
             parameters.pivotBalance(),
+            parameters.pivotDate(),
             patrimoineActuel,
             fluxNetActuel,
             retireCharges,

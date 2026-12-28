@@ -179,5 +179,6 @@ class DefaultOverviewUseCaseTest {
         var result = useCase.getOverview(false);
 
         assertEquals(0, BigDecimal.valueOf(2500).compareTo(result.pivotBalance()));
+        assertEquals("2026-06-30", result.pivotDate());
     }
 }

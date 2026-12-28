@@ -18,6 +18,7 @@ public record OverviewResultModel(
     boolean useConstantEuros,
     int retireYear,
     BigDecimal pivotBalance,
+    String pivotDate,
     BigDecimal patrimoineActuel,
     BigDecimal fluxNetActuel,
     BigDecimal retireCharges,

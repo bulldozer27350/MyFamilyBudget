@@ -156,6 +156,7 @@ public final class OverviewInputFactory {
                 retireYear,
                 t.inflationRate(),
                 pivotBalance,
+                resolvePivotDate(t),
                 currentYear,
                 useConstantEuros);
 
@@ -200,6 +201,17 @@ public final class OverviewInputFactory {
             return null;
         }
         return TreasuryInputFactory.resolvePivotBalance(t);
+    }
+
+    /**
+     * Date pivot retenue pour {@link #computePivotBalance} (CPT-20D-5) : celle du cumul des comptes
+     * s'il est utilisé, sinon la date pivot globale de la Trésorerie. {@code null} si aucune date
+     * n'est saisie (le cumul est alors arrêté à la date du jour).
+     */
+    private static String resolvePivotDate(TreasuryInputFactory.Sources t) {
+        return t.accountsBalance() != null
+                ? t.accountsBalance().pivotDate()
+                : t.tresorerieSettings().pivotDate();
     }
 
     private static TaxInputFactory.Sources taxSources(TreasuryInputFactory.Sources t) {

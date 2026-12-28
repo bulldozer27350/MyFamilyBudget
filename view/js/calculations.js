@@ -248,6 +248,28 @@
     const sum = transactions.filter(t => t.date && t.date <= pivotDate).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     return base + sum;
   }
+  /**
+   * CPT-20D-5 : remplace, dans une copie des données d'affichage, les réglages globaux de solde
+   * par le solde et la date pivot retenus par le modèle de lecture (cumul des comptes courants).
+   * Le mode "manual" fait de ce solde la base telle quelle, sans y rajouter les transactions.
+   * Les données d'origine ne sont pas modifiées : la copie ne doit jamais être enregistrée.
+   * @param {Object} data Données complètes
+   * @param {number|null} pivotBalance Solde retenu ; s'il est absent, data est rendu inchangé
+   * @param {string|null} pivotDate Date pivot retenue, absente si le cumul est arrêté à ce jour
+   * @returns {Object}
+   */
+  function withRetainedBalance(data, pivotBalance, pivotDate) {
+    if (!data || pivotBalance === null || pivotBalance === undefined) return data;
+    return {
+      ...data,
+      settings: {
+        ...data.settings,
+        startBalance: Number(pivotBalance) || 0,
+        pivotDate: pivotDate || "",
+        pivotMode: "manual"
+      }
+    };
+  }
   function latestTransactionDate(data) {
     const transactions = (data?.bankImport || {}).transactions || [];
     if (transactions.length === 0) return null;
@@ -1773,6 +1795,7 @@
   exports.computeRetirementProjection = computeRetirementProjection;
   exports.pensionIncomeRows = pensionIncomeRows;
   exports.computePivotBalance = computePivotBalance;
+  exports.withRetainedBalance = withRetainedBalance;
   exports.latestTransactionDate = latestTransactionDate;
   exports.calculateDetailedFinancialTimeline = calculateDetailedFinancialTimeline;
   exports.projectLoanCrdToDate = projectLoanCrdToDate;

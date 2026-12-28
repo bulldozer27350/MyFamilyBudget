@@ -238,6 +238,25 @@ const { BudgetApi } = sandbox.window.BudgetApp;
   }
   console.log("✓ Full budget export/import/reset OK");
 
+  console.log("Testing withRetainedBalance (CPT-20D-5)...");
+  const { withRetainedBalance, computePivotBalance } = sandbox.window.BudgetApp;
+  const source = {
+    settings: { startBalance: 100, pivotDate: "2026-01-31", pivotMode: "auto" },
+    bankImport: { transactions: [{ date: "2026-01-10", amount: 50 }] }
+  };
+  const dated = withRetainedBalance(source, 2500, "2026-06-30");
+  if (computePivotBalance(dated) !== 2500 || dated.settings.pivotDate !== "2026-06-30") {
+    throw new Error("Le cumul daté doit remplacer les réglages globaux");
+  }
+  const undated = withRetainedBalance(source, 2500, null);
+  if (undated.settings.startBalance !== 2500 || computePivotBalance(undated) !== null) {
+    throw new Error("Sans date pivot, le cumul doit devenir le solde de départ");
+  }
+  if (withRetainedBalance(source, null, null) !== source || source.settings.startBalance !== 100) {
+    throw new Error("Les données d'origine ne doivent pas être modifiées");
+  }
+  console.log("✓ Solde retenu par le modèle de lecture OK");
+
   console.log("\nALL API TESTS PASSED SUCCESSFULLY! 🎉");
 })().catch(err => {
   console.error("TEST FAILED:", err);

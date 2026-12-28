@@ -49,6 +49,11 @@ components:
           type: integer
         pivotBalance:
           type: number
+        pivotDate:
+          type: string
+          description: >-
+            Date pivot (AAAA-MM-JJ) retenue pour pivotBalance, absente ou nulle si aucune
+            date pivot n'est saisie (cumul des comptes arrete a la date du jour).
         patrimoineActuel:
           type: number
         fluxNetActuel:
