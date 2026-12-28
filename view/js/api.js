@@ -74,13 +74,18 @@
    * @param {string} path Chemin relatif à API_BASE_URL (ex: '/overview')
    * @param {Function} fallbackFn Fonction synchrone retournant les données du service JS local
    * @param {string} [query] Query string éventuelle (ex: '?useConstantEuros=true')
+   * @param {Function} [onBackend] Appelée avec le JSON quand c'est bien le serveur qui a répondu
    * @returns {Promise<Object>}
    */
-  async function fetchJsonOrFallback(path, fallbackFn, query = '') {
+  async function fetchJsonOrFallback(path, fallbackFn, query = '', onBackend = null) {
     if (typeof fetch !== 'undefined') {
       try {
         const res = await fetch(API_BASE_URL + path + query);
-        if (res.ok) return await res.json();
+        if (res.ok) {
+          const json = await res.json();
+          if (onBackend) onBackend(json);
+          return json;
+        }
         if (isJsFallbackDisabled()) {
           throw new Error('Backend a répondu ' + res.status + ' pour ' + path);
         }
@@ -175,7 +180,8 @@
      * @returns {Promise<Object>} modèle de lecture de la Vue d'ensemble
      */
     async getVueDensemble(options) {
-      return fetchJsonOrFallback('/overview', () => app().OverviewService.buildOverview(options));
+      return fetchJsonOrFallback('/overview', () => app().OverviewService.buildOverview(options), '',
+        model => app().BudgetStore?.rememberRetainedBalance?.(model));
     },
 
     /**
@@ -2350,6 +2356,7 @@
      */
     async importJSON(jsonData) {
       const data = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+      app().BudgetStore.forgetRetainedBalance?.();
       app().BudgetStore.setData(data);
       if (typeof fetch !== 'undefined') {
         try {
@@ -2372,6 +2379,7 @@
      */
     async resetData() {
       const defaultData = JSON.parse(JSON.stringify(app().DEFAULT_DATA || {}));
+      app().BudgetStore.forgetRetainedBalance?.();
       app().BudgetStore.setData(defaultData);
       if (typeof fetch !== 'undefined') {
         try {

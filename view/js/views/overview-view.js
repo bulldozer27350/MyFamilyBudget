@@ -927,6 +927,7 @@
     patrimoine,
     pivotBalance,
     pivotDate,
+    lastKnownAt,
     retireCharges,
     totalPensions,
     retirePatrimoine,
@@ -941,11 +942,13 @@
       month: 'short',
       year: 'numeric'
     })}` : "Solde réel des comptes";
+    // CPT-20G : hors ligne, le solde affiché est le dernier reçu du serveur, et il faut le dire.
+    const lastKnownNotice = lastKnownAt ? `Dernière valeur connue, reçue le ${new Date(lastKnownAt).toLocaleDateString('fr-FR')}` : null;
     const handleExportPatrimoinePDF = () => {
       exportPatrimoineReportPDF(viewData, {
         patrimoineActuel,
         pivotBalance,
-        pivotLabel: pivotBalance !== null ? retainedBalanceLabel : "Trésorerie de départ"
+        pivotLabel: pivotBalance !== null ? lastKnownNotice ? `${retainedBalanceLabel} (${lastKnownNotice.toLowerCase()})` : retainedBalanceLabel : "Trésorerie de départ"
       });
     };
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
@@ -972,7 +975,7 @@
           label: retainedBalanceLabel,
           value: eur(pivotBalance),
           accent: C?.pine || "#2F5D50",
-          sub: pivotDate ? "📌 Date Pivot active" : "Cumul des comptes à ce jour"
+          sub: lastKnownNotice || (pivotDate ? "📌 Date Pivot active" : "Cumul des comptes à ce jour")
         });
       }
       return /*#__PURE__*/React.createElement(KPI, {

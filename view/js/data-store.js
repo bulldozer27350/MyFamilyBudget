@@ -6,6 +6,8 @@
 
   const STORAGE_KEY = exports.STORAGE_KEY || "budget_familial_data_v1";
   const CONSTANT_EUROS_KEY = "budget_familial_constant_euros";
+  // CPT-20G : dernier cumul des comptes reçu du serveur, hors du jeu de données (jamais exporté).
+  const RETAINED_BALANCE_KEY = "budget_familial_retained_balance";
 
   // Canal Broadcast pour la synchronisation multi-onglets / multi-fenêtres
   let broadcastChannel = null;
@@ -103,6 +105,39 @@
     getStatus() {
       return statusMessage;
     },
+    /**
+     * Mémorise le solde et la date pivot reçus du serveur avec la Vue d'ensemble, pour le mode
+     * hors ligne. Un modèle sans solde efface la valeur précédente, devenue caduque.
+     */
+    rememberRetainedBalance(model) {
+      if (typeof model?.pivotBalance !== "number") {
+        this.forgetRetainedBalance();
+        return;
+      }
+      try {
+        localStorage.setItem(RETAINED_BALANCE_KEY, JSON.stringify({
+          pivotBalance: model.pivotBalance,
+          pivotDate: model.pivotDate || null,
+          receivedAt: new Date().toISOString()
+        }));
+      } catch (e) {
+        console.warn("Impossible de mémoriser le dernier solde connu", e);
+      }
+    },
+    getRetainedBalance() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(RETAINED_BALANCE_KEY));
+        return typeof cached?.pivotBalance === "number" ? cached : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    /* À appeler quand le jeu de données est remplacé : l'ancien solde ne lui correspond plus. */
+    forgetRetainedBalance() {
+      try {
+        localStorage.removeItem(RETAINED_BALANCE_KEY);
+      } catch (e) {}
+    },
     setData(newData) {
       const normalize = getNormalizeFn();
       state = normalize(newData);
@@ -177,6 +212,7 @@
       reader.onload = ev => {
         try {
           const parsed = JSON.parse(ev.target.result);
+          this.forgetRetainedBalance();
           this.setData(parsed);
           if (typeof fetch !== "undefined") {
             const apiBase = window.API_BASE_URL || '/api/v1';
@@ -206,6 +242,7 @@
     },
     resetData() {
       const defaultData = getDefaultData();
+      this.forgetRetainedBalance();
       this.setData(defaultData);
       if (typeof fetch !== "undefined") {
         const apiBase = window.API_BASE_URL || '/api/v1';

@@ -257,6 +257,27 @@ const { BudgetApi } = sandbox.window.BudgetApp;
   }
   console.log("✓ Solde retenu par le modèle de lecture OK");
 
+  console.log("Testing last known balance offline (CPT-20G)...");
+  const { BudgetStore } = sandbox.window.BudgetApp;
+  sandbox.fetch = async () => ({ ok: true, status: 200, json: async () => ({ pivotBalance: 4321, pivotDate: "2026-06-30" }) });
+  await BudgetApi.getVueDensemble({});
+  sandbox.fetch = async () => { throw new Error("hors ligne"); };
+  const offline = await BudgetApi.getVueDensemble({});
+  if (offline.pivotBalance !== 4321 || offline.pivotDate !== "2026-06-30" || !offline.lastKnownAt) {
+    throw new Error("Hors ligne, le dernier cumul reçu du serveur doit être repris");
+  }
+  BudgetStore.rememberRetainedBalance({ pivotBalance: null });
+  if ((await BudgetApi.getVueDensemble({})).lastKnownAt !== null) {
+    throw new Error("Un modèle serveur sans solde doit effacer la valeur mémorisée");
+  }
+  BudgetStore.rememberRetainedBalance({ pivotBalance: 4321 });
+  await BudgetApi.resetData();
+  if (BudgetStore.getRetainedBalance() !== null) {
+    throw new Error("La réinitialisation doit effacer la valeur mémorisée");
+  }
+  delete sandbox.fetch;
+  console.log("✓ Dernier solde connu hors ligne OK");
+
   console.log("\nALL API TESTS PASSED SUCCESSFULLY! 🎉");
 })().catch(err => {
   console.error("TEST FAILED:", err);

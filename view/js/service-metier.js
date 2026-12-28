@@ -126,11 +126,16 @@ function deps() {
       BudgetStore,
       computeFinancialProjections,
       computePivotBalance,
-      computeRetirementProjection
+      computeRetirementProjection,
+      withRetainedBalance
     } = deps();
 
     const data = BudgetStore.getData();
-    const projections = computeFinancialProjections(data, useConstantEuros);
+    // CPT-20G : les comptes n'existent que côté serveur, on repart du dernier cumul qu'il a donné.
+    const lastKnown = BudgetStore.getRetainedBalance?.() || null;
+    const projections = computeFinancialProjections(lastKnown
+      ? withRetainedBalance(data, lastKnown.pivotBalance, lastKnown.pivotDate)
+      : data, useConstantEuros);
     const { years, cashflow, patrimoine } = projections;
 
     const retireYear = (Number(data?.settings?.birthYear) || 0) + (Number(data?.settings?.retireAge) || 0);
@@ -159,8 +164,9 @@ function deps() {
       patrimoine,
       useConstantEuros,
       retireYear,
-      pivotBalance: computePivotBalance(data),
-      pivotDate: data?.settings?.pivotDate || null,
+      pivotBalance: lastKnown ? lastKnown.pivotBalance : computePivotBalance(data),
+      pivotDate: lastKnown ? lastKnown.pivotDate : data?.settings?.pivotDate || null,
+      lastKnownAt: lastKnown ? lastKnown.receivedAt : null,
       patrimoineActuel: (data?.placements || []).reduce((s, p) => s + (Number(p.balance) || 0), 0),
       fluxNetActuel: ((cashflow || []).find(c => c.year === new Date().getFullYear()) || cashflow[0] || {}).net || 0,
       retireCharges,
