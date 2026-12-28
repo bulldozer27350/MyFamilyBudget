@@ -178,4 +178,42 @@
         <dropTable cascadeConstraints="true" tableName="settings"/>
     </changeSet>
 
+    <!--
+        CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7,
+        branche feature/comptes-courants-multiples) : reprise unique des reglages globaux de
+        Tresorerie (table cashflow_settings, singleton, depot myfamilybudget-domain-treasury) sur
+        le compte "Compte principal" (table account, depot myfamilybudget-domain-bank-pointage,
+        colonnes additives de CPT-20B). Cette copie ne peut vivre ni dans bank-pointage-core ni dans
+        treasury-core, chacun des deux silos etant sans visibilite sur le schema de l'autre (meme
+        principe que la copie pass2026/passGrowthRate de R-51 ci-dessus) : elle releve de
+        MyFamilyBudget, seul a connaitre les deux.
+
+        startBalance (cashflow_settings) sert aujourd'hui une double fonction cote Tresorerie selon
+        pivotMode (voir view/js/views/settings-view.js) : solde initial en mode "auto", solde a la
+        date pivot en mode "manual" - un seul champ pour les deux usages. Le modele Account (CPT-20B)
+        distingue ces deux reglages (initialBalance / balanceAtPivotDate) : pour ne perdre aucune
+        information et reproduire a l'identique le comportement actuel quel que soit le pivotMode en
+        vigueur, startBalance est copie dans les deux colonnes.
+
+        Garde de non-ecrasement (comme R-51 "uniquement la ou celle-ci est encore vide") : ne joue
+        que si le Compte principal existe deja (cree par CPT-02 uniquement s'il y avait des donnees a
+        migrer) et que ses 4 reglages de solde sont encore tous NULL - une saisie posterieure a
+        CPT-20C sur ce compte, ou une execution precedente de ce changeSet, n'est jamais ecrasee.
+    -->
+    <changeSet author="CPT-20C" id="cpt-20c-reprise-reglages-solde-compte-principal">
+        <sql>
+            UPDATE account
+            SET initial_balance = (SELECT s.start_balance FROM cashflow_settings s ORDER BY s.id ASC LIMIT 1),
+                pivot_date = (SELECT s.pivot_date FROM cashflow_settings s ORDER BY s.id ASC LIMIT 1),
+                pivot_mode = (SELECT s.pivot_mode FROM cashflow_settings s ORDER BY s.id ASC LIMIT 1),
+                balance_at_pivot_date = (SELECT s.start_balance FROM cashflow_settings s ORDER BY s.id ASC LIMIT 1)
+            WHERE account.id = 'compte-principal'
+              AND account.initial_balance IS NULL
+              AND account.pivot_date IS NULL
+              AND account.pivot_mode IS NULL
+              AND account.balance_at_pivot_date IS NULL
+              AND EXISTS (SELECT 1 FROM cashflow_settings);
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

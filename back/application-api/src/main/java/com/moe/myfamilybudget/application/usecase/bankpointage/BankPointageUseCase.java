@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.application.usecase.bankpointage;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -326,4 +327,17 @@ public interface BankPointageUseCase {
      * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
      */
     void reopenAccount(String accountId);
+
+    /**
+     * CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * renseigne en une seule fois les 4 réglages de solde d'un compte (solde initial, date pivot,
+     * mode pivot, solde à la date pivot) — remplacement complet, jamais de mise à jour partielle
+     * ({@link com.moe.myfamilybudget.domain.bankpointage.port.AccountStore#updateBalanceSettings}).
+     * Un argument {@code null} efface le réglage existant. Aucune validation de cohérence entre
+     * {@code pivotMode} et les champs qu'il active : laissée à l'écran de saisie (vue Import).
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void updateAccountBalanceSettings(String accountId, BigDecimal initialBalance, String pivotDate,
+            String pivotMode, BigDecimal balanceAtPivotDate);
 }

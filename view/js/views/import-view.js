@@ -746,12 +746,45 @@
     onRename,
     onCloseAccount,
     onReopenAccount,
+    onUpdateBalanceSettings,
     onClose
   }) {
     const [newLabel, setNewLabel] = useState("");
     const [renamingId, setRenamingId] = useState(null);
     const [renameLabel, setRenameLabel] = useState("");
     const [confirmCloseId, setConfirmCloseId] = useState(null);
+    // CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // settingsOpenId = identifiant du compte dont le panneau de réglages de solde est déplié ;
+    // settingsDraft = brouillon local des 4 champs pendant l'édition (initialisé depuis le compte
+    // à l'ouverture du panneau, perdu si on referme sans enregistrer).
+    const [settingsOpenId, setSettingsOpenId] = useState(null);
+    const [settingsDraft, setSettingsDraft] = useState(null);
+
+    const toggleBalanceSettings = a => {
+      if (settingsOpenId === a.id) {
+        setSettingsOpenId(null);
+        setSettingsDraft(null);
+        return;
+      }
+      setSettingsOpenId(a.id);
+      setSettingsDraft({
+        initialBalance: a.initialBalance ?? "",
+        pivotDate: a.pivotDate || "",
+        pivotMode: a.pivotMode || "auto",
+        balanceAtPivotDate: a.balanceAtPivotDate ?? ""
+      });
+    };
+    const submitBalanceSettings = () => {
+      if (!settingsDraft) return;
+      onUpdateBalanceSettings(settingsOpenId, {
+        initialBalance: settingsDraft.initialBalance === "" ? null : Number(settingsDraft.initialBalance),
+        pivotDate: settingsDraft.pivotDate || null,
+        pivotMode: settingsDraft.pivotMode || null,
+        balanceAtPivotDate: settingsDraft.balanceAtPivotDate === "" ? null : Number(settingsDraft.balanceAtPivotDate)
+      });
+      setSettingsOpenId(null);
+      setSettingsDraft(null);
+    };
 
     const sorted = useMemo(() => [...(accounts || [])].sort((a, b) =>
       (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
@@ -822,8 +855,9 @@
         flexDirection: "column",
         gap: 8
       }
-    }, sorted.map(a => /*#__PURE__*/React.createElement("div", {
-      key: a.id,
+    }, sorted.map(a => /*#__PURE__*/React.createElement(React.Fragment, {
+      key: a.id
+    }, /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         alignItems: "center",
@@ -871,7 +905,12 @@
       size: "xs",
       disabled: busy,
       onClick: () => startRename(a)
-    }, "✏ Renommer"), a.status === "CLOS" ? /*#__PURE__*/React.createElement(Button, {
+    }, "✏ Renommer"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => toggleBalanceSettings(a)
+    }, "⚙ Solde"), a.status === "CLOS" ? /*#__PURE__*/React.createElement(Button, {
       variant: "secondary",
       size: "xs",
       disabled: busy,
@@ -881,7 +920,77 @@
       size: "xs",
       disabled: busy,
       onClick: () => setConfirmCloseId(a.id)
-    }, "🔒 Clôturer")))))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+    }, "🔒 Clôturer"))), settingsOpenId === a.id && settingsDraft && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        padding: "10px 12px",
+        marginTop: -4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderTop: "none",
+        borderBottomLeftRadius: radius?.sm || 7,
+        borderBottomRightRadius: radius?.sm || 7,
+        background: C?.panelAlt || "#EFEAE0"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12, color: C?.sub || "#6B6558" }
+    }, "Réglages de solde — solde initial utilisé en mode automatique, solde à la date pivot utilisé en mode manuel (voir aussi Paramètres > Comportement pour les anciens réglages globaux, repris une seule fois sur ce compte)."),
+    /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Solde initial (mode automatique)", /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.01",
+      value: settingsDraft.initialBalance,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, initialBalance: e.target.value })),
+      style: { width: 120, border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Date pivot (AAAA-MM-DD)", /*#__PURE__*/React.createElement("input", {
+      type: "date",
+      value: settingsDraft.pivotDate,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, pivotDate: e.target.value })),
+      style: { border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 14, fontSize: fontSize?.base || 13 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 4 }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "radio",
+      name: `pivotMode-${a.id}`,
+      checked: settingsDraft.pivotMode === "auto",
+      onChange: () => setSettingsDraft(prev => ({ ...prev, pivotMode: "auto" }))
+    }), "Automatique"), /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 4 }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "radio",
+      name: `pivotMode-${a.id}`,
+      checked: settingsDraft.pivotMode === "manual",
+      onChange: () => setSettingsDraft(prev => ({ ...prev, pivotMode: "manual" }))
+    }), "Manuel")),
+    settingsDraft.pivotMode === "manual" && /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Solde à la date pivot", /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.01",
+      value: settingsDraft.balanceAtPivotDate,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, balanceAtPivotDate: e.target.value })),
+      style: { width: 120, border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 8 }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      disabled: busy,
+      onClick: submitBalanceSettings
+    }, "✓ Enregistrer"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      onClick: () => { setSettingsOpenId(null); setSettingsDraft(null); }
+    }, "✕ Annuler"))))))), /*#__PURE__*/React.createElement(ConfirmDialog, {
       open: !!accountToClose,
       title: "Clôturer ce compte",
       message: accountToClose
@@ -1024,6 +1133,22 @@
         const ok = await BudgetApi.reopenAccount(accountId);
         if (!ok) {
           setAccountsManagerError("Échec de la réouverture — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    // CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // réglages de solde par compte (solde initial, date pivot, mode pivot, solde à la date pivot).
+    const updateAccountBalanceSettingsAction = async (accountId, settings) => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.updateAccountBalanceSettings(accountId, settings);
+        if (!ok) {
+          setAccountsManagerError("Échec de l'enregistrement des réglages de solde — vérifiez votre connexion et réessayez.");
           return;
         }
         refreshAccounts();
@@ -1517,6 +1642,7 @@
       onRename: renameAccountAction,
       onCloseAccount: closeAccountAction,
       onReopenAccount: reopenAccountAction,
+      onUpdateBalanceSettings: updateAccountBalanceSettingsAction,
       onClose: () => setShowAccountsManager(false)
     }),
     /*#__PURE__*/React.createElement(SectionCard, {

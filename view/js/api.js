@@ -1023,6 +1023,28 @@
     },
 
     /**
+     * CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * renseigne en une seule fois les 4 réglages de solde d'un compte (remplacement complet, jamais
+     * de mise à jour partielle — un champ omis efface le réglage existant côté backend).
+     * @param {string} accountId
+     * @param {{initialBalance?:number|null, pivotDate?:string|null, pivotMode?:'auto'|'manual'|null, balanceAtPivotDate?:number|null}} settings
+     * @returns {Promise<boolean>} true si la mise à jour a abouti (200), false sinon (404/réseau)
+     */
+    async updateAccountBalanceSettings(accountId, settings) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/balance-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initialBalance: settings?.initialBalance ?? null,
+          pivotDate: settings?.pivotDate ?? null,
+          pivotMode: settings?.pivotMode ?? null,
+          balanceAtPivotDate: settings?.balanceAtPivotDate ?? null
+        })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
      * CPT-11D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
      * réaffecte une sélection d'opérations en attente vers un autre compte, actif ou clos
      * (action « Changer de compte cible »). Même principe que {@link getAccounts}/

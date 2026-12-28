@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.application.usecase;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1347,11 +1348,25 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
         }
     }
 
+    @Override
+    public void updateAccountBalanceSettings(String accountId, BigDecimal initialBalance, String pivotDate,
+            String pivotMode, BigDecimal balanceAtPivotDate) {
+        try {
+            accountStore.updateBalanceSettings(accountId, initialBalance, pivotDate, pivotMode, balanceAtPivotDate);
+        } catch (IllegalArgumentException e) {
+            throw new BankLigneNotFoundException("Compte introuvable : " + accountId);
+        }
+    }
+
     private Map<String, Object> toAccountMap(Account account) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", account.id());
         map.put("label", account.label());
         map.put("status", account.status());
+        map.put("initialBalance", account.initialBalance());
+        map.put("pivotDate", account.pivotDate());
+        map.put("pivotMode", account.pivotMode());
+        map.put("balanceAtPivotDate", account.balanceAtPivotDate());
         return map;
     }
 }

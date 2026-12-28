@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.web.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.moe.myfamilybudget.api.controller.ComptesApi;
+import com.moe.myfamilybudget.api.model.AccountBalanceSettingsRequestDto;
 import com.moe.myfamilybudget.api.model.AccountDto;
 import com.moe.myfamilybudget.api.model.CreateAccountRequestDto;
 import com.moe.myfamilybudget.api.model.RenameAccountRequestDto;
@@ -85,11 +87,29 @@ public class AccountServiceImpl implements ComptesApi {
         return ResponseEntity.ok().build();
     }
 
+    @Override
+    public ResponseEntity<Void> updateAccountBalanceSettings(String accountId, AccountBalanceSettingsRequestDto body) {
+        try {
+            bankPointageUseCase.updateAccountBalanceSettings(accountId,
+                    body != null ? body.getInitialBalance() : null,
+                    body != null ? body.getPivotDate() : null,
+                    body != null ? body.getPivotMode() : null,
+                    body != null ? body.getBalanceAtPivotDate() : null);
+        } catch (BankLigneNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
     private AccountDto toDto(Map<String, Object> map) {
         AccountDto dto = new AccountDto();
         dto.setId((String) map.get("id"));
         dto.setLabel((String) map.get("label"));
         dto.setStatus((String) map.get("status"));
+        dto.setInitialBalance((BigDecimal) map.get("initialBalance"));
+        dto.setPivotDate((String) map.get("pivotDate"));
+        dto.setPivotMode((String) map.get("pivotMode"));
+        dto.setBalanceAtPivotDate((BigDecimal) map.get("balanceAtPivotDate"));
         return dto;
     }
 }

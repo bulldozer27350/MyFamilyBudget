@@ -891,6 +891,35 @@ paths:
             type: string
 
 
+  /accounts/{accountId}/balance-settings:
+    put:
+      summary: >
+        Renseigne en une seule fois les 4 reglages de solde d'un compte (solde initial, date pivot,
+        mode pivot, solde a la date pivot), CPT-20C (back/doc/architecture/
+        35-backlog-comptes-courants-multiples.md, section 3.7). Remplacement complet, jamais de mise
+        a jour partielle : un champ absent du corps de la requete efface le reglage existant.
+      operationId: updateAccountBalanceSettings
+      tags:
+        - Comptes
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountBalanceSettingsRequestDto'
+      responses:
+        '200':
+          description: Reglages de solde mis a jour
+        '404':
+          description: Compte introuvable
+
+
   /pointage/provisions/{monthISO}/{budgetLineId}:
     put:
       summary: Bascule ou definit l'etat de provision d'une ligne budgetaire pour un mois
@@ -941,6 +970,27 @@ components:
         status:
           type: string
           enum: [ACTIF, CLOS]
+        initialBalance:
+          type: number
+          nullable: true
+          description: >
+            CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+            solde du compte avant sa toute premiere transaction importee, utilise en mode pivot
+            "auto".
+        pivotDate:
+          type: string
+          nullable: true
+          description: Date pivot du compte (AAAA-MM-DD), CPT-20C.
+        pivotMode:
+          type: string
+          nullable: true
+          enum: [auto, manual]
+          description: CPT-20C.
+        balanceAtPivotDate:
+          type: number
+          nullable: true
+          description: >
+            CPT-20C : solde du compte a sa date pivot, utilise uniquement en mode pivot "manual".
 
     CreateAccountRequestDto:
       type: object
@@ -955,6 +1005,23 @@ components:
       properties:
         label:
           type: string
+
+    AccountBalanceSettingsRequestDto:
+      type: object
+      properties:
+        initialBalance:
+          type: number
+          nullable: true
+        pivotDate:
+          type: string
+          nullable: true
+        pivotMode:
+          type: string
+          nullable: true
+          enum: [auto, manual]
+        balanceAtPivotDate:
+          type: number
+          nullable: true
 
     UpdateBankImportLigneRequestDto:
       type: object
