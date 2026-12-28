@@ -117,6 +117,34 @@ class AccountServiceImplTest {
         assertThat(service.reopenAccount("inconnu").getStatusCode().value()).isEqualTo(404);
     }
 
+    @Test
+    @DisplayName("CPT-22 : clôturer le dernier compte actif en crée un nouveau automatiquement")
+    void testCloseLastActiveAccountCreatesNewOne() {
+        String accountId = service.createAccount(labelDto("Livret A")).getBody().getId();
+
+        ResponseEntity<Void> closeResponse = service.closeAccount(accountId);
+        assertThat(closeResponse.getStatusCode().is2xxSuccessful()).isTrue();
+
+        List<AccountDto> accounts = service.getAccounts().getBody();
+        assertThat(accounts).hasSize(2);
+        assertThat(accounts.stream().filter(a -> a.getId().equals(accountId)).findFirst().orElseThrow().getStatus())
+                .isEqualTo(Account.STATUS_CLOS);
+        AccountDto autoCreated = accounts.stream().filter(a -> !a.getId().equals(accountId)).findFirst().orElseThrow();
+        assertThat(autoCreated.getStatus()).isEqualTo(Account.STATUS_ACTIF);
+        assertThat(autoCreated.getLabel()).isEqualTo("Nouveau compte courant");
+    }
+
+    @Test
+    @DisplayName("CPT-22 : clôturer un compte alors qu'un autre reste actif n'en crée aucun nouveau")
+    void testCloseAccountKeepsOthersUntouchedWhenAnotherStaysActive() {
+        String toClose = service.createAccount(labelDto("Livret A")).getBody().getId();
+        service.createAccount(labelDto("Compte joint"));
+
+        service.closeAccount(toClose);
+
+        assertThat(service.getAccounts().getBody()).hasSize(2);
+    }
+
     private CreateAccountRequestDto labelDto(String label) {
         CreateAccountRequestDto dto = new CreateAccountRequestDto();
         dto.setLabel(label);

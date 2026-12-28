@@ -78,6 +78,13 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
     /** Compte cree par le backfill de CPT-02, repli pour les lignes sans compte connu (CPT-12C). */
     private static final String DEFAULT_ACCOUNT_ID = "compte-principal";
 
+    /**
+     * CPT-22 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.2) : libelle
+     * du compte cree automatiquement quand la cloture du dernier compte actif n'en laisserait plus
+     * aucun.
+     */
+    private static final String AUTO_CREATED_ACCOUNT_LABEL = "Nouveau compte courant";
+
     private final BankReader bankReader;
     private final BankTransactionPageReader bankTransactionPageReader;
     private final BudgetReader budgetReader;
@@ -1336,6 +1343,21 @@ public class DefaultBankPointageUseCase implements BankPointageUseCase {
             accountStore.close(accountId);
         } catch (IllegalArgumentException e) {
             throw new BankLigneNotFoundException("Compte introuvable : " + accountId);
+        }
+        ensureAtLeastOneActiveAccount();
+    }
+
+    /**
+     * CPT-22 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.2) : il doit
+     * toujours exister au moins un compte actif, pour qu'un import (manuel ou automatique) ait
+     * toujours une cible possible. La clôture elle-même reste toujours autorisée, y compris sur le
+     * dernier compte actif restant ; c'est seulement après coup qu'un nouveau compte actif est créé,
+     * vide et sans réglage de solde (même état qu'une création manuelle, CPT-03/CPT-04).
+     */
+    private void ensureAtLeastOneActiveAccount() {
+        boolean hasActiveAccount = accountStore.findAll().stream().anyMatch(Account::isActif);
+        if (!hasActiveAccount) {
+            accountStore.create(AUTO_CREATED_ACCOUNT_LABEL);
         }
     }
 

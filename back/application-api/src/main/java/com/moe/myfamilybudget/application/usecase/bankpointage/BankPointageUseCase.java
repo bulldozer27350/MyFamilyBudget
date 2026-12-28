@@ -317,6 +317,10 @@ public interface BankPointageUseCase {
      * catégorisation, la ventilation, la suppression ou le commentaire des transactions déjà
      * présentes (section 3.2 du document 35). Un compte clos peut être rouvert.
      *
+     * <p>CPT-22 (section 3.2) : toujours autorisée, y compris sur le dernier compte actif restant ;
+     * dans ce cas, un nouveau compte actif est alors créé automatiquement pour qu'il en reste
+     * toujours au moins un.
+     *
      * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
      */
     void closeAccount(String accountId);
