@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.application.factory;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import com.moe.myfamilybudget.domain.notifications.calculation.BalanceFloorInput;
@@ -73,6 +74,33 @@ public final class NotificationInputFactory {
         }
         return new BalanceFloorInput(floor, openingBalance != null ? openingBalance : BigDecimal.ZERO,
                 imported, pending);
+    }
+
+    /**
+     * Variante CPT-20F (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * le solde de départ est déjà le cumul des comptes courants à la date du jour
+     * ({@link AccountBalanceAggregator#consolidate}), qui intègre à son tour les transactions
+     * qualifiantes de chaque compte (section 3.7 : base automatique ou manuelle + transactions du
+     * compte jusqu'à la date retenue). Contrairement à {@link #balanceFloor(BankImportModel,
+     * BigDecimal, BigDecimal)}, les transactions importées ne sont donc pas réinjectées ici (elles
+     * le seraient en double) : seules les opérations en attente le sont, au même titre que l'autre
+     * variante — {@link AccountBalanceAggregator} ne les connaît pas.
+     *
+     * @param bankImport        import bancaire courant, pour ses seules opérations en attente
+     *         ({@code null} accepté : aucune opération en attente)
+     * @param cumulativeBalance cumul des comptes courants à la date du jour (CPT-20D-1/CPT-20F)
+     * @param floor             seuil plancher configuré ({@code null} si non paramétré)
+     */
+    public static BalanceFloorInput balanceFloorFromAccountsCumul(BankImportModel bankImport,
+            BigDecimal cumulativeBalance, BigDecimal floor) {
+        List<BalanceFloorInput.PendingAmount> pending = new ArrayList<>();
+        if (bankImport != null && bankImport.pendingOperations() != null) {
+            for (PendingOperationModel op : bankImport.pendingOperations()) {
+                pending.add(new BalanceFloorInput.PendingAmount(op.status(), op.amount()));
+            }
+        }
+        return new BalanceFloorInput(floor, cumulativeBalance != null ? cumulativeBalance : BigDecimal.ZERO,
+                Collections.emptyList(), pending);
     }
 
     /**
