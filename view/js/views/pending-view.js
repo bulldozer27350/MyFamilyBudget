@@ -525,18 +525,30 @@
       ? pendingOperations.filter(op => accountIdOf(op) === currentAccountId)
       : pendingOperations;
 
-    const startBalance = Number(sourceData?.settings?.startBalance) || 0;
+    // CPT-20E (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // solde, débits et crédits en cours scopés au seul compte de l'onglet sélectionné — remplace le
+    // calcul agrégé tous comptes de CPT-12B. Repli sur l'ancien calcul global (sourceData.settings,
+    // toutes transactions/opérations confondues) tant qu'aucun onglet de compte n'est résolu
+    // (backend injoignable, aucun compte), même principe de repli que CPT-20D-2/CPT-20D-3. Un compte
+    // qui n'a pas encore ses propres réglages de solde (CPT-20C non saisi pour lui) démarre à 0,
+    // conformément à 3.7 (« Les autres comptes sont à renseigner. »).
+    const accountTransactions = currentAccountId
+      ? transactions.filter(t => accountIdOf(t) === currentAccountId)
+      : transactions;
+    const startBalance = currentAccountId
+      ? (Number(currentAccount?.initialBalance) || 0)
+      : (Number(sourceData?.settings?.startBalance) || 0);
     const cumulTxsMonth = useMemo(() => {
-      return transactions.filter(t => t.date && t.date.slice(0, 7) <= monthISO).reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    }, [transactions, monthISO]);
+      return accountTransactions.filter(t => t.date && t.date.slice(0, 7) <= monthISO).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    }, [accountTransactions, monthISO]);
     const soldeBanque = startBalance + cumulTxsMonth;
     const activePendingDebits = useMemo(() => {
-      return pendingOperations.filter(op => op.status === "pending" && (Number(op.amount) || 0) < 0 && (!op.date || op.date.slice(0, 7) <= monthISO));
-    }, [pendingOperations, monthISO]);
+      return accountOperations.filter(op => op.status === "pending" && (Number(op.amount) || 0) < 0 && (!op.date || op.date.slice(0, 7) <= monthISO));
+    }, [accountOperations, monthISO]);
     const totalDebitsEnCours = activePendingDebits.reduce((s, op) => s + (Number(op.amount) || 0), 0);
     const activePendingCredits = useMemo(() => {
-      return pendingOperations.filter(op => op.status === "pending" && (Number(op.amount) || 0) > 0 && (!op.date || op.date.slice(0, 7) <= monthISO));
-    }, [pendingOperations, monthISO]);
+      return accountOperations.filter(op => op.status === "pending" && (Number(op.amount) || 0) > 0 && (!op.date || op.date.slice(0, 7) <= monthISO));
+    }, [accountOperations, monthISO]);
     const totalCreditsEnAttente = activePendingCredits.reduce((s, op) => s + (Number(op.amount) || 0), 0);
     const soldeDisponibleReel = soldeBanque + totalDebitsEnCours + totalCreditsEnAttente;
     const reliquats = useMemo(() => {
@@ -1655,7 +1667,7 @@
         color: C?.inkSoft || "#6B7278",
         marginTop: space?.xs || 4
       }
-    }, "Les soldes ci-dessous couvrent tous les comptes ; les listes d'opérations, le compte sélectionné.")), /*#__PURE__*/React.createElement("div", {
+    }, "Les soldes et les listes d'opérations ci-dessous portent sur le compte sélectionné.")), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         gap: 12,
