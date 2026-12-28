@@ -798,7 +798,10 @@ components:
           description: >-
             Compte courant auquel la transaction est rattachée (CPT-12A, document 35, section 5).
             Calculé à la lecture à partir de la colonne account_id ; BankImportModel ne porte pas
-            cette notion (voir CPT-04B), donc ce champ n'est jamais consommé en écriture.
+            cette notion (voir CPT-04B). Sur `GET /api/v1/budget` (export complet), consommé en
+            écriture sur `POST /api/v1/budget/import` à la condition que l'identifiant désigne un
+            compte déjà existant (CPT-21A, document 35, section 3.8) ; sinon ignoré sans erreur
+            (voir `CPT-21B`, non livré).
 
     BankImportDto:
       type: object
@@ -825,6 +828,17 @@ components:
             $ref: '#/components/schemas/BankImportRuleDto'
         columnMapping:
           $ref: '#/components/schemas/BankColumnMappingDto'
+        accounts:
+          type: array
+          items:
+            $ref: './openapi/domains/banque-import.yaml#/components/schemas/AccountDto'
+          description: >-
+            Comptes courants (CPT-21A, document 35, section 3.8). Champ additif : absent sur une
+            sauvegarde antérieure à CPT-21A, lue comme une liste vide. En écriture
+            (`POST /api/v1/budget/import`), ne sert aujourd'hui qu'à documenter les comptes de la
+            sauvegarde ; seul `accountId` sur chaque transaction/opération en attente est consommé,
+            et seulement quand il désigne un compte déjà existant (voir `accountId` ci-dessus). La
+            création des comptes inconnus référencés ici est `CPT-21B` (non livré).
 
     PendingOperationDto:
       type: object
@@ -877,7 +891,10 @@ components:
           description: >-
             Compte courant auquel l'opération en attente est rattachée (CPT-12A, document 35,
             section 5). Calculé à la lecture à partir de la colonne account_id ; BankImportModel
-            ne porte pas cette notion (voir CPT-04B), donc ce champ n'est jamais consommé en écriture.
+            ne porte pas cette notion (voir CPT-04B). Sur `GET /api/v1/budget` (export complet),
+            consommé en écriture sur `POST /api/v1/budget/import` à la condition que l'identifiant
+            désigne un compte déjà existant (CPT-21A, document 35, section 3.8) ; sinon ignoré sans
+            erreur (voir `CPT-21B`, non livré).
 
     BankImportRuleDto:
       type: object

@@ -1,11 +1,21 @@
 package com.moe.myfamilybudget.application.snapshot;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.moe.myfamilybudget.api.model.AccountDto;
+import com.moe.myfamilybudget.api.model.BankImportDto;
+import com.moe.myfamilybudget.api.model.BankTransactionDto;
 import com.moe.myfamilybudget.api.model.BudgetDataDto;
+import com.moe.myfamilybudget.api.model.PendingOperationDto;
 import com.moe.myfamilybudget.application.mapper.BudgetFacadeView;
 import com.moe.myfamilybudget.application.mapper.BudgetSnapshotFragments;
 import com.moe.myfamilybudget.application.mapper.OverviewMapper;
@@ -14,8 +24,12 @@ import com.moe.myfamilybudget.application.port.SiloMutationLock;
 import com.moe.myfamilybudget.application.port.TransactionRunner;
 import com.moe.myfamilybudget.application.factory.PatrimoineTransferConverter;
 import com.moe.myfamilybudget.application.settings.ObjectifsSettingsService;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
+import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankSnapshotWriter;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankWriter;
 import com.moe.myfamilybudget.domain.credit.port.LoanReader;
 import com.moe.myfamilybudget.domain.credit.port.LoanSnapshotWriter;
 import com.moe.myfamilybudget.domain.goals.port.GoalReader;
@@ -76,6 +90,7 @@ public class GlobalBudgetSnapshotService {
     private final RetirementReader retirementReader;
     private final TaxReader taxReader;
     private final BankReader bankReader;
+    private final AccountStore accountStore;
     private final LoanReader loanReader;
     private final GoalReader goalReader;
     private final RetirementSnapshotWriter retirementWriter;
@@ -87,6 +102,7 @@ public class GlobalBudgetSnapshotService {
     private final LoanSnapshotWriter loanWriter;
     private final GoalSnapshotWriter goalWriter;
     private final BankSnapshotWriter bankWriter;
+    private final BankWriter bankAccountWriter;
 
     public GlobalBudgetSnapshotService(
             SiloMutationLock siloMutationLock,
@@ -102,6 +118,7 @@ public class GlobalBudgetSnapshotService {
             RetirementReader retirementReader,
             TaxReader taxReader,
             BankReader bankReader,
+            AccountStore accountStore,
             LoanReader loanReader,
             GoalReader goalReader,
             RetirementSnapshotWriter retirementWriter,
@@ -113,6 +130,7 @@ public class GlobalBudgetSnapshotService {
             LoanSnapshotWriter loanWriter,
             GoalSnapshotWriter goalWriter,
             BankSnapshotWriter bankWriter,
+            BankWriter bankAccountWriter,
             TransactionRunner transactionRunner) {
         this.siloMutationLock = siloMutationLock;
         this.transactionRunner = transactionRunner;
@@ -128,6 +146,7 @@ public class GlobalBudgetSnapshotService {
         this.retirementReader = retirementReader;
         this.taxReader = taxReader;
         this.bankReader = bankReader;
+        this.accountStore = accountStore;
         this.loanReader = loanReader;
         this.goalReader = goalReader;
         this.retirementWriter = retirementWriter;
@@ -139,11 +158,14 @@ public class GlobalBudgetSnapshotService {
         this.loanWriter = loanWriter;
         this.goalWriter = goalWriter;
         this.bankWriter = bankWriter;
+        this.bankAccountWriter = bankAccountWriter;
     }
 
     /** Export du budget complet (lecture seule). */
     public BudgetDataDto export() {
-        return overviewMapper.toBudgetDataDto(composeFacadeView());
+        BudgetDataDto dto = overviewMapper.toBudgetDataDto(composeFacadeView());
+        enrichBankImportWithAccounts(dto);
+        return dto;
     }
 
     /**
@@ -168,6 +190,7 @@ public class GlobalBudgetSnapshotService {
                 loanWriter.replace(f.loans());
                 goalWriter.replace(f.goals());
                 bankWriter.replace(f.bankImport());
+                reconcileAccountIdsOnImport(body.getBankImport());
                 objectifsSettingsService.save(f.objectifsParameters());
             }
             return export();
@@ -207,5 +230,92 @@ public class GlobalBudgetSnapshotService {
                 budgetReader.getVariableIncomes(), budgetReader.getVariableOverrides(), bankReader.getBankImport(),
                 patrimoineReader.getAssetCategories(), loanReader.getLoans(), goalReader.getGoals(),
                 objectifsSettingsService.current());
+    }
+
+    /**
+     * CPT-21A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) : ajoute
+     * à l'export la liste des comptes et, sur chaque transaction/opération en attente, le compte
+     * auquel elle est rattachée — même calcul que {@code GET /bank-import} (CPT-12A,
+     * {@code StatementBankImportMapper}), ici appliqué à l'export complet. Fait après coup sur le
+     * DTO déjà construit plutôt que dans {@link BudgetFacadeView}/{@link OverviewMapper}, pour ne pas
+     * donner à ce mapper — partagé avec {@code /overview} et {@code /analyse} — une dépendance à
+     * {@link AccountStore}/{@link BankReader#findTransactionsByAccount}.
+     */
+    private void enrichBankImportWithAccounts(BudgetDataDto dto) {
+        BankImportDto bankImport = dto == null ? null : dto.getBankImport();
+        if (bankImport == null) {
+            return;
+        }
+        List<Account> accounts = accountStore.findAll();
+        bankImport.setAccounts(accounts.stream().map(overviewMapper::toAccountDto).collect(Collectors.toList()));
+        if (accounts.isEmpty()) {
+            return;
+        }
+        Map<String, String> transactionAccountIds = new HashMap<>();
+        Map<String, String> pendingOperationAccountIds = new HashMap<>();
+        for (Account account : accounts) {
+            for (BankImportModel.BankTransactionModel tx : bankReader.findTransactionsByAccount(account.id())) {
+                transactionAccountIds.put(tx.id(), account.id());
+            }
+            for (BankImportModel.PendingOperationModel op : bankReader.findPendingOperationsByAccount(account.id())) {
+                pendingOperationAccountIds.put(op.id(), account.id());
+            }
+        }
+        if (bankImport.getTransactions() != null) {
+            bankImport.getTransactions().forEach(t -> t.setAccountId(transactionAccountIds.get(t.getId())));
+        }
+        if (bankImport.getPendingOperations() != null) {
+            bankImport.getPendingOperations().forEach(o -> o.setAccountId(pendingOperationAccountIds.get(o.getId())));
+        }
+    }
+
+    /**
+     * CPT-21A (section 3.8 du document 35) : réattribue, après le {@code replace} du silo Banque, les
+     * transactions et opérations en attente importées au compte désigné par {@code accountId} dans le
+     * JSON — uniquement quand ce compte existe déjà localement (même identifiant). Une transaction ou
+     * opération dont le compte désigné est inconnu localement, ou qui n'en désigne aucun (sauvegarde
+     * antérieure à CPT-21A), n'est volontairement pas touchée ici : ni compte créé, ni rattachement
+     * deviné à sa place (cohérent avec le principe déjà posé en CPT-02 : un compte ne se crée jamais
+     * implicitement). Ce choix revient à l'utilisateur, via l'import en deux temps de CPT-21B (section
+     * 3.8, non livré).
+     */
+    private void reconcileAccountIdsOnImport(BankImportDto bankImport) {
+        if (bankImport == null) {
+            return;
+        }
+        List<BankTransactionDto> transactions = bankImport.getTransactions();
+        List<PendingOperationDto> pendingOperations = bankImport.getPendingOperations();
+        if ((transactions == null || transactions.isEmpty())
+                && (pendingOperations == null || pendingOperations.isEmpty())) {
+            return;
+        }
+        List<String> knownAccountIds = accountStore.findAll().stream().map(Account::id).collect(Collectors.toList());
+        if (knownAccountIds.isEmpty()) {
+            return;
+        }
+        if (transactions != null) {
+            groupIdsByAccount(transactions, BankTransactionDto::getId, BankTransactionDto::getAccountId,
+                    knownAccountIds)
+                    .forEach((accountId, ids) -> bankAccountWriter.assignAccountToTransactions(ids, accountId));
+        }
+        if (pendingOperations != null) {
+            groupIdsByAccount(pendingOperations, PendingOperationDto::getId, PendingOperationDto::getAccountId,
+                    knownAccountIds)
+                    .forEach((accountId, ids) -> bankAccountWriter.assignAccountToPendingOperations(ids, accountId));
+        }
+    }
+
+    /** Regroupe les identifiants des lignes de {@code rows} par compte désigné, un seul appel par compte. */
+    private <T> Map<String, List<String>> groupIdsByAccount(List<T> rows,
+            Function<T, String> idOf, Function<T, String> accountIdOf, List<String> knownAccountIds) {
+        Map<String, List<String>> idsByAccount = new HashMap<>();
+        for (T row : rows) {
+            String accountId = accountIdOf.apply(row);
+            if (accountId == null || accountId.isBlank() || !knownAccountIds.contains(accountId)) {
+                continue;
+            }
+            idsByAccount.computeIfAbsent(accountId, k -> new ArrayList<>()).add(idOf.apply(row));
+        }
+        return idsByAccount;
     }
 }

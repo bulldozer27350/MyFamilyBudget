@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import com.moe.myfamilybudget.application.factory.PatrimoineTransferConverter;
+import com.moe.myfamilybudget.api.model.AccountDto;
 import com.moe.myfamilybudget.api.model.AssetCategoryDto;
 import com.moe.myfamilybudget.api.model.BankColumnMappingDto;
 import com.moe.myfamilybudget.api.model.BankImportCategoryDto;
@@ -47,6 +48,7 @@ import com.moe.myfamilybudget.api.model.VariableIncomeDto;
 import com.moe.myfamilybudget.api.model.VariableOverrideDto;
 import com.moe.myfamilybudget.domain.goals.calculation.ObjectifsParameters;
 import com.moe.myfamilybudget.domain.wealth.model.AssetCategoryModel;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.retirement.model.RetirementSettingsModel;
 import com.moe.myfamilybudget.domain.tax.model.TaxSettingsModel;
@@ -1002,6 +1004,29 @@ public class OverviewMapper {
         dto.setIcon(model.icon());
         dto.setName(model.name());
         dto.setBucket(model.bucket());
+        return dto;
+    }
+
+    /**
+     * CPT-21A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+     * public, à la différence des autres conversions de ce mapper, car appelée depuis
+     * {@code GlobalBudgetSnapshotService} (export du budget complet) plutôt que depuis une méthode
+     * {@code toXxxDto} de cette classe — {@link Account} n'appartient pas au modèle
+     * {@link BankImportModel} (voir CPT-04B), donc aucune méthode existante de ce mapper ne le
+     * traverse.
+     */
+    public AccountDto toAccountDto(Account model) {
+        if (model == null) {
+            return null;
+        }
+        AccountDto dto = new AccountDto();
+        dto.setId(model.id());
+        dto.setLabel(model.label());
+        dto.setStatus(model.status());
+        dto.setInitialBalance(model.initialBalance());
+        dto.setPivotDate(model.pivotDate());
+        dto.setPivotMode(model.pivotMode());
+        dto.setBalanceAtPivotDate(model.balanceAtPivotDate());
         return dto;
     }
 }
