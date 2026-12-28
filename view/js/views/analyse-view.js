@@ -20,6 +20,7 @@
     incomeMonthlyForYear,
     computeRealAverages,
     computeBudgetDiagnostic,
+    withRetainedBalance,
     computeGoalReallocation,
     computeFiscalPatrimonialAdvice
   } = exports.chargeMonthlyForYear ? exports : window.BudgetApp || {};
@@ -463,6 +464,15 @@
     const [apiData, setApiData] = useState(null);
     const [loading, setLoading] = useState(!data);
     const [monthsBack, setMonthsBack] = useState(12);
+    // CPT-20H : solde retenu (cumul des comptes courants, CPT-20D-2) pour l'épargne de précaution
+    // du diagnostic — même principe que la Vue d'ensemble (CPT-20D-5), qui expose déjà ces deux
+    // champs sur GET /overview. Aucun nouvel endpoint : repli silencieux (pivotBalance null) tant
+    // que le back-end est injoignable, computeBudgetDiagnostic retombant alors sur les réglages
+    // globaux (comportement antérieur, inchangé).
+    const [pivotInfo, setPivotInfo] = useState({
+      pivotBalance: null,
+      pivotDate: null
+    });
 
     const loadDataFromApi = (currentMonthsBack) => {
       if (api && api.getAnalyse) {
@@ -500,6 +510,30 @@
       // sur la bonne fenêtre temporelle (le sélecteur "monthsBack" pilote /api/v1/analyse).
     }, [monthsBack]);
 
+    // CPT-20H : chargement indépendant du solde retenu, sur le même modèle de lecture que la
+    // Vue d'ensemble (BudgetApi.getVueDensemble), sans lien avec le sélecteur de période ci-dessus.
+    useEffect(() => {
+      let cancelled = false;
+      const loadPivot = () => {
+        if (!api || !api.getVueDensemble) return;
+        api.getVueDensemble({}).then(overview => {
+          if (cancelled) return;
+          setPivotInfo({
+            pivotBalance: typeof overview?.pivotBalance === "number" ? overview.pivotBalance : null,
+            pivotDate: overview?.pivotDate || null
+          });
+        }).catch(err => {
+          console.error("Erreur chargement du solde retenu (CPT-20H) via BudgetApi:", err);
+        });
+      };
+      loadPivot();
+      const unsub = api && api.onVueDensembleChanged ? api.onVueDensembleChanged(loadPivot) : null;
+      return () => {
+        cancelled = true;
+        if (unsub) unsub();
+      };
+    }, []);
+
     // Tant que le premier chargement (apiData) n'est pas arrivé, affiche l'écran de
     // chargement commun (logo animé) au lieu de laisser le reste du composant (et ses
     // nombreux Hooks ci-dessous) se monter avec des données vides : AnalyseViewBody
@@ -514,7 +548,9 @@
       openHelp,
       apiData,
       monthsBack,
-      setMonthsBack
+      setMonthsBack,
+      pivotBalance: pivotInfo.pivotBalance,
+      pivotDate: pivotInfo.pivotDate
     });
   }
 
@@ -523,7 +559,9 @@
     openHelp,
     apiData,
     monthsBack,
-    setMonthsBack
+    setMonthsBack,
+    pivotBalance,
+    pivotDate
   }) {
     const api = exports.BudgetApi || window.BudgetApp?.BudgetApi;
 
@@ -945,8 +983,13 @@
     // de période et de l'API /api/v1/analyse — repose uniquement sur les données brutes déjà chargées.
     const diagnostic = useMemo(() => {
       const calc = exports.computeBudgetDiagnostic || window.BudgetApp && window.BudgetApp.computeBudgetDiagnostic || computeBudgetDiagnostic;
-      return calc ? calc(rawData) : null;
-    }, [rawData]);
+      // CPT-20H : l'épargne de précaution se base sur le cumul des comptes courants
+      // (solde/date retenus, CPT-20D-2) plutôt que sur les réglages globaux de Trésorerie ;
+      // withRetainedBalance rend rawData inchangé si pivotBalance n'est pas (encore) connu.
+      const retain = exports.withRetainedBalance || window.BudgetApp && window.BudgetApp.withRetainedBalance || withRetainedBalance;
+      const diagnosticData = retain ? retain(rawData, pivotBalance, pivotDate) : rawData;
+      return calc ? calc(diagnosticData) : null;
+    }, [rawData, pivotBalance, pivotDate]);
     // Objectifs & réallocation (onglet "Objectifs") : même principe que le diagnostic — calcul
     // local, indépendant de l'API /api/v1/analyse.
     const goalReallocation = useMemo(() => {
