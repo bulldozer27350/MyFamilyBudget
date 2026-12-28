@@ -106,6 +106,15 @@ accessibles via une bascule d'affichage dédiée (pas un onglet actif par défau
 Le mapping Enable Banking (`uid` du compte réel) est conservé à la clôture et réutilisé tel quel à
 la réouverture — pas de reconsentement DSP2 à refaire.
 
+**Décision ajoutée (`CPT-22`)** : il doit toujours exister au moins un compte actif. La clôture du
+dernier compte actif restant est autorisée (jamais bloquée côté utilisateur), mais fait alors
+immédiatement créer un nouveau compte actif, vide, sans réglage de solde ni mapping Enable Banking
+— même comportement qu'une création manuelle (`CPT-03`/`CPT-04`). Objectif : garantir qu'il existe
+toujours une cible pour un import (manuel ou automatique) sans jamais forcer l'utilisateur à
+recréer un compte lui-même après une clôture. Portée uniquement sur `closeAccount` (orchestration,
+dépôt `MyFamilyBudget`) ; le port `AccountStore#close` (dépôt `bank-pointage`) reste inchangé et
+continue de clôturer sans condition, quel que soit le nombre de comptes actifs restants.
+
 ### 3.3 Déplacer une transaction vers un autre compte
 
 Nouvelle action, disponible sur une sélection de transactions, à tout moment (compte source ou
@@ -176,6 +185,56 @@ que soit le nombre de comptes.
   « Compte principal ». Les autres comptes sont à renseigner.
 - **Aucune perte de données tolérée** à aucune étape (principe déjà posé, confirmé ici) : approche
   additive, backfill testé, pas de suppression d'un ancien chemin avant période de confiance.
+
+### 3.8 Sauvegarde et import JSON complet (`CPT-21`)
+
+Écart constaté (voir `CPT-21` section 5) : la table `account` ne transite par aucun export/import
+JSON complet (`GET`/`POST /api/v1/budget/import`). Décisions prises pour le combler, découpées en
+sous-items lettrés (même principe que la section A du backlog) :
+
+- **Export (`CPT-21A`)** : `BankImportModel`/`BankImportDto` gagnent un champ additif `accounts`
+  (liste complète, mêmes 7 attributs que `GET /accounts` — y compris les réglages de solde de
+  `CPT-20B`/`CPT-20C`) ainsi qu'un champ `accountId` nullable sur chaque transaction et chaque
+  opération en attente. Approche additive : une sauvegarde prise avant `CPT-21A` reste lisible par
+  elle-même (absence du champ ⇒ listes/valeurs vides, même principe que `comment`/`CPT-09` ou
+  `origin`/`PROV-16`).
+- **Import — cas nominal** : tous les comptes référencés par les transactions/opérations de la
+  sauvegarde existent déjà en base avec le même `id`. Rattachement direct, sans aucune question
+  posée à l'utilisateur, y compris si le compte visé est clos côté base (ce n'est pas un import au
+  sens de 3.2, c'est une restauration de données déjà associées — le blocage d'import sur compte
+  clos ne s'applique pas ici).
+- **Import — transactions sans compte (sauvegarde antérieure à `CPT-01`, ou à `CPT-21A`)** :
+  aucune question si la base ne contient qu'un seul compte actif (rattachement automatique, silencieux,
+  comme le repli déjà en vigueur ailleurs — `CPT-12B`/`CPT-12C`/`CPT-20D-2` — sur `compte-principal`
+  à défaut sur le premier compte actif). Si plusieurs comptes actifs existent en base, l'utilisateur
+  doit désigner celui qui sert de support à ces transactions avant toute écriture (pas de choix
+  implicite dès qu'il y a ambiguïté réelle).
+- **Import — compte référencé par la sauvegarde mais inconnu en base** : **rejeté**, l'idée d'une
+  suppression en masse des transactions d'un compte lors de l'import n'est pas retenue (porterait à
+  confusion avec le cycle de vie Actif/Clos de 3.2, et ferait doublon avec la suppression
+  transaction-par-transaction déjà livrée — `CPT-08`). Design retenu à la place, même esprit que la
+  résolution de conflit de `CPT-10` (retour d'une liste à arbitrer, rejeu de l'appel après décision) :
+  un import en deux temps devient nécessaire dès qu'au moins un compte de la sauvegarde est inconnu
+  en base ou qu'une désignation ambiguë (point précédent) doit être tranchée.
+  1. **Analyse** (nouvel appel, lecture seule, aucune écriture) : renvoie, pour la sauvegarde
+     fournie, la liste des comptes qu'elle référence et qui n'existent pas en base (`id` + `label` +
+     nombre de transactions concernées), et si une désignation du compte des transactions sans
+     compte est nécessaire (point précédent).
+  2. **Confirmation** : l'utilisateur choisit, pour chaque compte inconnu listé, de l'importer (il
+     sera alors créé avec le même `id` et les mêmes réglages que dans la sauvegarde, actif) ou de
+     l'ignorer (ses transactions et opérations en attente sont alors silencieusement exclues de
+     l'import, le reste de la sauvegarde étant importé normalement) ; il désigne aussi, le cas
+     échéant, le compte cible des transactions sans compte (point précédent). L'utilisateur peut à
+     tout moment annuler : dans ce cas aucune écriture n'a lieu, y compris sur les silos qui
+     n'auraient pas posé de question (import tout ou rien, cohérent avec le reste de l'import
+     complet, section « Import du budget complet » de `GlobalBudgetSnapshotService`).
+  3. Aucun des deux appels n'est exposé si l'analyse ne relève ni compte inconnu ni ambiguïté
+     (comportement actuel inchangé, un seul appel suffit).
+- Découpage en patchs, dépendances dans l'ordre : `CPT-21A` (modèle + persistance des comptes dans
+  l'import/export, dépôts `bank-pointage` et `MyFamilyBudget`) → `CPT-21B` (endpoint d'analyse,
+  endpoint d'import étendu avec sélection/désignation, `MyFamilyBudget`, backend seul, sans IHM,
+  même gabarit que `CPT-11C`) → `CPT-21C` (écran de confirmation d'import dans la vue Import,
+  consommant `CPT-21B`, `MyFamilyBudget`).
 
 ## 4. Dépôts concernés
 
@@ -252,7 +311,11 @@ reste du schéma relationnel) : les sous-items ci-dessous portent uniquement sur
 | CPT-20H | MyFamilyBudget | Écart trouvé à `CPT-20D-5` : l'épargne de précaution du diagnostic de la vue Analyse (`calculations.js#computeBudgetDiagnostic`) part encore des réglages globaux, et non du cumul des comptes. Corrigé : `analyse-view.js` charge `pivotBalance`/`pivotDate` via `BudgetApi.getVueDensemble` (même modèle de lecture que la Vue d'ensemble, aucun nouvel endpoint) et les applique au jeu de données du diagnostic via `withRetainedBalance` (`CPT-20D-5`) avant `computeBudgetDiagnostic`. Repli sur les réglages globaux tant que le solde retenu n'est pas connu (backend injoignable au premier rendu), même principe de repli que `CPT-20D-2`. Patch front-end seul, sans test e2e dédié (aucun test existant n'asserte ces libellés, même constat qu'à `CPT-20E`). Dépend de `CPT-20D-2`. | 🟢 Fait |
 | CPT-20I | MyFamilyBudget | Écart créé par `CPT-20D-4` : réenregistrer les vidéos d'aide `video-12-tresorerie-depart.webm` et `video-311-date-pivot.webm`, qui montrent la saisie retirée de Paramètres. | 🟡 |
 | CPT-20J | MyFamilyBudget | Périmètre laissé hors de `CPT-20G` : les replis hors ligne des autres écrans (Trésorerie, Patrimoine, Impôts) calculent encore depuis les réglages globaux et non depuis le dernier cumul connu. Corrigé : nouvelle fonction `dataWithRetainedBalance` (`service-metier.js`), même principe que le repli déjà appliqué par `buildOverview` (`CPT-20G`) — relit `BudgetStore#getRetainedBalance` et, si une valeur est mémorisée, l'applique via `withRetainedBalance` (`CPT-20D-5`) à une copie de `data` avant de la transmettre à `computeFinancialProjections` ; sans valeur mémorisée, comportement antérieur inchangé. Branchée dans `buildTresorerie`, `buildPatrimoine` et `buildImpots` (les trois autres replis JS locaux qui invoquent `computeFinancialProjections`, hors `buildOverview` déjà couvert) ; `buildOverview` lui-même non modifié (son repli fonctionnait déjà, approche additive sans retouche du code existant). Seul le calcul de trésorerie (`cashflow`) en dépendait effectivement à ce jour (observable sur l'écran Trésorerie) ; les projections de Patrimoine et d'Impôts ne consommaient pas encore `cashflow`/le solde pivot, le branchement reste néanmoins fait par cohérence et pour ne pas regrossir cet écart si elles venaient à l'utiliser. Dépend de `CPT-20G`. | 🟢 Fait |
-| CPT-21 | MyFamilyBudget | Écart trouvé en préparant `CPT-20C` : la table `account` (comptes eux-mêmes, pas seulement leurs réglages de solde) ne transite par aucun export/import JSON complet (`POST /api/v1/budget/import` et son pendant export) — gap préexistant depuis `CPT-01`, jamais comblé par aucun `CPT-nn` antérieur. Non traité ici (périmètre de `CPT-20C` limité aux réglages de solde d'un compte déjà existant). | 🟡 |
+| CPT-21 | — | Écart trouvé en préparant `CPT-20C` : la table `account` (comptes eux-mêmes, pas seulement leurs réglages de solde) ne transite par aucun export/import JSON complet (`POST /api/v1/budget/import` et son pendant export) — gap préexistant depuis `CPT-01`, jamais comblé par aucun `CPT-nn` antérieur. Design tranché section 3.8 ; découpé en sous-items `CPT-21A`/`CPT-21B`/`CPT-21C` ci-dessous (même principe que les sous-items lettrés de la section A), aucun travail restant directement sous `CPT-21`. | 🟡 |
+| CPT-21A | bank-pointage + MyFamilyBudget | Fondations (3.8) : champ additif `accounts` sur `BankImportModel`/`BankImportDto` (mêmes attributs que `GET /accounts`, `CPT-20C`) et `accountId` nullable sur `BankTransactionModel`/`PendingOperationModel` (et leurs DTO) ; `BankSnapshotWriter#replace` écrit désormais aussi la table `account` (comptes inconnus en base : voir `CPT-21B`, ce patch ne couvre que le cas où tous les comptes de la sauvegarde existent déjà, ou aucun). `BankReader#getBankImport` les expose symétriquement en lecture. Approche additive, aucune perte sur une sauvegarde antérieure (3.7 : « Aucune perte de données tolérée »). Pas d'IHM. | 🟡 |
+| CPT-21B | MyFamilyBudget | Backend seul, sans IHM : nouvel endpoint d'analyse (lecture seule) renvoyant, pour une sauvegarde donnée, les comptes qu'elle référence et qui sont inconnus en base, et si une désignation du compte des transactions sans compte est nécessaire (3.8, plusieurs comptes actifs en base) ; endpoint d'import étendu avec la sélection des comptes à (ré)importer et la désignation éventuelle, tout ou rien (annulation = aucune écriture). Dépend de `CPT-21A`. | 🟡 |
+| CPT-21C | MyFamilyBudget | IHM seule : écran de confirmation d'import (vue Import) consommant `CPT-21B` — n'apparaît que si l'analyse relève un compte inconnu ou une ambiguïté à trancher (3.8), sélection par compte inconnu (importer/ignorer), désignation du compte de repli si besoin, annulation possible à tout moment sans écriture. Dépend de `CPT-21B`. | 🟡 |
+| CPT-22 | MyFamilyBudget | Décision ajoutée (section 3.2) : il doit toujours exister au moins un compte actif. `DefaultBankPointageUseCase#closeAccount` crée automatiquement un nouveau compte actif (vide, sans réglage de solde) si la clôture qui vient d'avoir lieu n'en laisse plus aucun ; la clôture elle-même reste toujours autorisée, y compris sur le dernier compte actif. Aucun changement du port `AccountStore` (dépôt `bank-pointage`, qui continue de clôturer sans condition) ni d'IHM : la création est transparente pour l'utilisateur. | 🟡 |
 | CPT-99 | tous | Nettoyage final, mise à jour des statuts de ce document, préparation du commit de fusion (section 2) dans chaque dépôt concerné. | 🟡 |
 
 ## 6. Points ouverts restants
