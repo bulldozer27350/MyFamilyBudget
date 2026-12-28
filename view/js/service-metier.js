@@ -513,6 +513,22 @@ function deps() {
   }
 
   /**
+   * CPT-20J : périmètre laissé hors de CPT-20G, qui ne couvrait que le repli hors ligne de la
+   * Vue d'ensemble (buildOverview). Même principe ici pour les autres replis JS locaux
+   * (Trésorerie, Patrimoine, Impôts) : si le navigateur a mémorisé un dernier cumul des comptes
+   * courants reçu du serveur (BudgetStore.getRetainedBalance, alimenté par CPT-20G au chargement
+   * de la Vue d'ensemble), il remplace les réglages globaux de Trésorerie dans une copie de
+   * `data` ; sans valeur mémorisée, `data` est renvoyé inchangé (comportement antérieur).
+   * @param {Object} data Données complètes issues de BudgetStore.getData()
+   * @returns {Object}
+   */
+  function dataWithRetainedBalance(data) {
+    const { BudgetStore, withRetainedBalance } = deps();
+    const lastKnown = BudgetStore.getRetainedBalance?.() || null;
+    return lastKnown ? withRetainedBalance(data, lastKnown.pivotBalance, lastKnown.pivotDate) : data;
+  }
+
+  /**
    * Construit le modèle de lecture de l'onglet Trésorerie à partir des données stockées.
    */
   function buildTresorerie(options) {
@@ -523,7 +539,7 @@ function deps() {
     } = deps();
 
     const data = BudgetStore.getData();
-    const projections = computeFinancialProjections(data, useConstantEuros);
+    const projections = computeFinancialProjections(dataWithRetainedBalance(data), useConstantEuros);
     const retireYear = (Number(data?.settings?.birthYear) || 0) + (Number(data?.settings?.retireAge) || 0);
 
     return {
@@ -702,7 +718,7 @@ function deps() {
     } = deps();
 
     const data = loadFullData();
-    const projections = computeFinancialProjections(data, false);
+    const projections = computeFinancialProjections(dataWithRetainedBalance(data), false);
     
     return {
       taxChildren: data?.taxChildren || [],
@@ -833,7 +849,7 @@ function deps() {
     } = deps();
 
     const data = BudgetStore.getData();
-    const projections = computeFinancialProjections(data, useConstantEuros);
+    const projections = computeFinancialProjections(dataWithRetainedBalance(data), useConstantEuros);
 
     return {
       placements: data?.placements || [],
