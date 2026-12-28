@@ -21,8 +21,8 @@ import com.moe.myfamilybudget.domain.treasury.model.TresorerieSettingsModel;
  * par le cumul des soldes par compte (CPT-20B/CPT-20C, dépôt {@code myfamilybudget-domain-bank-
  * pointage}).
  *
- * <p>Branchée sur la Trésorerie et la Vue d'ensemble (CPT-20D-2, voir {@link #consolidate}) ; le
- * Patrimoine lit encore les réglages globaux jusqu'à CPT-20D-3.
+ * <p>Branchée sur la Trésorerie, la Vue d'ensemble (CPT-20D-2) et le Patrimoine (CPT-20D-3), voir
+ * {@link #consolidate}.
  *
  * <p>Pure, sans accès I/O : les transactions de chaque compte sont fournies par l'appelant
  * ({@code transactionsByAccount}), qui réalise la ou les lectures nécessaires (typiquement

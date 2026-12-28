@@ -225,6 +225,7 @@ public final class OverviewInputFactory {
                 t.charges(),
                 t.placements(),
                 t.oneoff(),
-                PatrimoineTransferConverter.toWealth(t.transfers()));
+                PatrimoineTransferConverter.toWealth(t.transfers()),
+                t.accountsBalance());
     }
 }

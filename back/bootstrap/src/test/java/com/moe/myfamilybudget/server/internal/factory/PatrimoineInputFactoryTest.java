@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.server.internal.factory;
 
+import com.moe.myfamilybudget.application.factory.AccountBalanceAggregator;
 import com.moe.myfamilybudget.application.factory.PatrimoineInputFactory;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -304,5 +305,25 @@ class PatrimoineInputFactoryTest {
         assertThat(input.history()).isEmpty();
         assertThat(input.transfers()).hasSize(1);
         assertThat(input.transfers().get(0).placementLabel()).isEqualTo("PEA");
+    }
+
+    @Test
+    @DisplayName("CPT-20D-3 : le cumul des comptes remplace le solde global, projection et chronologie")
+    void startBalance_withAccounts_usesCumulativeBalance() {
+        PatrimoineInputFactory.Sources sansComptes = budget(retirementSettings(), tresorerieSettings(null, null),
+                null, null, null, null, null, null);
+        PatrimoineInputFactory.Sources data = new PatrimoineInputFactory.Sources(
+                sansComptes.retirementSettings(), sansComptes.tresorerieSettings(), null, null, null, null, null, null,
+                new AccountBalanceAggregator.CumulativeBalance(new BigDecimal("1500"), "2024-06-30"));
+        PlacementModel placement = new PlacementModel("p1", "PEA", "Livret", BigDecimal.TEN, "2026-01-01",
+                null, null, null, null, null, null, null, null);
+
+        PatrimoineProjectionInput projection = PatrimoineInputFactory.from(data);
+        PlacementEvolutionInput evolution =
+                PatrimoineInputFactory.forPlacementEvolution(data, placement, LocalDate.of(2026, 12, 28));
+
+        assertThat(projection.parameters().startBalance()).isEqualByComparingTo("1500");
+        assertThat(projection.parameters().startYear()).isEqualTo(2024);
+        assertThat(evolution.parameters().startBalance()).isEqualByComparingTo("1500");
     }
 }
