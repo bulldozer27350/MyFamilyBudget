@@ -31,6 +31,7 @@ import com.moe.myfamilybudget.application.usecase.overview.OverviewUseCase;
 import com.moe.myfamilybudget.domain.retirement.model.RetirementModel;
 import com.moe.myfamilybudget.domain.retirement.model.RetirementProjection;
 import com.moe.myfamilybudget.domain.retirement.model.RetirementProjectionModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.treasury.port.BudgetReader;
 import com.moe.myfamilybudget.domain.goals.port.GoalReader;
@@ -138,7 +139,8 @@ public class OverviewServiceImpl implements OverviewApi {
             TaxReader taxReader,
             BankReader bankReader,
             LoanReader loanReader,
-            GoalReader goalReader) {
+            GoalReader goalReader,
+            AccountStore accountStore) {
         this(
                 mapper,
                 new DefaultOverviewUseCase(
@@ -156,7 +158,8 @@ public class OverviewServiceImpl implements OverviewApi {
                         patrimoineReader,
                         retirementReader,
                         taxReader,
-                        bankReader),
+                        bankReader,
+                        accountStore),
                 retirementCalculationService,
                 retirementSettingsReader,
                 taxSettingsReader,

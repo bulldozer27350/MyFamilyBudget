@@ -12,6 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import org.mockito.Mockito;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.application.command.TresorerieCommandService;
 import com.moe.myfamilybudget.application.usecase.treasury.CategoryOptionModel;
 import com.moe.myfamilybudget.application.usecase.treasury.TresorerieResultModel;
@@ -45,6 +48,7 @@ import com.moe.myfamilybudget.server.internal.testsupport.RecordingTransactionRu
 class DefaultTreasuryUseCaseTest {
 
     private final InMemoryBankStore bankStore = new InMemoryBankStore();
+    private final AccountStore accountStore = Mockito.mock(AccountStore.class);
     private final InMemoryTreasuryStore treasuryStore = new InMemoryTreasuryStore();
     private final InMemoryRetirementStore retirementStore = new InMemoryRetirementStore();
     private final InMemoryTaxStore taxStore = new InMemoryTaxStore();
@@ -68,7 +72,8 @@ class DefaultTreasuryUseCaseTest {
                 taxStore,
                 treasuryStore,
                 new PatrimoinePersistenceAdapter(new InMemoryWealthStore().getDelegate(), treasuryStore.getDelegate()),
-                bankStore);
+                bankStore,
+                accountStore);
     }
 
     @Test
@@ -185,5 +190,21 @@ class DefaultTreasuryUseCaseTest {
         assertEquals("Alimentation", options.get(1).label());
         assertEquals("Énergie", options.get(2).label());
         assertEquals("Épargne", options.get(3).label());
+    }
+
+    @Test
+    @DisplayName("CPT-20D-2 : la projection part du cumul des comptes et non du solde global")
+    void getTresorerie_withAccounts_startsFromCumulativeBalance() {
+        treasuryStore.replace(new TresorerieSettingsModel(null, "auto", BigDecimal.valueOf(999), null, null, null, null),
+                List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        Mockito.when(accountStore.findAll()).thenReturn(List.of(
+                new Account("compte-principal", "Principal", Account.STATUS_ACTIF,
+                        BigDecimal.valueOf(1000), null, Account.PIVOT_MODE_AUTO, null),
+                new Account("joint", "Joint", Account.STATUS_ACTIF,
+                        BigDecimal.valueOf(500), null, Account.PIVOT_MODE_AUTO, null)));
+
+        TresorerieResultModel result = useCase.getTresorerie(false);
+
+        assertEquals(0, BigDecimal.valueOf(1500).compareTo(result.cashflow().get(0).balance()));
     }
 }

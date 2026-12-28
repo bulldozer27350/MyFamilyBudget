@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import org.mockito.Mockito;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculationService;
 import com.moe.myfamilybudget.domain.retirement.core.DefaultRetirementCalculationService;
 import com.moe.myfamilybudget.domain.tax.core.DefaultTaxCalculationService;
@@ -75,7 +77,8 @@ class TresorerieServiceImplTest {
                 taxStore,
                 treasuryStore,
                 new PatrimoinePersistenceAdapter(new InMemoryWealthStore().getDelegate(), treasuryStore.getDelegate()),
-                bankStore);
+                bankStore,
+                Mockito.mock(AccountStore.class));
         service = new TresorerieServiceImpl(mapper, treasuryUseCase);
     }
 

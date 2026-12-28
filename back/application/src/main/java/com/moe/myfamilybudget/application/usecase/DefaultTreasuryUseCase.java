@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.moe.myfamilybudget.application.command.TresorerieCommandService;
+import com.moe.myfamilybudget.application.factory.AccountBalanceAggregator;
 import com.moe.myfamilybudget.application.factory.PatrimoineTransferConverter;
 import com.moe.myfamilybudget.application.factory.TreasuryInputFactory;
 import com.moe.myfamilybudget.application.usecase.treasury.CashflowYearModel;
@@ -31,6 +32,7 @@ import com.moe.myfamilybudget.application.usecase.treasury.VariablePreviewCellMo
 import com.moe.myfamilybudget.application.usecase.treasury.VariablePreviewModel;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.PointageCalculationService;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.retirement.calculation.RetirementCalculationService;
 import com.moe.myfamilybudget.domain.retirement.port.RetirementSettingsReader;
@@ -62,7 +64,7 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
  * sans {@code ResponseEntity} ni DTO : elle lit ses fragments via les ports des silos
  * ({@link RetirementSettingsReader}, {@link TaxSettingsReader}, {@link TresorerieSettingsReader},
  * {@link SimulationSettingsReader}, {@link EconomicAssumptionsReader}, {@link TaxReader},
- * {@link BudgetReader}, {@link PatrimoineReader}, {@link BankReader}), construit l'entrée du moteur par
+ * {@link BudgetReader}, {@link PatrimoineReader}, {@link BankReader}, {@link AccountStore}), construit l'entrée du moteur par
  * {@link TreasuryInputFactory}, appelle {@link TresorerieCalculationService} /
  * {@link PointageCalculationService} puis traduit les types des silos vers les modèles de
  * {@code application-api}. L'écriture passe par {@link TresorerieCommandService} ; l'interprétation du
@@ -85,6 +87,7 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
     private final BudgetReader budgetReader;
     private final PatrimoineReader patrimoineReader;
     private final BankReader bankReader;
+    private final AccountStore accountStore;
 
     public DefaultTreasuryUseCase(
             TresorerieCommandService tresorerieCommandService,
@@ -100,7 +103,8 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
             TaxReader taxReader,
             BudgetReader budgetReader,
             PatrimoineReader patrimoineReader,
-            BankReader bankReader) {
+            BankReader bankReader,
+            AccountStore accountStore) {
         this.tresorerieCommandService = tresorerieCommandService;
         this.calculationService = tresorerieCalculationService;
         this.pointageCalculationService = pointageCalculationService;
@@ -114,13 +118,18 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
         this.budgetReader = budgetReader;
         this.patrimoineReader = patrimoineReader;
         this.bankReader = bankReader;
+        this.accountStore = accountStore;
     }
 
     private TreasuryInputFactory.Sources readSources() {
+        var tresorerieSettings = tresorerieSettingsReader.getTresorerieSettings();
+        BankImportModel bankImport = bankReader.getBankImport();
+        var accountsBalance = AccountBalanceAggregator.consolidate(accountStore.findAll(), bankImport,
+                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now().toString());
         return new TreasuryInputFactory.Sources(
                 retirementSettingsReader.getRetirementSettings(),
                 taxSettingsReader.getTaxSettings(),
-                tresorerieSettingsReader.getTresorerieSettings(),
+                tresorerieSettings,
                 simulationSettingsReader.getSimulationSettings(),
                 economicAssumptionsReader.getEconomicAssumptions().inflationRate(),
                 null, // /tresorerie ne projette aucune pension (comportement historique, cf. VT-110)
@@ -135,7 +144,8 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
                 taxReader.getTaxBrackets(),
                 taxReader.getTaxRateOverrides(),
                 taxReader.getTaxActualOverrides(),
-                bankReader.getBankImport());
+                bankImport,
+                accountsBalance.orElse(null));
     }
 
     @Override

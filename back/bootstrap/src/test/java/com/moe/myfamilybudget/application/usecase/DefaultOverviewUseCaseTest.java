@@ -9,6 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import org.mockito.Mockito;
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.application.overview.OverviewCalculationService;
 import com.moe.myfamilybudget.application.usecase.overview.OverviewResultModel;
 import com.moe.myfamilybudget.application.usecase.overview.OverviewUseCase;
@@ -41,6 +44,7 @@ import com.moe.myfamilybudget.server.internal.testsupport.InMemoryWealthStore;
 class DefaultOverviewUseCaseTest {
 
     private final InMemoryBankStore bankStore = new InMemoryBankStore();
+    private final AccountStore accountStore = Mockito.mock(AccountStore.class);
     private InMemoryTreasuryStore treasuryStore;
     private InMemoryWealthStore wealthStore;
     private InMemoryRetirementStore retirementStore;
@@ -75,7 +79,8 @@ class DefaultOverviewUseCaseTest {
                 patrimoineAdapter,
                 retirementStore,
                 taxStore,
-                bankStore);
+                bankStore,
+                accountStore);
     }
 
     private void seedBudget(TresorerieSettingsModel tresorerieSettings, List<IncomeModel> incomes,
@@ -158,5 +163,21 @@ class DefaultOverviewUseCaseTest {
 
         assertThat(result).isNotNull();
         assertThat(result.useConstantEuros()).isFalse();
+    }
+
+    @Test
+    @DisplayName("CPT-20D-2 : le solde de la Vue d'ensemble est le cumul des comptes")
+    void getOverview_withAccounts_exposesCumulativeBalance() {
+        seedBudget(new TresorerieSettingsModel(null, "auto", BigDecimal.valueOf(999), null, null, null, null),
+                List.of(), List.of(), List.of(), List.of(), 1980, 64, null);
+        Mockito.when(accountStore.findAll()).thenReturn(List.of(
+                new Account("compte-principal", "Principal", Account.STATUS_ACTIF,
+                        BigDecimal.ZERO, "2026-06-30", Account.PIVOT_MODE_MANUAL, BigDecimal.valueOf(2000)),
+                new Account("joint", "Joint", Account.STATUS_ACTIF,
+                        BigDecimal.valueOf(500), null, Account.PIVOT_MODE_AUTO, null)));
+
+        var result = useCase.getOverview(false);
+
+        assertEquals(0, BigDecimal.valueOf(2500).compareTo(result.pivotBalance()));
     }
 }

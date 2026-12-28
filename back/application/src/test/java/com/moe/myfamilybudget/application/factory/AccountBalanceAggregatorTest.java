@@ -10,11 +10,12 @@ import org.junit.jupiter.api.Test;
 
 import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.treasury.model.TresorerieSettingsModel;
 
 /**
  * CPT-20D-1 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
- * {@link AccountBalanceAggregator} est une fondation pure, non encore branchée dans aucun moteur
- * de simulation (CPT-20D-2/CPT-20D-3).
+ * calcul du solde par compte et du cumul ; CPT-20D-2 : {@link AccountBalanceAggregator#consolidate}
+ * et son repli sur les réglages globaux.
  */
 class AccountBalanceAggregatorTest {
 
@@ -110,5 +111,47 @@ class AccountBalanceAggregatorTest {
         String asOfDate = AccountBalanceAggregator.resolveAsOfDate(List.of(actifSansPivot), "2026-12-28");
 
         assertThat(asOfDate).isEqualTo("2026-12-28");
+    }
+
+    private static final TresorerieSettingsModel REGLAGES_GLOBAUX =
+            new TresorerieSettingsModel("2026-01-31", "manual", new BigDecimal("777"), null, null, null, null);
+
+    private static BankImportModel releve(BankImportModel.BankTransactionModel... txs) {
+        return new BankImportModel(null, List.of(), List.of(), List.of(txs), List.of(), List.of());
+    }
+
+    @Test
+    void consolidate_sansCompte_conserveLeCalculGlobal() {
+        assertThat(AccountBalanceAggregator.consolidate(List.of(), null, id -> List.of(),
+                REGLAGES_GLOBAUX, "2026-12-28")).isEmpty();
+    }
+
+    @Test
+    void consolidate_comptesSansReglageMaisReglagesGlobaux_conserveLeCalculGlobal() {
+        Account nonRenseigne = new Account("compte-principal", "Principal", Account.STATUS_ACTIF,
+                null, null, null, null);
+
+        assertThat(AccountBalanceAggregator.consolidate(List.of(nonRenseigne), null, id -> List.of(),
+                REGLAGES_GLOBAUX, "2026-12-28")).isEmpty();
+    }
+
+    @Test
+    void consolidate_compteLesTransactionsOrphelinesSurLeComptePrincipal() {
+        Account joint = new Account("joint", "Joint", Account.STATUS_ACTIF,
+                null, "2026-03-01", Account.PIVOT_MODE_MANUAL, new BigDecimal("100"));
+        Account principal = new Account("compte-principal", "Principal", Account.STATUS_ACTIF,
+                new BigDecimal("10"), null, Account.PIVOT_MODE_AUTO, null);
+        BankImportModel.BankTransactionModel rattachee =
+                new BankImportModel.BankTransactionModel("t1", "2026-02-01", "A", new BigDecimal("5"));
+        BankImportModel.BankTransactionModel orpheline =
+                new BankImportModel.BankTransactionModel("t2", "2026-02-02", "B", new BigDecimal("7"));
+
+        AccountBalanceAggregator.CumulativeBalance cumul = AccountBalanceAggregator.consolidate(
+                List.of(joint, principal), releve(rattachee, orpheline),
+                id -> "compte-principal".equals(id) ? List.of(rattachee) : List.of(),
+                REGLAGES_GLOBAUX, "2026-12-28").orElseThrow();
+
+        assertThat(cumul.balance()).isEqualByComparingTo("122");
+        assertThat(cumul.pivotDate()).isEqualTo("2026-03-01");
     }
 }

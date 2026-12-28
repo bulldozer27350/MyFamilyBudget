@@ -93,7 +93,8 @@ public final class TreasuryInputFactory {
      * ({@code retirementSettings}, {@code taxSettings}, {@code tresorerieSettings},
      * {@code simulationSettings}) sont obligatoires. {@code retirement} et {@code bankImport} peuvent être
      * {@code null}. Sans tranche fiscale configurée, le barème par défaut s'applique (voir
-     * {@link TaxBracketDefaults}).
+     * {@link TaxBracketDefaults}). {@code accountsBalance} est le cumul des comptes courants (CPT-20D-2) ;
+     * {@code null} : solde calculé sur les réglages globaux de {@code tresorerieSettings}.
      */
     public record Sources(
             RetirementSettingsModel retirementSettings,
@@ -113,7 +114,23 @@ public final class TreasuryInputFactory {
             List<TaxBracketModel> taxBrackets,
             List<TaxRateOverrideModel> taxRateOverrides,
             List<TaxActualOverrideModel> taxActualOverrides,
-            BankImportModel bankImport) {
+            BankImportModel bankImport,
+            AccountBalanceAggregator.CumulativeBalance accountsBalance) {
+
+        /** Sources sans cumul de comptes : solde calculé sur les réglages globaux. */
+        public Sources(RetirementSettingsModel retirementSettings, TaxSettingsModel taxSettings,
+                TresorerieSettingsModel tresorerieSettings, SimulationSettingsModel simulationSettings,
+                BigDecimal inflationRate, RetirementModel retirement, List<IncomeModel> incomes,
+                List<ChargeModel> charges, List<PlacementModel> placements, List<OneOffExpenseModel> oneoff,
+                List<TransferModel> transfers, List<VariableIncomeModel> variableIncomes,
+                List<VariableOverrideModel> variableOverrides, List<TaxChildModel> taxChildren,
+                List<TaxBracketModel> taxBrackets, List<TaxRateOverrideModel> taxRateOverrides,
+                List<TaxActualOverrideModel> taxActualOverrides, BankImportModel bankImport) {
+            this(retirementSettings, taxSettings, tresorerieSettings, simulationSettings, inflationRate,
+                    retirement, incomes, charges, placements, oneoff, transfers, variableIncomes,
+                    variableOverrides, taxChildren, taxBrackets, taxRateOverrides, taxActualOverrides,
+                    bankImport, null);
+        }
 
         public Sources {
             Objects.requireNonNull(retirementSettings, "retirementSettings");
@@ -247,7 +264,10 @@ public final class TreasuryInputFactory {
         return years;
     }
 
-    private static BigDecimal resolvePivotBalance(Sources data) {
+    static BigDecimal resolvePivotBalance(Sources data) {
+        if (data.accountsBalance() != null) {
+            return data.accountsBalance().balance();
+        }
         TresorerieSettingsModel settings = data.tresorerieSettings();
         BigDecimal base = settings.getEffectiveStartBalance();
         if (settings.pivotDate() == null || "manual".equalsIgnoreCase(settings.pivotMode())) {
@@ -275,7 +295,10 @@ public final class TreasuryInputFactory {
         }
         for (OneOffExpenseModel o : data.oneoff()) if (o.date() != null) dates.add(o.date());
         for (TransferModel t : data.transfers()) if (t.date() != null) dates.add(t.date());
-        if (data.tresorerieSettings().pivotDate() != null) dates.add(data.tresorerieSettings().pivotDate());
+        String pivot = data.accountsBalance() != null
+                ? data.accountsBalance().pivotDate()
+                : data.tresorerieSettings().pivotDate();
+        if (pivot != null) dates.add(pivot);
         if (data.bankImport() != null && data.bankImport().transactions() != null) {
             for (BankImportModel.BankTransactionModel t : data.bankImport().transactions()) {
                 if (t.date() != null) dates.add(t.date());

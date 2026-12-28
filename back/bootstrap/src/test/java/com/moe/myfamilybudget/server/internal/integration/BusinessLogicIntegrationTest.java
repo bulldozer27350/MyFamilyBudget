@@ -27,6 +27,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.mockito.Mockito;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.retirement.core.DefaultRetirementCalculationService;
 import com.moe.myfamilybudget.domain.tax.core.DefaultTaxCalculationService;
 import com.moe.myfamilybudget.domain.treasury.core.DefaultTresorerieCalculationService;
@@ -420,7 +422,8 @@ class BusinessLogicIntegrationTest {
                 new CacheBackedAppSettings(), treasuryStore,
                 patrimoineReader, retirementStore,
                 new InMemoryTaxStore(), new InMemoryBankStore(),
-                new InMemoryLoanStore(), new InMemoryGoalStore());
+                new InMemoryLoanStore(), new InMemoryGoalStore(),
+                Mockito.mock(AccountStore.class));
         RetirementProjectionModel proj = retirementProjection(svc, alice);
 
         // trimestresDateYear=2025, salaire actif 2026..2053 = 28 annees * 4 = 112
@@ -448,7 +451,8 @@ class BusinessLogicIntegrationTest {
                 new CacheBackedAppSettings(), treasuryStore,
                 patrimoineReader, retirementStore,
                 new InMemoryTaxStore(), new InMemoryBankStore(),
-                new InMemoryLoanStore(), new InMemoryGoalStore());
+                new InMemoryLoanStore(), new InMemoryGoalStore(),
+                Mockito.mock(AccountStore.class));
         RetirementProjectionModel proj = retirementProjection(svc, alice);
 
         assertThat(proj.pensionBaseAnnuelle()).isGreaterThan(BigDecimal.ZERO);
@@ -471,7 +475,8 @@ class BusinessLogicIntegrationTest {
                 new CacheBackedAppSettings(), treasuryStore,
                 patrimoineReader, retirementStore,
                 new InMemoryTaxStore(), new InMemoryBankStore(),
-                new InMemoryLoanStore(), new InMemoryGoalStore());
+                new InMemoryLoanStore(), new InMemoryGoalStore(),
+                Mockito.mock(AccountStore.class));
         RetirementProjectionModel proj = retirementProjection(svc, alice);
 
         MvcResult result = mockMvc.perform(get("/api/v1/overview").contextPath("/api/v1")).andExpect(status().isOk()).andReturn();

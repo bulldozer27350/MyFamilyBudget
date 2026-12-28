@@ -9,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import org.mockito.Mockito;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.retirement.core.DefaultRetirementCalculationService;
 import com.moe.myfamilybudget.domain.tax.core.DefaultTaxCalculationService;
 import com.moe.myfamilybudget.domain.treasury.core.DefaultTresorerieCalculationService;
@@ -73,7 +75,8 @@ class OverviewServiceImplTest {
                 taxStore,
                 bankStore,
                 loanStore,
-                new InMemoryGoalStore());
+                new InMemoryGoalStore(),
+                Mockito.mock(AccountStore.class));
     }
 
     /**

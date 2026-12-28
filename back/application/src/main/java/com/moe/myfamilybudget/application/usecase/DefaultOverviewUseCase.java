@@ -1,10 +1,12 @@
 package com.moe.myfamilybudget.application.usecase;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.moe.myfamilybudget.application.factory.AccountBalanceAggregator;
 import com.moe.myfamilybudget.application.factory.OverviewInputFactory;
 import com.moe.myfamilybudget.application.factory.PatrimoineTransferConverter;
 import com.moe.myfamilybudget.application.factory.TreasuryInputFactory;
@@ -17,6 +19,7 @@ import com.moe.myfamilybudget.application.usecase.overview.OverviewPatrimoineYea
 import com.moe.myfamilybudget.application.usecase.overview.OverviewResultModel;
 import com.moe.myfamilybudget.application.usecase.overview.OverviewTripleAmountModel;
 import com.moe.myfamilybudget.application.usecase.overview.OverviewUseCase;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.retirement.calculation.RetirementCalculationService;
 import com.moe.myfamilybudget.domain.retirement.port.RetirementReader;
@@ -37,7 +40,7 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
  *
  * <p>La logique de composition de l'overview vit ici, sans {@code ResponseEntity} ni DTO : elle lit ses
  * fragments via les ports des silos ({@link BudgetReader}, {@link PatrimoineReader}, {@link BankReader},
- * {@link RetirementReader}, {@link TaxReader}, et les cinq ports de paramètres), construit l'entrée du
+ * {@link AccountStore}, {@link RetirementReader}, {@link TaxReader}, et les cinq ports de paramètres), construit l'entrée du
  * moteur par {@link OverviewInputFactory}, appelle {@link OverviewCalculationService} puis traduit les
  * types du domaine/interne vers les modèles de {@code application-api}.
  *
@@ -60,6 +63,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
     private final RetirementReader retirementReader;
     private final TaxReader taxReader;
     private final BankReader bankReader;
+    private final AccountStore accountStore;
 
     public DefaultOverviewUseCase(
             OverviewCalculationService calculationService,
@@ -76,7 +80,8 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
             PatrimoineReader patrimoineReader,
             RetirementReader retirementReader,
             TaxReader taxReader,
-            BankReader bankReader) {
+            BankReader bankReader,
+            AccountStore accountStore) {
         this.inputFactory = new OverviewInputFactory(retirementCalculationService, taxCalculationService,
                 patrimoineProjectionService, tresorerieCalculationService);
         this.calculationService = calculationService != null ? calculationService : new OverviewCalculationService();
@@ -90,6 +95,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
         this.retirementReader = retirementReader;
         this.taxReader = taxReader;
         this.bankReader = bankReader;
+        this.accountStore = accountStore;
     }
 
     @Override
@@ -114,6 +120,8 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
         var variableIncomes = budgetReader.getVariableIncomes();
         var variableOverrides = budgetReader.getVariableOverrides();
         var bankImport = bankReader.getBankImport();
+        var accountsBalance = AccountBalanceAggregator.consolidate(accountStore.findAll(), bankImport,
+                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now().toString());
 
         OverviewInputFactory.Sources sources = new OverviewInputFactory.Sources(
                 new TreasuryInputFactory.Sources(
@@ -124,7 +132,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
                         economicAssumptions.inflationRate(),
                         retirement, incomes, charges, placements, oneoff, transfers,
                         variableIncomes, variableOverrides, taxChildren, taxBrackets,
-                        taxRateOverrides, taxActualOverrides, bankImport),
+                        taxRateOverrides, taxActualOverrides, bankImport, accountsBalance.orElse(null)),
                 realEstate);
 
         OverviewInput input = inputFactory.from(sources, Boolean.TRUE.equals(useConstantEuros));
