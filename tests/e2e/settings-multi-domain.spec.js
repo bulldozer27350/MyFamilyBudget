@@ -3,13 +3,13 @@
 // VT-230 : facade Settings apres separation de l ownership.
 // Modifie, depuis l ecran Parametres, trois champs de proprietaires distincts :
 //   - Retraite      : retireAge (age de depart)
-//   - Tresorerie    : startBalance (tresorerie de depart)
+//   - Tresorerie    : cashAlertThreshold (seuil d'alerte du compte courant)
 //   - Objectifs     : goalSecureHorizonMonths (seuil de securisation, store dedie)
 // Chaque ecriture doit etre acceptee (PUT /settings 2xx). Les trois valeurs sont ensuite relues
 // dans GET /settings, puis dans les vues impactees (Overview) et dans l ecran Parametres apres
 // reload. Fallback JS desactive, contexte vierge : aucune valeur n est acceptee depuis un etat JS.
 //
-// Depuis le deplacement de l IHM vers l onglet Parametres > Comportement, startBalance et
+// Depuis le deplacement de l IHM vers l onglet Parametres > Comportement, cashAlertThreshold et
 // goalSecureHorizonMonths ne sont plus affiches sous l onglet par defaut (Général) : il faut
 // basculer explicitement d onglet (switchSettingsTab) avant de les lire ou de les modifier, y
 // compris apres chaque rechargement de la page (l onglet actif repart de "Général").
@@ -39,11 +39,11 @@ const REFERENCE = JSON.parse(fs.readFileSync(REFERENCE_DATASET, 'utf8'));
 const REF = REFERENCE.settings;
 
 const NEW_RETIRE_AGE   = REF.retireAge + 2;
-const NEW_START_BALANCE = REF.startBalance + 3333;
+const NEW_ALERT_THRESHOLD = 1234;
 const NEW_SECURE_HORIZON = 18;
 
 const LABEL_RETIRE_AGE = 'Âge de départ à la retraite visé';
-const LABEL_START_BALANCE = 'Trésorerie disponible de départ (€)';
+const LABEL_ALERT_THRESHOLD = 'Seuil d\'alerte — compte courant (€)';
 const LABEL_SECURE_HORIZON = 'Début de sécurisation (mois avant l\'échéance)';
 
 /** Champ de saisie place juste apres son libelle (vue Parametres). */
@@ -85,12 +85,11 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
 
     const initial = (await first.json()).settings;
     expect(initial.retireAge).toBe(REF.retireAge);
-    expect(initial.startBalance).toBe(REF.startBalance);
     await expect(settingsField(page, LABEL_RETIRE_AGE)).toHaveValue(String(REF.retireAge));
     await switchSettingsTab(page, 'Comportement');
-    await expect(settingsField(page, LABEL_START_BALANCE)).toHaveValue(String(REF.startBalance));
+    await expect(settingsField(page, LABEL_ALERT_THRESHOLD)).toHaveValue('');
 
-    await changeSettingAndExpectWrite(page, LABEL_START_BALANCE, NEW_START_BALANCE);
+    await changeSettingAndExpectWrite(page, LABEL_ALERT_THRESHOLD, NEW_ALERT_THRESHOLD);
     await switchSettingsTab(page, 'Général');
     await changeSettingAndExpectWrite(page, LABEL_RETIRE_AGE, NEW_RETIRE_AGE);
     await switchSettingsTab(page, 'Comportement');
@@ -101,17 +100,17 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
     expect(res.status()).toBe(200);
     const settings = (await res.json()).settings;
     expect(Number(settings.retireAge)).toBe(NEW_RETIRE_AGE);
-    expect(Number(settings.startBalance)).toBe(NEW_START_BALANCE);
+    expect(Number(settings.cashAlertThreshold)).toBe(NEW_ALERT_THRESHOLD);
     expect(Number(settings.goalSecureHorizonMonths)).toBe(NEW_SECURE_HORIZON);
     // Un champ non touche du meme ecran reste inchange.
     expect(Number(settings.birthYear)).toBe(REF.birthYear);
 
-    // Vue impactee : Overview relit le backend (annee de retraite, tresorerie de depart).
+    // Vue impactee : Overview relit le backend (annee de retraite, seuil d'alerte).
     const overview = await gotoAndExpectBackend(page, '/overview.html', '/overview');
     expect(overview.status()).toBe(200);
     const overviewSettings = (await overview.json()).data.settings;
     expect(Number(overviewSettings.retireAge)).toBe(NEW_RETIRE_AGE);
-    expect(Number(overviewSettings.startBalance)).toBe(NEW_START_BALANCE);
+    expect(Number(overviewSettings.cashAlertThreshold)).toBe(NEW_ALERT_THRESHOLD);
     const retireKpi = page.getByText('Année de retraite visée', { exact: true }).locator('xpath=..');
     await expect(retireKpi).toContainText(String(REF.birthYear + NEW_RETIRE_AGE));
 
@@ -121,7 +120,7 @@ test.describe('Parametres multi-domaines (VT-230)', () => {
     expect(Number(reloadedSettings.goalSecureHorizonMonths)).toBe(NEW_SECURE_HORIZON);
     await expect(settingsField(page, LABEL_RETIRE_AGE)).toHaveValue(String(NEW_RETIRE_AGE));
     await switchSettingsTab(page, 'Comportement');
-    await expect(settingsField(page, LABEL_START_BALANCE)).toHaveValue(String(NEW_START_BALANCE));
+    await expect(settingsField(page, LABEL_ALERT_THRESHOLD)).toHaveValue(String(NEW_ALERT_THRESHOLD));
     await expect(settingsField(page, LABEL_SECURE_HORIZON)).toHaveValue(String(NEW_SECURE_HORIZON));
 
     const again = expectBackendCall(page, '/settings', 'GET');

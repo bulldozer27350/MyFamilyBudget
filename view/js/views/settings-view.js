@@ -1,6 +1,6 @@
 /**
  * Vue Paramètres (SettingsView : Général [horizon de simulation, inflation], Comportement
- * [Initialisation/Date Pivot, Virement Auto, Objectifs, Catégories d'Actifs], Notifications,
+ * [Solde et Date Pivot (renvoi vers Import bancaire), Virement Auto, Objectifs, Catégories d'Actifs], Notifications,
  * Connexion bancaire)
  */
 (function (exports) {
@@ -10,10 +10,6 @@
     C,
     uid
   } = exports.C ? exports : window.BudgetApp || {};
-  const {
-    computePivotBalance,
-    latestTransactionDate
-  } = exports.computePivotBalance ? exports : window.BudgetApp || {};
   const {
     SectionCard,
     EditableTable,
@@ -575,6 +571,51 @@
     );
   }
 
+  /**
+   * CPT-20D-4 : tant qu'aucun compte n'a de réglage de solde, le serveur calcule encore avec les
+   * anciens réglages globaux (même condition que AccountBalanceAggregator#consolidate). La saisie
+   * ayant disparu de cet écran, on les rappelle en lecture seule.
+   */
+  function LegacyBalanceNotice({
+    settings
+  }) {
+    const { useState, useEffect } = React;
+    const [accounts, setAccounts] = useState(null);
+    useEffect(() => {
+      let cancelled = false;
+      const api = exports.BudgetApi || window.BudgetApp?.BudgetApi;
+      api?.getAccounts?.().then(result => {
+        if (!cancelled && Array.isArray(result)) setAccounts(result);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+    if (accounts === null || !legacyBalanceStillApplies(settings, accounts)) return null;
+    const amount = new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR'
+    }).format(Number(settings?.startBalance) || 0);
+    const pivot = settings?.pivotDate ? `, Date Pivot au ${new Date(settings.pivotDate + 'T12:00:00').toLocaleDateString('fr-FR')} (mode ${settings.pivotMode === "auto" ? "automatique" : "manuel"})` : "";
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 10,
+        padding: "10px 16px",
+        borderRadius: 10,
+        maxWidth: 560,
+        fontSize: 12.5,
+        background: C?.goldSoft || "#F0EAD3",
+        border: `1px solid ${C?.gold || "#93802E"}`,
+        color: C?.ink || "#232A2E"
+      }
+    }, `Vos anciens réglages sont encore utilisés : solde de départ ${amount}${pivot}. Ils seront ignorés dès qu'un compte aura son solde renseigné ; renseignez alors celui de chacun de vos comptes.`);
+  }
+  function legacyBalanceStillApplies(settings, accounts) {
+    const globalConfigured = !!settings?.pivotDate || (Number(settings?.startBalance) || 0) !== 0;
+    const anyAccountConfigured = accounts.some(a => [a.initialBalance, a.pivotDate, a.pivotMode, a.balanceAtPivotDate].some(v => v !== null && v !== undefined));
+    return globalConfigured && !anyAccountConfigured;
+  }
+
   function SettingsView({
     openHelp
   }) {
@@ -853,201 +894,21 @@
         fontWeight: 600,
         marginBottom: 4
       }
-    }, "💶 Initialisation"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    }, "💶 Solde de départ et Date Pivot"), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 12,
+        fontSize: 12.5,
         color: C?.inkSoft || "#6B7278",
-        marginBottom: 6
+        maxWidth: 560
       }
-    }, "Trésorerie disponible de départ (€)"), /*#__PURE__*/React.createElement(DebouncedInput, {
-      type: "number",
-      value: data?.settings?.startBalance ?? 0,
-      onChange: v => updateSettingsField("startBalance", v),
-      style: inputStyle
+    }, "Le solde initial, la Date Pivot et le mode de calcul se saisissent désormais pour chaque compte courant : page ", /*#__PURE__*/React.createElement("a", {
+      href: "import.html",
+      style: {
+        color: C?.pine || "#2F5D50",
+        fontWeight: 600
+      }
+    }, "Import bancaire"), ", « ⚙ Gérer les comptes », puis « ⚙ Solde »."), /*#__PURE__*/React.createElement(LegacyBalanceNotice, {
+      settings: data?.settings
     }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 11,
-        color: C?.inkSoft || "#6B7278",
-        marginTop: 4,
-        maxWidth: 420
-      }
-    }, "Solde initial de référence, utilisé par le moteur tant que la Date Pivot ci-dessous n'est pas active en mode automatique.")), (() => {
-      const calcLatest = exports.latestTransactionDate || window.BudgetApp && window.BudgetApp.latestTransactionDate || latestTransactionDate;
-      const calcPivot = exports.computePivotBalance || window.BudgetApp && window.BudgetApp.computePivotBalance || computePivotBalance;
-      const latestTx = calcLatest(data);
-      const pivotBalance = calcPivot(data);
-      const txCount = (data?.bankImport?.transactions || []).filter(t => data?.settings?.pivotDate ? t.date <= data.settings.pivotDate : true).length;
-      const isPivotActive = !!data?.settings?.pivotDate;
-      const isAutoMode = data?.settings?.pivotMode === "auto";
-      return /*#__PURE__*/React.createElement("div", {
-        style: {
-          marginTop: 20,
-          paddingTop: 18,
-          borderTop: `1px solid ${C?.line || "#DED6C4"}`
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontFamily: "'Newsreader', serif",
-          fontSize: 16,
-          color: C?.ink || "#232A2E",
-          fontWeight: 600,
-          marginBottom: 4,
-          display: "flex",
-          alignItems: "center",
-          gap: 8
-        }
-      }, "📌 Date Pivot — Point de bascule Réel → Prévisionnel"), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 12.5,
-          color: C?.inkSoft || "#6B7278",
-          marginBottom: 14
-        }
-      }, "Définit la date à laquelle le moteur bascule du réel constaté (transactions bancaires importées) vers la projection prévisionnelle."), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          gap: 16,
-          marginBottom: 16,
-          flexWrap: "wrap",
-          alignItems: "center"
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 12,
-          color: C?.inkSoft || "#6B7278",
-          fontWeight: 600
-        }
-      }, "Mode :"), /*#__PURE__*/React.createElement("label", {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          cursor: "pointer",
-          fontSize: 12.5
-        }
-      }, /*#__PURE__*/React.createElement("input", {
-        type: "radio",
-        name: "pivotMode",
-        value: "auto",
-        checked: isAutoMode,
-        onChange: () => updateSettingsField("pivotMode", "auto")
-      }), /*#__PURE__*/React.createElement("span", null, "Automatique — solde calculé à partir des transactions bancaires importées")), /*#__PURE__*/React.createElement("label", {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          cursor: "pointer",
-          fontSize: 12.5
-        }
-      }, /*#__PURE__*/React.createElement("input", {
-        type: "radio",
-        name: "pivotMode",
-        value: "manual",
-        checked: !isAutoMode,
-        onChange: () => updateSettingsField("pivotMode", "manual")
-      }), /*#__PURE__*/React.createElement("span", null, "Manuel — utiliser la trésorerie de départ saisie ci-dessus"))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          gap: 16,
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          marginBottom: 14
-        }
-      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 12,
-          color: C?.inkSoft || "#6B7278",
-          marginBottom: 6
-        }
-      }, "Date Pivot"), /*#__PURE__*/React.createElement(DebouncedInput, {
-        type: "date",
-        value: data?.settings?.pivotDate || "",
-        onChange: v => updateSettingsField("pivotDate", v),
-        style: {
-          ...inputStyle,
-          minWidth: 160
-        }
-      })), latestTx && /*#__PURE__*/React.createElement(Button, {
-        variant: "pineOutline",
-        size: "sm",
-        onClick: () => updateSettingsField("pivotDate", latestTx),
-        title: `Dernier import : ${latestTx}`
-      }, "⚡ Caler sur le dernier import (", new Date(latestTx + 'T12:00:00').toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      }), ")"), isPivotActive && /*#__PURE__*/React.createElement(Button, {
-        variant: "danger",
-        size: "sm",
-        onClick: () => updateSettingsField("pivotDate", "")
-      }, "✕ Désactiver la Date Pivot")), isPivotActive && isAutoMode && /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "10px 16px",
-          borderRadius: 10,
-          marginBottom: 4,
-          background: C?.pineSoft || "#E3ECE8",
-          border: `1px solid ${C?.pine || "#2F5D50"}`,
-          fontSize: 12.5,
-          color: C?.pine || "#2F5D50",
-          fontWeight: 600
-        }
-      }, /*#__PURE__*/React.createElement("span", null, "✅ Solde réel constaté au ", new Date(data.settings.pivotDate + 'T12:00:00').toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }), " :"), /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: 15,
-          color: C?.navy || "#28394A"
-        }
-      }, new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2
-      }).format(pivotBalance || 0)), /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontWeight: 400,
-          color: C?.inkSoft || "#6B7278"
-        }
-      }, "(", txCount, " transaction(s) prise(s) en compte)")), isPivotActive && !isAutoMode && /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "10px 16px",
-          borderRadius: 10,
-          marginBottom: 4,
-          background: C?.goldSoft || "#F0EAD3",
-          border: `1px solid ${C?.gold || "#93802E"}`,
-          fontSize: 12.5,
-          color: C?.gold || "#93802E",
-          fontWeight: 600
-        }
-      }, /*#__PURE__*/React.createElement("span", null, "📌 Date Pivot active (mode manuel) — solde de départ utilisé :"), /*#__PURE__*/React.createElement("span", {
-        style: {
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: 15,
-          color: C?.navy || "#28394A"
-        }
-      }, new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2
-      }).format(Number(data?.settings?.startBalance) || 0))), !isPivotActive && /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11.5,
-          color: C?.inkSoft || "#6B7278",
-          fontStyle: 'italic'
-        }
-      }, "Aucune Date Pivot configurée — le moteur utilise la trésorerie de départ saisie manuellement (", new Intl.NumberFormat('fr-FR', {
-        style: 'currency',
-        currency: 'EUR',
-        minimumFractionDigits: 2
-      }).format(Number(data?.settings?.startBalance) || 0), ")."));
-    })(), /*#__PURE__*/React.createElement("div", {
       style: {
         marginTop: 20,
         paddingTop: 18,
@@ -1352,4 +1213,5 @@
     )), activeTab === "bankConnection" && /*#__PURE__*/React.createElement(BankConnectionTab, null));
   }
   exports.SettingsView = SettingsView;
+  exports.legacyBalanceStillApplies = legacyBalanceStillApplies;
 })(typeof window !== 'undefined' ? window.BudgetApp = window.BudgetApp || {} : module.exports);

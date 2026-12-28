@@ -120,9 +120,9 @@ test.describe('Backend indisponible, fallback JS desactive (VT-240)', () => {
     // Chargement normal, backend disponible : la vue Parametres est affichee.
     const first = await gotoAndExpectBackend(page, '/settings.html', '/settings');
     expect(first.status()).toBe(200);
-    // Le champ solde de depart vit desormais sous l onglet Comportement.
+    // Le champ seuil d alerte vit sous l onglet Comportement.
     await switchSettingsTab(page, 'Comportement');
-    const label = 'Trésorerie disponible de départ (€)';
+    const label = 'Seuil d\'alerte — compte courant (€)';
     const field = page.getByText(label, { exact: true }).locator('xpath=following-sibling::input').first();
     const initial = await field.inputValue();
 
