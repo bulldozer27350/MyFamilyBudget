@@ -74,7 +74,7 @@ class AccountServiceImplTest {
         AccountDto created = response.getBody();
         assertThat(created).isNotNull();
         assertThat(created.getLabel()).isEqualTo("Compte principal");
-        assertThat(created.getStatus()).isEqualTo(Account.STATUS_ACTIF);
+        assertThat(created.getStatus().getValue()).isEqualTo(Account.STATUS_ACTIF);
         assertThat(service.getAccounts().getBody()).hasSize(1);
     }
 
@@ -102,11 +102,11 @@ class AccountServiceImplTest {
 
         AccountDto afterClose = service.getAccounts().getBody().get(0);
         assertThat(afterClose.getLabel()).isEqualTo("Livret A2");
-        assertThat(afterClose.getStatus()).isEqualTo(Account.STATUS_CLOS);
+        assertThat(afterClose.getStatus().getValue()).isEqualTo(Account.STATUS_CLOS);
 
         ResponseEntity<Void> reopenResponse = service.reopenAccount(accountId);
         assertThat(reopenResponse.getStatusCode().is2xxSuccessful()).isTrue();
-        assertThat(service.getAccounts().getBody().get(0).getStatus()).isEqualTo(Account.STATUS_ACTIF);
+        assertThat(service.getAccounts().getBody().get(0).getStatus().getValue()).isEqualTo(Account.STATUS_ACTIF);
     }
 
     @Test
@@ -127,10 +127,10 @@ class AccountServiceImplTest {
 
         List<AccountDto> accounts = service.getAccounts().getBody();
         assertThat(accounts).hasSize(2);
-        assertThat(accounts.stream().filter(a -> a.getId().equals(accountId)).findFirst().orElseThrow().getStatus())
-                .isEqualTo(Account.STATUS_CLOS);
+        assertThat(accounts.stream().filter(a -> a.getId().equals(accountId)).findFirst().orElseThrow().getStatus()
+                .getValue()).isEqualTo(Account.STATUS_CLOS);
         AccountDto autoCreated = accounts.stream().filter(a -> !a.getId().equals(accountId)).findFirst().orElseThrow();
-        assertThat(autoCreated.getStatus()).isEqualTo(Account.STATUS_ACTIF);
+        assertThat(autoCreated.getStatus().getValue()).isEqualTo(Account.STATUS_ACTIF);
         assertThat(autoCreated.getLabel()).isEqualTo("Nouveau compte courant");
     }
 
