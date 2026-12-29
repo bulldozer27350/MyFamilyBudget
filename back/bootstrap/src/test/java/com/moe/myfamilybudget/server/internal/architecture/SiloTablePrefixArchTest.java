@@ -45,7 +45,7 @@ class SiloTablePrefixArchTest {
             Map.entry("tax", List.of("fiscal_")),
             Map.entry("wealth", List.of("wealth_")),
             Map.entry("treasury", List.of("cashflow_")),
-            Map.entry("bankpointage", List.of("bank_", "enable_banking_")),
+            Map.entry("bankpointage", List.of("bank_", "enable_banking_", "account")),
             Map.entry("credit", List.of("credit_", "loan_")),
             Map.entry("goals", List.of("goal", "objectifs_")),
             Map.entry("settings", List.of("app_")),

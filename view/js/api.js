@@ -1199,6 +1199,32 @@
      * @returns {Promise<void>}
      */
     async updateBankImportMapping(newMapping) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/mapping';
+        const body = newMapping || {};
+        try {
+          const res = await safeFetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (res && res.ok) {
+            app().BankImportService.updateBankImportMapping(newMapping);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec mise à jour du mapping d'import sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'PUT',
+            url,
+            body,
+            description: 'Import bancaire — mise à jour du mapping'
+          });
+        }
+      }
       return Promise.resolve(app().BankImportService.updateBankImportMapping(newMapping));
     },
 
