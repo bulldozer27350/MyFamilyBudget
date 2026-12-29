@@ -230,6 +230,9 @@ paths:
   /bank-connection/sync-settings:
     $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1sync-settings'
 
+  /bank-connection/accounts/link:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1accounts~1link'
+
   /bank-connection/reset:
     $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1reset'
 
