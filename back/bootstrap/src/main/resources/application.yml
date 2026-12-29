@@ -49,6 +49,18 @@ logging:
     org.springframework.web.servlet.mvc.method.annotation: DEBUG
     org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  info:
+    env:
+      enabled: false
+
 myfamilybudget:
   # Mode de déploiement externe (DEP-001) : SINGLE_USER ou MULTI_USER.
   # Aucune valeur par défaut silencieuse : le démarrage échoue si la variable est absente,
