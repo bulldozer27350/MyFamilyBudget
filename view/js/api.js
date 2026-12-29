@@ -181,7 +181,7 @@
      */
     async getVueDensemble(options) {
       return fetchJsonOrFallback('/overview', () => app().OverviewService.buildOverview(options), '',
-        model => app().BudgetStore?.rememberRetainedBalance?.(model));
+        model => { if (!isJsFallbackDisabled()) app().BudgetStore?.rememberRetainedBalance?.(model); });
     },
 
     /**
