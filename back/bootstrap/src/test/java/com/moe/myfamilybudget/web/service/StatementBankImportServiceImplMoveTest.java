@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.web.service;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -73,7 +74,11 @@ class StatementBankImportServiceImplMoveTest {
         MoveBankTransactionsRequestDto dto = new MoveBankTransactionsRequestDto();
         dto.setTransactionIds(ids);
         dto.setTargetAccountId(targetAccountId);
-        dto.setResolutions(resolutions);
+        dto.setResolutions(resolutions != null
+                ? resolutions.entrySet().stream()
+                        .collect(Collectors.toMap(Map.Entry::getKey,
+                                e -> MoveBankTransactionsRequestDto.InnerEnum.fromValue(e.getValue())))
+                : null);
         return service.moveBankTransactions(dto);
     }
 
