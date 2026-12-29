@@ -1,6 +1,6 @@
 # EPIC-01 — Configuration de déploiement et secrets
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-01.1 à TS-01.5 implémentées, 14/14 tests EPIC-01 verts)
 **Dépôt cible :** `MyFamilyBudget`
 **Exigences couvertes :** `DEP-001` à `DEP-004`, `CFG-001`, `CFG-002`
 **Scope Conventional Commits :** `config`, `deploy`
@@ -24,10 +24,10 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-01.1** | En tant qu'exploitant, je veux définir le mode de déploiement (`SINGLE_USER` / `MULTI_USER`) par configuration externe (`MYFAMILYBUDGET_DEPLOYMENT_MODE` / `myfamilybudget.deployment.mode`), avec validation stricte au démarrage et refus immédiat si la valeur est absente, vide ou inconnue. | `DEP-001`, `CFG-001` | 🟡 Découpée (TS-01.1) |
-| **US-01.2** | En tant qu'exploitant, je veux consulter le mode de déploiement actif via les informations de diagnostic non sensibles (`GET /actuator/info`) et dans les logs de démarrage, sans exposer aucun secret ni endpoint Actuator sensible. | `DEP-001`, `CFG-002` | 🟡 Découpée (TS-01.3) |
-| **US-01.3** | En tant que développeur ou exploitant, je veux garantir la compatibilité entre mode de déploiement et moteur de base de données (`SINGLE_USER` + H2, `SINGLE_USER` + PostgreSQL, `MULTI_USER` + PostgreSQL), refuser `MULTI_USER` + H2 hors profil `test`, et empêcher toute activation de la console H2 en `MULTI_USER`. | `DEP-002`, `DEP-003`, `DEP-004` | 🟡 Découpée (TS-01.2) |
-| **US-01.4** | En tant qu'exploitant Docker ou utilisateur portable, je veux disposer d'une distribution portable livrée avec un `.env` minimal (`SINGLE_USER`) vérifié par test automatique, d'une configuration Docker (`docker-compose.yml`, `docker-compose.prod.yml`) transmettant le mode sans secret dans l'image, et d'un `.env.example` documentant les variables sans secret réel. | `CFG-001`, `CFG-002` | 🟡 Découpée (TS-01.4, TS-01.5) |
+| **US-01.1** | En tant qu'exploitant, je veux définir le mode de déploiement (`SINGLE_USER` / `MULTI_USER`) par configuration externe (`MYFAMILYBUDGET_DEPLOYMENT_MODE` / `myfamilybudget.deployment.mode`), avec validation stricte au démarrage et refus immédiat si la valeur est absente, vide ou inconnue. | `DEP-001`, `CFG-001` | ✅ Terminée (TS-01.1) |
+| **US-01.2** | En tant qu'exploitant, je veux consulter le mode de déploiement actif via les informations de diagnostic non sensibles (`GET /actuator/info`) et dans les logs de démarrage, sans exposer aucun secret ni endpoint Actuator sensible. | `DEP-001`, `CFG-002` | ✅ Terminée (TS-01.3) |
+| **US-01.3** | En tant que développeur ou exploitant, je veux garantir la compatibilité entre mode de déploiement et moteur de base de données (`SINGLE_USER` + H2, `SINGLE_USER` + PostgreSQL, `MULTI_USER` + PostgreSQL), refuser `MULTI_USER` + H2 hors profil `test`, et empêcher toute activation de la console H2 en `MULTI_USER`. | `DEP-002`, `DEP-003`, `DEP-004` | ✅ Terminée (TS-01.2) |
+| **US-01.4** | En tant qu'exploitant Docker ou utilisateur portable, je veux disposer d'une distribution portable livrée avec un `.env` minimal (`SINGLE_USER`) vérifié par test automatique, d'une configuration Docker (`docker-compose.yml`, `docker-compose.prod.yml`) transmettant le mode sans secret dans l'image, et d'un `.env.example` documentant les variables sans secret réel. | `CFG-001`, `CFG-002` | ✅ Terminée (TS-01.4, TS-01.5) |
 
 ## 3. Technical Stories
 
@@ -128,7 +128,7 @@
   - `mvn package -pl bootstrap -am` produit le ZIP contenant `MyFamilyBudget/.env`, vérifié automatiquement par le test (ou script de vérification dans la foulée).
 
 ### TS-01.5 — Configuration Docker, `.env.example` et séparation secrets (US-01.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `chore(deploy): configure MYFAMILYBUDGET_DEPLOYMENT_MODE dans Docker et .env.example`
 - **Fichiers à modifier :**
   - `.env.example`
@@ -152,4 +152,5 @@
 | 2026-12-29 | TS-01.1 terminée : `DeploymentMode`, `DeploymentProperties`, `DeploymentModeEnvironmentPostProcessor`, `spring.factories`, config YAML et tests unitaires (5/5 OK). | `e95c13a1` |
 | 2026-12-29 | TS-01.2 terminée : garde-fou `MULTI_USER` + H2 hors profil `test` et désactivation forcée de la console H2 en `MULTI_USER` (10/10 tests OK). | `17319005` |
 | 2026-12-29 | TS-01.3 terminée : `spring-boot-starter-actuator` (`health,info`), `DeploymentInfoContributor`, log de démarrage et test unitaire. | `e4f3be92` |
-| 2026-12-29 | TS-01.4 terminée : `portable.env` (`SINGLE_USER`), intégration dans `portable-distribution.xml` et `PortableDistributionEnvTest`. | commit TS-01.4 |
+| 2026-12-29 | TS-01.4 terminée : `portable.env` (`SINGLE_USER`), intégration dans `portable-distribution.xml` et `PortableDistributionEnvTest`. | `7a429bec` |
+| 2026-12-29 | TS-01.5 terminée : `MYFAMILYBUDGET_DEPLOYMENT_MODE` dans `.env.example`, `docker-compose.yml` et `docker-compose.prod.yml` (fail-fast `:?`). EPIC-01 clôturée (14/14 tests verts). | commit TS-01.5 |

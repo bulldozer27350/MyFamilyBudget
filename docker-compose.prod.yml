@@ -29,6 +29,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      # Mode de deploiement obligatoire (SINGLE_USER ou MULTI_USER) : fail-fast si absent.
+      MYFAMILYBUDGET_DEPLOYMENT_MODE: ${MYFAMILYBUDGET_DEPLOYMENT_MODE:?MYFAMILYBUDGET_DEPLOYMENT_MODE doit etre defini (SINGLE_USER ou MULTI_USER)}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-myfamilybudget}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-myfamilybudget}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-myfamilybudget}
