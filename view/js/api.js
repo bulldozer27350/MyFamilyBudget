@@ -1761,11 +1761,17 @@
       return body.banks || [];
     },
 
-    async startBankConnectionConsent(aspspName, aspspCountry = 'FR') {
+    // aspspName/aspspCountry omis (renouvellement en un clic, EB-09) : le serveur reprend alors
+    // directement la dernière banque avec laquelle un consentement a réussi (voir
+    // BankConnectionApiServiceImpl#startBankConnectionConsent côté back/web).
+    async startBankConnectionConsent(aspspName, aspspCountry) {
+      const requestBody = {};
+      if (aspspName) requestBody.aspspName = aspspName;
+      if (aspspCountry) requestBody.aspspCountry = aspspCountry;
       const res = await safeFetch(API_BASE_URL + '/bank-connection/consent/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ aspspName, aspspCountry })
+        body: JSON.stringify(requestBody)
       });
       const body = await res.json().catch(() => ({}));
       if (!res || !res.ok) throw new Error(body.error || "Impossible de démarrer le consentement bancaire");

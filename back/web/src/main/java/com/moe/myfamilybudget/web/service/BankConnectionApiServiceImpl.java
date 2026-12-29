@@ -6,6 +6,7 @@ import com.moe.myfamilybudget.domain.bankconnection.model.AspspSummary;
 import com.moe.myfamilybudget.domain.bankconnection.model.BankConnectionException;
 import com.moe.myfamilybudget.domain.bankconnection.model.BankConsentResult;
 import com.moe.myfamilybudget.domain.bankconnection.model.ConnectedAccount;
+import com.moe.myfamilybudget.domain.bankconnection.model.LastAspspSelection;
 import com.moe.myfamilybudget.domain.bankconnection.model.OnboardingStatus;
 import com.moe.myfamilybudget.domain.bankconnection.service.BankConsentService;
 import com.moe.myfamilybudget.domain.bankconnection.service.BankOnboardingService;
@@ -34,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +48,7 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
 
     private static final Logger log = LoggerFactory.getLogger(BankConnectionApiServiceImpl.class);
     private static final long EXPIRING_SOON_DAYS = 7;
+    private static final long CONSENT_TOTAL_DAYS = 90;
 
     private final BankOnboardingService onboardingService;
     private final BankConsentService consentService;
@@ -119,8 +122,15 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         }).toList());
         body.put("consentExpiresAt", expiresAt != null ? expiresAt.toString() : null);
         body.put("consentDaysRemaining", daysRemaining);
+        body.put("consentTotalDays", CONSENT_TOTAL_DAYS);
         body.put("consentExpiringSoon", expiringSoon);
         body.put("consentExpired", expired);
+        // EB-09 : dernière banque connue (voir BankConsentService#getLastAspsp), pour que l'IHM puisse
+        // proposer un renouvellement en un clic sans faire reparcourir la sélection du pays puis de la
+        // banque dans la liste Enable Banking.
+        Optional<LastAspspSelection> lastAspsp = consentService.getLastAspsp();
+        body.put("lastAspspName", lastAspsp.map(LastAspspSelection::aspspName).orElse(null));
+        body.put("lastAspspCountry", lastAspsp.map(LastAspspSelection::aspspCountry).orElse(null));
         return ResponseEntity.ok(body);
     }
 
@@ -224,9 +234,21 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         String aspspName = body.get("aspspName") != null ? String.valueOf(body.get("aspspName")).trim() : "";
         String aspspCountry = body.get("aspspCountry") != null
                 ? String.valueOf(body.get("aspspCountry")).trim()
-                : "FR";
+                : "";
         if (aspspName.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Le nom de la banque est obligatoire."));
+            // EB-09, renouvellement en un clic (bouton "Renouveler le consentement" de la section
+            // Settings) : aucune banque transmise, on reprend la dernière avec laquelle un consentement
+            // a réussi, sans faire reparcourir à l'utilisateur la sélection du pays puis de la banque.
+            Optional<LastAspspSelection> lastAspsp = consentService.getLastAspsp();
+            if (lastAspsp.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error",
+                        "Le nom de la banque est obligatoire : aucune connexion précédente à reprendre."));
+            }
+            aspspName = lastAspsp.get().aspspName();
+            aspspCountry = lastAspsp.get().aspspCountry();
+        } else if (aspspCountry.isEmpty()) {
+            aspspCountry = "FR";
         }
         try {
             String url = consentService.startAuthorization(aspspName, aspspCountry, redirectUrl);
