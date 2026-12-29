@@ -2350,6 +2350,47 @@
     },
 
     /**
+     * CPT-21B/CPT-21C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+     * analyse une sauvegarde avant import, sans rien écrire — relève les comptes qu'elle référence
+     * et qui n'existent pas encore en base, ainsi que le besoin éventuel de désigner un compte de
+     * repli pour les lignes sans compte (plusieurs comptes actifs en base, ou aucun). Fonctionnalité
+     * backend uniquement, même principe que {@link getAccounts} : aucun repli local possible (le
+     * concept de compte n'existe pas dans service-metier.js).
+     * @param {Object} budgetData Le budget JSON complet (même forme que {@link getBudgetFull}).
+     * @returns {Promise<{unknownAccounts:Array<{id:string,label:string,transactionCount:number,pendingOperationCount:number}>, fallbackAccountRequired:boolean, unassignedTransactionCount:number, unassignedPendingOperationCount:number}|null>} null si le backend est injoignable
+     */
+    async analyzeBudgetImport(budgetData) {
+      return fetchJsonOrNull('/budget/import/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(budgetData)
+      }, 15000);
+    },
+
+    /**
+     * CPT-21B/CPT-21C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+     * importe une sauvegarde selon les choix de comptes issus de {@link analyzeBudgetImport} (tout
+     * ou rien). `choices.accountIdsToImport` liste les comptes inconnus à créer (les autres sont
+     * ignorés avec leurs lignes) ; `choices.fallbackAccountId` désigne le compte des lignes sans
+     * compte quand l'analyse l'exige.
+     * @param {Object} budgetData
+     * @param {{accountIdsToImport?: string[], fallbackAccountId?: string|null}} [choices]
+     * @returns {Promise<Object|null>} le budget importé (même forme que {@link getBudgetFull}), ou
+     *   null si le serveur a refusé (400, choix invalide) ou est injoignable — rien n'est alors écrit.
+     */
+    async confirmBudgetImport(budgetData, choices = {}) {
+      return fetchJsonOrNull('/budget/import/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          budget: budgetData,
+          accountIdsToImport: choices.accountIdsToImport || [],
+          fallbackAccountId: choices.fallbackAccountId ?? null
+        })
+      }, 15000);
+    },
+
+    /**
      * Importe un jeu de données JSON complet dans le store front et vers le back-end PersistenceManager.
      * @param {Object|string} jsonData
      * @returns {Promise<Object>}

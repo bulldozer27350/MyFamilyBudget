@@ -42,6 +42,7 @@
   <script src="js/components/help-modal.js"></script>
   <script src="js/components/sync-status-panel.js"></script>
   <script src="js/components/update-banner.js"></script>
+  <script src="js/components/import-confirmation-modal.js"></script>
   <script src="js/components/app-layout.js"></script>
 
   <!-- Page View Component -->
@@ -91,7 +92,7 @@ function ImportPage() {
     useConstantEuros: useConstantEuros,
     setUseConstantEuros: setUseConstantEurosHandler,
     exportJSON: () => BudgetStore.exportJSON(),
-    importJSON: (file, cb) => BudgetStore.importJSON(file, cb),
+    importJSON: (file, cb, onConfirmationNeeded) => BudgetStore.importJSON(file, cb, onConfirmationNeeded),
     resetData: () => BudgetStore.resetData()
   }, ({
     openHelp
