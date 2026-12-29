@@ -58,7 +58,7 @@
   - Aucune valeur lue depuis la base de données.
 
 ### TS-01.2 — Compatibilité base de données / mode et garde-fou console H2 (US-01.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(config): interdit MULTI_USER avec H2 hors test et désactive la console H2`
 - **Fichiers à modifier :**
   - `back/bootstrap/src/main/java/com/moe/myfamilybudget/config/DeploymentModeEnvironmentPostProcessor.java`
@@ -149,4 +149,5 @@
 |---|---|---|
 | 2026-12-29 | Création du document de suivi et découpage d'EPIC-01 en 4 User Stories (US-01.1 à US-01.4). | `40ee2259` |
 | 2026-12-29 | Découpage des 4 User Stories en 5 Technical Stories détaillées (TS-01.1 à TS-01.5). | `01f4d5da` |
-| 2026-12-29 | TS-01.1 terminée : `DeploymentMode`, `DeploymentProperties`, `DeploymentModeEnvironmentPostProcessor`, `spring.factories`, config YAML et tests unitaires (5/5 OK). | commit TS-01.1 |
+| 2026-12-29 | TS-01.1 terminée : `DeploymentMode`, `DeploymentProperties`, `DeploymentModeEnvironmentPostProcessor`, `spring.factories`, config YAML et tests unitaires (5/5 OK). | `e95c13a1` |
+| 2026-12-29 | TS-01.2 terminée : garde-fou `MULTI_USER` + H2 hors profil `test` et désactivation forcée de la console H2 en `MULTI_USER` (10/10 tests OK). | commit TS-01.2 |
