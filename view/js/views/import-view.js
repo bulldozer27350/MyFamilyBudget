@@ -236,12 +236,10 @@
         setFilters({});
         externalFilters.forEach(ef => ef.onChange(""));
       }
-    }, "✕ Réinitialiser les filtres")), (rows || []).length === 0 ? /*#__PURE__*/React.createElement("div", {
-      style: {
-        color: C?.inkSoft || "#6B7278",
-        fontSize: 12.5
-      }
-    }, emptyLabel) : /*#__PURE__*/React.createElement("div", {
+    }, "✕ Réinitialiser les filtres")),
+    // Le tableau reste affiché même sans ligne : les filtres serveur vident `rows`, et l'utilisateur
+    // doit garder les en-têtes et les champs de saisie pour corriger sa recherche.
+    /*#__PURE__*/React.createElement("div", {
       style: {
         maxHeight,
         overflow: "auto",
@@ -295,7 +293,7 @@
         textAlign: "center",
         color: C?.inkSoft || "#6B7278"
       }
-    }, "Aucune ligne ne correspond aux filtres.")) : visibleRows.map(r => renderRow(r))))), hasMore && /*#__PURE__*/React.createElement(Button, {
+    }, activeFilterCount > 0 ? "Aucun résultat ne correspond à votre recherche." : emptyLabel)) : visibleRows.map(r => renderRow(r))))), hasMore && /*#__PURE__*/React.createElement(Button, {
       variant: "secondary",
       size: "sm",
       onClick: () => setVisibleCount(c => c + pageSize),
@@ -2036,7 +2034,9 @@
       title: "Transactions",
       subtitle: txTotalElements > 0
         ? `${txTotalElements} transaction(s) importée(s)${uncategorizedCount ? ` — ${uncategorizedCount} non catégorisée(s)` : ""}.`
-        : "Aucune transaction importée pour l'instant — utilisez le formulaire ci-dessus."
+        : (txCategorizedFilter !== null || [txSearch, txDateFilter, txAmountFilter, txCategoryFilter].some(v => v.trim() !== "")
+          ? "Aucune transaction ne correspond aux filtres en cours."
+          : "Aucune transaction importée pour l'instant — utilisez le formulaire ci-dessus.")
     },
     /*#__PURE__*/React.createElement("div", {
       style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }
