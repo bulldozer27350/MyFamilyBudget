@@ -257,6 +257,9 @@ paths:
   /bank-import/transactions/{txId}/comment:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1comment'
 
+  /bank-import/transactions/move:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1move'
+
   /bank-import/rules/recalculate:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1rules~1recalculate'
 
@@ -278,6 +281,9 @@ paths:
   /pending-operations/unlink:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1unlink'
 
+  /pending-operations/reassign-account:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1reassign-account'
+
   /pending-operations/import-cb:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1import-cb'
 
@@ -298,6 +304,25 @@ paths:
 
   /pointage/matchings/{monthISO}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1matchings~1{monthISO}'
+
+  # ---------------------------------------------------------------------------
+  # COMPTES COURANTS (CPT-01 a CPT-04, CPT-20C, back/doc/architecture/
+  # 35-backlog-comptes-courants-multiples.md)
+  # ---------------------------------------------------------------------------
+  /accounts:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts'
+
+  /accounts/{accountId}:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}'
+
+  /accounts/{accountId}/close:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1close'
+
+  /accounts/{accountId}/reopen:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1reopen'
+
+  /accounts/{accountId}/balance-settings:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1balance-settings'
 
   /pointage/provisions/{monthISO}/{budgetLineId}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1provisions~1{monthISO}~1{budgetLineId}'
