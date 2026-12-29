@@ -231,7 +231,8 @@ public class DefaultBudgetImportUseCase implements BudgetImportUseCase {
             throw new IllegalArgumentException("Compte sans libellé dans la sauvegarde : " + dto.getId());
         }
         return new Account(dto.getId(), dto.getLabel(), Account.STATUS_ACTIF, dto.getInitialBalance(),
-                dto.getPivotDate(), dto.getPivotMode(), dto.getBalanceAtPivotDate());
+                dto.getPivotDate(), dto.getPivotMode() != null ? dto.getPivotMode().getValue() : null,
+                dto.getBalanceAtPivotDate());
     }
 
     /** Retire les lignes des comptes ignorés, et les références de pointage vers ces transactions. */

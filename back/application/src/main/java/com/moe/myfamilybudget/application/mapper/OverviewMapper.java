@@ -1022,10 +1022,10 @@ public class OverviewMapper {
         AccountDto dto = new AccountDto();
         dto.setId(model.id());
         dto.setLabel(model.label());
-        dto.setStatus(model.status());
+        dto.setStatus(model.status() != null ? AccountDto.StatusEnum.fromValue(model.status()) : null);
         dto.setInitialBalance(model.initialBalance());
         dto.setPivotDate(model.pivotDate());
-        dto.setPivotMode(model.pivotMode());
+        dto.setPivotMode(model.pivotMode() != null ? AccountDto.PivotModeEnum.fromValue(model.pivotMode()) : null);
         dto.setBalanceAtPivotDate(model.balanceAtPivotDate());
         return dto;
     }

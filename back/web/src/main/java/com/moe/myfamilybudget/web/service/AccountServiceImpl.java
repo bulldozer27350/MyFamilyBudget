@@ -105,10 +105,12 @@ public class AccountServiceImpl implements ComptesApi {
         AccountDto dto = new AccountDto();
         dto.setId((String) map.get("id"));
         dto.setLabel((String) map.get("label"));
-        dto.setStatus((String) map.get("status"));
+        String status = (String) map.get("status");
+        dto.setStatus(status != null ? AccountDto.StatusEnum.fromValue(status) : null);
         dto.setInitialBalance((BigDecimal) map.get("initialBalance"));
         dto.setPivotDate((String) map.get("pivotDate"));
-        dto.setPivotMode((String) map.get("pivotMode"));
+        String pivotMode = (String) map.get("pivotMode");
+        dto.setPivotMode(pivotMode != null ? AccountDto.PivotModeEnum.fromValue(pivotMode) : null);
         dto.setBalanceAtPivotDate((BigDecimal) map.get("balanceAtPivotDate"));
         return dto;
     }
