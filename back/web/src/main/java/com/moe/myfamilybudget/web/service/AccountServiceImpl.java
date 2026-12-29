@@ -93,7 +93,7 @@ public class AccountServiceImpl implements ComptesApi {
             bankPointageUseCase.updateAccountBalanceSettings(accountId,
                     body != null ? body.getInitialBalance() : null,
                     body != null ? body.getPivotDate() : null,
-                    body != null ? body.getPivotMode() : null,
+                    body != null && body.getPivotMode() != null ? body.getPivotMode().getValue() : null,
                     body != null ? body.getBalanceAtPivotDate() : null);
         } catch (BankLigneNotFoundException e) {
             return ResponseEntity.notFound().build();

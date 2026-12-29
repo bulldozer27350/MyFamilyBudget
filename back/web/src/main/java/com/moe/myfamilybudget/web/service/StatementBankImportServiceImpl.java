@@ -258,8 +258,12 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
             return ResponseEntity.badRequest().body(Map.of("error", "Transactions ou compte de destination manquant."));
         }
         try {
+            Map<String, String> resolutions = body.getResolutions() != null
+                    ? body.getResolutions().entrySet().stream()
+                            .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getValue()))
+                    : null;
             Map<String, Object> result = bankPointageUseCase.moveTransactionsToAccount(
-                    body.getTransactionIds(), body.getTargetAccountId(), body.getResolutions());
+                    body.getTransactionIds(), body.getTargetAccountId(), resolutions);
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
