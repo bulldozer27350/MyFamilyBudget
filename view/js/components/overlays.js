@@ -66,11 +66,20 @@
   function useDialogAccessibility(open, containerRef, onClose) {
     const previousFocusRef = useRef(null);
 
+    // Les appelants passent souvent `onClose` sous forme de fonction fléchée, recréée à chaque
+    // rendu. On la lit via une ref pour qu'elle ne soit pas une dépendance de l'effet ci-dessous :
+    // sinon chaque frappe dans un champ rejouait l'effet et déplaçait le focus hors du champ.
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
       if (!open || typeof document === 'undefined') return undefined;
       previousFocusRef.current = document.activeElement;
 
       const focusTimer = setTimeout(() => {
+        const container = containerRef.current;
+        // Ne pas déplacer le focus s'il est déjà dans le dialogue (champ `autoFocus`, saisie).
+        if (container && typeof container.contains === 'function' && container.contains(document.activeElement)) return;
         const focusables = getFocusableElements(containerRef.current);
         if (focusables.length > 0 && typeof focusables[0].focus === 'function') {
           focusables[0].focus();
@@ -79,9 +88,9 @@
 
       function handleKeyDown(e) {
         if (e.key === 'Escape') {
-          if (onClose) {
+          if (onCloseRef.current) {
             e.stopPropagation();
-            onClose();
+            onCloseRef.current();
           }
           return;
         }
@@ -117,7 +126,7 @@
           previousFocusRef.current.focus();
         }
       };
-    }, [open, onClose, containerRef]);
+    }, [open, containerRef]);
   }
 
   function Modal({
