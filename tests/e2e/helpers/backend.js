@@ -15,7 +15,10 @@ function expectBackendCall(page, apiPath, method) {
     res => {
       const url         = res.url();
       const status      = res.status();
-      const matchPath   = url.includes(API + apiPath) || url.includes('/api/v1' + apiPath);
+      const pathname    = new URL(url).pathname;
+      const matchPath   = url.startsWith(API + apiPath)
+        ? (pathname === new URL(API + apiPath).pathname)
+        : (pathname === '/api/v1' + apiPath);
       const matchMethod = method ? res.request().method() === method : true;
       return matchPath && matchMethod && status >= 200 && status < 300;
     },

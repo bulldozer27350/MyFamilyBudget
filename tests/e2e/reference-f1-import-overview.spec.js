@@ -39,8 +39,8 @@ test.describe('F1 - Import -> Overview -> modification -> Overview (VT-500)', ()
     await gotoAndExpectBackend(page, '/overview.html', '/overview');
     await expectFreshBrowserState(page);
 
-    // 3-4. Import du dataset de reference par l IHM : reponse 2xx exigee.
-    const importCall = expectBackendCall(page, '/budget/import', 'POST');
+    // 3-4. Import du dataset de reference par l IHM : reponse 2xx exigee (CPT-21B/21C : analyze puis confirm).
+    const importCall = expectBackendCall(page, '/budget/import/confirm', 'POST');
     await page.evaluate(() => {
       const inp = document.querySelector('input[type="file"][accept="application/json"]');
       if (inp) { inp.style.display = 'block'; inp.style.visibility = 'visible'; }
