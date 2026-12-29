@@ -30,6 +30,8 @@ spring:
     enabled: false
 
 myfamilybudget:
+  deployment:
+    mode: SINGLE_USER
   browser:
     auto-open: false
   market-data:

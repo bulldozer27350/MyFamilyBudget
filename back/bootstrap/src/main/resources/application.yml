@@ -50,6 +50,12 @@ logging:
     org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
 
 myfamilybudget:
+  # Mode de déploiement externe (DEP-001) : SINGLE_USER ou MULTI_USER.
+  # Aucune valeur par défaut silencieuse : le démarrage échoue si la variable est absente,
+  # vide ou inconnue (la distribution portable embarque un .env minimal à SINGLE_USER).
+  deployment:
+    mode: ${MYFAMILYBUDGET_DEPLOYMENT_MODE:}
+
   # Aide à la saisie des taux : données publiques utilisées comme suggestions (jamais appliquées
   # automatiquement). Le dernier instantané réussi est persisté en base.
   market-data:

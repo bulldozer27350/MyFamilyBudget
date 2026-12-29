@@ -32,7 +32,7 @@
 ## 3. Technical Stories
 
 ### TS-01.1 — Mode de déploiement et validation fail-fast avant initialisation (US-01.1)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(config): ajoute le mode de déploiement avec validation fail-fast`
 - **Fichiers à créer / modifier :**
   - `back/bootstrap/src/main/java/com/moe/myfamilybudget/config/DeploymentMode.java`
@@ -148,4 +148,5 @@
 | Date | Événement | Commit |
 |---|---|---|
 | 2026-12-29 | Création du document de suivi et découpage d'EPIC-01 en 4 User Stories (US-01.1 à US-01.4). | `40ee2259` |
-| 2026-12-29 | Découpage des 4 User Stories en 5 Technical Stories détaillées (TS-01.1 à TS-01.5). | *(à venir)* |
+| 2026-12-29 | Découpage des 4 User Stories en 5 Technical Stories détaillées (TS-01.1 à TS-01.5). | `01f4d5da` |
+| 2026-12-29 | TS-01.1 terminée : `DeploymentMode`, `DeploymentProperties`, `DeploymentModeEnvironmentPostProcessor`, `spring.factories`, config YAML et tests unitaires (5/5 OK). | commit TS-01.1 |
