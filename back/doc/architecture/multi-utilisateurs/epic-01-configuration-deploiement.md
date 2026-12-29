@@ -105,7 +105,7 @@
   - Test unitaire de `DeploymentInfoContributor` vérifiant que `info.getDetails().get("deployment")` contient `mode` et rien de sensible.
 
 ### TS-01.4 — Fichier `.env` portable (`SINGLE_USER`) et test automatique d'archive (US-01.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(deploy): embarque un .env SINGLE_USER dans la distribution portable`
 - **Fichiers à créer / modifier :**
   - `back/bootstrap/src/assembly/portable.env`
@@ -151,4 +151,5 @@
 | 2026-12-29 | Découpage des 4 User Stories en 5 Technical Stories détaillées (TS-01.1 à TS-01.5). | `01f4d5da` |
 | 2026-12-29 | TS-01.1 terminée : `DeploymentMode`, `DeploymentProperties`, `DeploymentModeEnvironmentPostProcessor`, `spring.factories`, config YAML et tests unitaires (5/5 OK). | `e95c13a1` |
 | 2026-12-29 | TS-01.2 terminée : garde-fou `MULTI_USER` + H2 hors profil `test` et désactivation forcée de la console H2 en `MULTI_USER` (10/10 tests OK). | `17319005` |
-| 2026-12-29 | TS-01.3 terminée : `spring-boot-starter-actuator` (`health,info`), `DeploymentInfoContributor`, log de démarrage et test unitaire. | commit TS-01.3 |
+| 2026-12-29 | TS-01.3 terminée : `spring-boot-starter-actuator` (`health,info`), `DeploymentInfoContributor`, log de démarrage et test unitaire. | `e4f3be92` |
+| 2026-12-29 | TS-01.4 terminée : `portable.env` (`SINGLE_USER`), intégration dans `portable-distribution.xml` et `PortableDistributionEnvTest`. | commit TS-01.4 |

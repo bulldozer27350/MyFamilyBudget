@@ -38,6 +38,13 @@
             <lineEnding>unix</lineEnding>
             <filtered>false</filtered>
         </file>
+        <!-- Configuration minimale par défaut (aucun secret) -->
+        <file>
+            <source>${project.basedir}/src/assembly/portable.env</source>
+            <outputDirectory>/</outputDirectory>
+            <destName>.env</destName>
+            <filtered>false</filtered>
+        </file>
     </files>
 
     <fileSets>
