@@ -55,7 +55,8 @@ public final class PatrimoineInputFactory {
     /**
      * Fragments nécessaires à la projection patrimoniale (SILO-112). Les listes absentes sont lues comme
      * vides, une inflation absente vaut zéro ; {@code retirementSettings} et {@code tresorerieSettings}
-     * sont obligatoires.
+     * sont obligatoires. {@code accountsBalance} est le cumul des comptes courants (CPT-20D-3) ;
+     * {@code null} : solde de départ lu dans les réglages globaux de {@code tresorerieSettings}.
      */
     public record Sources(
             RetirementSettingsModel retirementSettings,
@@ -65,7 +66,21 @@ public final class PatrimoineInputFactory {
             List<ChargeModel> charges,
             List<PlacementModel> placements,
             List<OneOffExpenseModel> oneoff,
-            List<PatrimoineTransferModel> transfers) {
+            List<PatrimoineTransferModel> transfers,
+            AccountBalanceAggregator.CumulativeBalance accountsBalance) {
+
+        /** Sources sans cumul de comptes : solde de départ lu dans les réglages globaux. */
+        public Sources(RetirementSettingsModel retirementSettings, TresorerieSettingsModel tresorerieSettings,
+                BigDecimal inflationRate, List<IncomeModel> incomes, List<ChargeModel> charges,
+                List<PlacementModel> placements, List<OneOffExpenseModel> oneoff,
+                List<PatrimoineTransferModel> transfers) {
+            this(retirementSettings, tresorerieSettings, inflationRate, incomes, charges, placements, oneoff,
+                    transfers, null);
+        }
+
+        BigDecimal startBalance() {
+            return accountsBalance != null ? accountsBalance.balance() : tresorerieSettings.getEffectiveStartBalance();
+        }
 
         BigDecimal effectiveInflationRate() {
             return inflationRate != null ? inflationRate : BigDecimal.ZERO;
@@ -85,7 +100,7 @@ public final class PatrimoineInputFactory {
                 startYear,
                 endYear,
                 data.effectiveInflationRate(),
-                data.tresorerieSettings().getEffectiveStartBalance(),
+                data.startBalance(),
                 data.tresorerieSettings().cashCeiling(),
                 data.tresorerieSettings().cashAlertThreshold());
 
@@ -125,7 +140,7 @@ public final class PatrimoineInputFactory {
                 today,
                 EVOLUTION_HORIZON_YEARS,
                 data.effectiveInflationRate(),
-                data.tresorerieSettings().getEffectiveStartBalance(),
+                data.startBalance(),
                 data.tresorerieSettings().cashCeiling(),
                 data.tresorerieSettings().cashAlertThreshold());
 
@@ -249,7 +264,10 @@ public final class PatrimoineInputFactory {
         }
         for (OneOffExpenseModel o : orEmpty(data.oneoff())) if (o.date() != null) dates.add(o.date());
         for (PatrimoineTransferModel t : orEmpty(data.transfers())) if (t.date() != null) dates.add(t.date());
-        if (data.tresorerieSettings().pivotDate() != null) dates.add(data.tresorerieSettings().pivotDate());
+        String pivot = data.accountsBalance() != null
+                ? data.accountsBalance().pivotDate()
+                : data.tresorerieSettings().pivotDate();
+        if (pivot != null) dates.add(pivot);
 
         int earliestYear = 2026;
         boolean found = false;

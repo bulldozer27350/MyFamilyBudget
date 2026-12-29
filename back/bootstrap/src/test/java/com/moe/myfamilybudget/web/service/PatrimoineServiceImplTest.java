@@ -12,11 +12,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.api.model.AddPlacementHistoriquePointRequest;
 import com.moe.myfamilybudget.api.model.LoanDto;
 import com.moe.myfamilybudget.api.model.PatrimoineResponseDto;
@@ -80,7 +82,8 @@ class PatrimoineServiceImplTest {
                 patrimoineAdapter,
                 treasuryStore,
                 loanStore,
-                bankStore);
+                bankStore,
+                Mockito.mock(AccountStore.class));
         service = new PatrimoineServiceImpl(
                 mapper, wealthUseCase,
                 new LoanCommandService(loanStore, silos -> { }, RecordingTransactionRunner.direct()),

@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.application.usecase.bankpointage;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -57,7 +58,8 @@ public interface BankPointageUseCase {
      *         {@code totalElements}, {@code totalPages}
      */
     Map<String, Object> findBankTransactions(Boolean categorized, int page, int size, String search,
-            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir);
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir,
+            String accountId);
 
     /** Remplace le mapping de colonnes de l'import bancaire. */
     void updateBankImportMapping(Map<String, Object> mapping);
@@ -68,9 +70,16 @@ public interface BankPointageUseCase {
     /**
      * Importe des lignes brutes déjà découpées en colonnes, avec un mapping de colonnes explicite.
      *
-     * @throws IllegalArgumentException si les colonnes demandées ne correspondent pas aux lignes fournies
+     * @param accountId compte cible (CPT-07, back/doc/architecture/35-backlog-comptes-courants-multiples.md) ;
+     *                   {@code null} ou vide : aucune validation ni rattachement de compte (comportement
+     *                   antérieur à CPT-07, conservé tant que les comptes ne sont pas déclarés ou que
+     *                   l'écran de confirmation n'est pas encore passé côté appelant)
+     * @throws IllegalArgumentException si les colonnes demandées ne correspondent pas aux lignes fournies,
+     *                                   ou si {@code accountId} est fourni mais désigne un compte inconnu
+     *                                   ou clos
      */
-    Map<String, Object> importBankTransactions(List<List<String>> rawRows, List<String> colRoles, Map<String, Object> mapping);
+    Map<String, Object> importBankTransactions(List<List<String>> rawRows, List<String> colRoles,
+            Map<String, Object> mapping, String accountId);
 
     /** Ajoute une transaction unique, catégorisée par les règles courantes si elle n'a ni catégorie ni ventilation. */
     Map<String, Object> forceImportBankTransaction(Map<String, Object> transaction);
@@ -83,6 +92,60 @@ public interface BankPointageUseCase {
      *                                     transaction
      */
     void updateBankTransactionSplits(String txId, List<Map<String, Object>> splits);
+
+    /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * supprime définitivement une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée. Nettoie, dans le même mouvement, les rapprochements qui la
+     * citent (elle disparaît de tous les {@code MatchingLinkModel.txIds()} qui la contenaient) et
+     * toute opération en attente qui la référence comme transaction liée ({@code linkedTxId}) —
+     * repassée au statut {@code "pending"}, {@code linkedTxId}/{@code clearedDate} réinitialisés,
+     * même traitement que {@link #unlinkPendingOperation(String)} — pour ne jamais laisser de
+     * référence vers une transaction disparue. Sans effet si {@code txId} est absent ou inconnu.
+     */
+    void deleteTransaction(String txId);
+
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) : met à
+     * jour le commentaire libre d'une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée, au même titre que la catégorisation. {@code null} ou vide
+     * efface le commentaire existant.
+     *
+     * @throws BankLigneNotFoundException si {@code txId} ne désigne aucune transaction connue
+     */
+    void setBankTransactionComment(String txId, String comment);
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : déplace une
+     * sélection de transactions vers un autre compte, actif ou clos (correction, pas un import — aucun
+     * blocage serveur sur un compte clos : l'avertissement est porté par l'IHM, qui connaît déjà le statut
+     * des comptes affichés). La détection de doublon existante est relancée, scopée au compte de
+     * destination : toute transaction candidate dont la date/libellé/montant correspond déjà à une
+     * transaction du compte de destination est un conflit, résolu par {@code resolutions} (clé :
+     * identifiant de la transaction déplacée ; valeur : {@code "merge"} — la transaction déplacée est
+     * supprimée, celle déjà présente dans le compte de destination est conservée, son commentaire complété
+     * par celui de la transaction déplacée si son propre commentaire était vide — {@code "abandon"} — rien
+     * ne change pour cette transaction — ou {@code "force"} — le déplacement a lieu quand même, les deux
+     * lignes coexistent dans le compte de destination).
+     *
+     * <p>Une transaction en conflit sans résolution fournie (ou avec une valeur non reconnue) n'est pas
+     * déplacée et apparaît dans la clé {@code "conflicts"} de la réponse, pour que l'IHM demande un choix
+     * puis rejoue l'appel avec {@code resolutions} complété.
+     *
+     * @param transactionIds  identifiants des transactions à déplacer ; les identifiants absents ou
+     *                        inconnus sont ignorés silencieusement
+     * @param targetAccountId compte de destination
+     * @param resolutions     résolution par transaction en conflit (voir ci-dessus) ; {@code null} ou
+     *                        absence d'entrée pour une transaction en conflit : aucune résolution fournie
+     * @return map avec les clés {@code "moved"} (identifiants effectivement déplacés ou fusionnés, dans
+     *         cet ordre) et {@code "conflicts"} (liste de maps {@code transactionId}/{@code
+     *         existingTransaction}, cette dernière au même format que {@link #forceImportBankTransaction})
+     * @throws IllegalArgumentException si {@code targetAccountId} est vide ou désigne un compte inconnu
+     * @throws IllegalStateException    si la gestion des comptes n'est pas disponible (câblage antérieur à
+     *                                   CPT-04, qui n'implémentait pas encore cette fonctionnalité)
+     */
+    Map<String, Object> moveTransactionsToAccount(List<String> transactionIds, String targetAccountId,
+            Map<String, String> resolutions);
 
     /**
      * Ajoute une ligne (catégorie ou règle).
@@ -139,8 +202,37 @@ public interface BankPointageUseCase {
      */
     void unlinkPendingOperation(String operationId);
 
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * réaffecte une sélection d'opérations en attente vers un autre compte (backend seul, action «
+     * Changer de compte cible » appelée depuis la vue Pointage à CPT-11D) ; délègue à
+     * {@code BankWriter#assignAccountToPendingOperations} (CPT-11B) via le command service. Contrairement à
+     * {@link #moveTransactionsToAccount}, aucune détection de doublon n'est relancée : absente du besoin
+     * de réaffectation d'une opération en attente (section 3.5).
+     *
+     * @param pendingOperationIds identifiants des opérations en attente à réaffecter ; les identifiants
+     *                            absents ou inconnus sont ignorés silencieusement
+     * @param targetAccountId     compte de destination, actif ou clos
+     * @throws IllegalArgumentException si {@code targetAccountId} est vide ou désigne un compte inconnu
+     * @throws IllegalStateException    si la gestion des comptes n'est pas disponible (câblage antérieur à
+     *                                   CPT-04, qui n'implémentait pas encore cette fonctionnalité)
+     */
+    void changePendingOperationAccount(List<String> pendingOperationIds, String targetAccountId);
+
     /** Importe des opérations CB en attente depuis des lignes brutes déjà découpées en colonnes. */
-    Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate);
+    default Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat, boolean usePurchaseDate) {
+        return importPendingCB(rawRows, colRoles, dateFormat, usePurchaseDate, null);
+    }
+
+    /**
+     * CPT-12C : import CB rattache a un compte. La detection de doublon se limite aux operations en
+     * attente de ce compte et les operations creees y sont rattachees.
+     *
+     * @param accountId compte cible ; {@code null} ou vide : detection globale, aucun rattachement
+     * @throws IllegalArgumentException compte inconnu ou clos
+     */
+    Map<String, Object> importPendingCB(List<List<String>> rawRows, List<String> colRoles, String dateFormat,
+            boolean usePurchaseDate, String accountId);
 
     /** Fusionne une opération bancaire importée avec une opération manuelle existante ; sans effet si
      * {@code manualOpId} est absent. */
@@ -204,4 +296,52 @@ public interface BankPointageUseCase {
      * @return nouvel état de la provision
      */
     boolean setPointageProvision(String monthISO, String budgetLineId, Boolean provisioned);
+
+    // --- Comptes courants (CPT-01 à CPT-04, back/doc/architecture/35-backlog-comptes-courants-multiples.md) ---
+
+    /** Liste les comptes courants (actifs et clos), sous la forme {@code id}/{@code label}/{@code status}. */
+    List<Map<String, Object>> getAccounts();
+
+    /** Crée un nouveau compte actif et retourne sa représentation ({@code id}/{@code label}/{@code status}). */
+    Map<String, Object> createAccount(String label);
+
+    /**
+     * Renomme un compte existant.
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void renameAccount(String accountId, String label);
+
+    /**
+     * Clôture un compte : bloque l'import (manuel et automatique) sans restreindre la
+     * catégorisation, la ventilation, la suppression ou le commentaire des transactions déjà
+     * présentes (section 3.2 du document 35). Un compte clos peut être rouvert.
+     *
+     * <p>CPT-22 (section 3.2) : toujours autorisée, y compris sur le dernier compte actif restant ;
+     * dans ce cas, un nouveau compte actif est alors créé automatiquement pour qu'il en reste
+     * toujours au moins un.
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void closeAccount(String accountId);
+
+    /**
+     * Réouvre un compte clos : réactive l'import (manuel et automatique).
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void reopenAccount(String accountId);
+
+    /**
+     * CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * renseigne en une seule fois les 4 réglages de solde d'un compte (solde initial, date pivot,
+     * mode pivot, solde à la date pivot) — remplacement complet, jamais de mise à jour partielle
+     * ({@link com.moe.myfamilybudget.domain.bankpointage.port.AccountStore#updateBalanceSettings}).
+     * Un argument {@code null} efface le réglage existant. Aucune validation de cohérence entre
+     * {@code pivotMode} et les champs qu'il active : laissée à l'écran de saisie (vue Import).
+     *
+     * @throws BankLigneNotFoundException si {@code accountId} ne désigne aucun compte connu
+     */
+    void updateAccountBalanceSettings(String accountId, BigDecimal initialBalance, String pivotDate,
+            String pivotMode, BigDecimal balanceAtPivotDate);
 }

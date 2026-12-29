@@ -74,13 +74,18 @@
    * @param {string} path Chemin relatif à API_BASE_URL (ex: '/overview')
    * @param {Function} fallbackFn Fonction synchrone retournant les données du service JS local
    * @param {string} [query] Query string éventuelle (ex: '?useConstantEuros=true')
+   * @param {Function} [onBackend] Appelée avec le JSON quand c'est bien le serveur qui a répondu
    * @returns {Promise<Object>}
    */
-  async function fetchJsonOrFallback(path, fallbackFn, query = '') {
+  async function fetchJsonOrFallback(path, fallbackFn, query = '', onBackend = null) {
     if (typeof fetch !== 'undefined') {
       try {
         const res = await fetch(API_BASE_URL + path + query);
-        if (res.ok) return await res.json();
+        if (res.ok) {
+          const json = await res.json();
+          if (onBackend) onBackend(json);
+          return json;
+        }
         if (isJsFallbackDisabled()) {
           throw new Error('Backend a répondu ' + res.status + ' pour ' + path);
         }
@@ -175,7 +180,8 @@
      * @returns {Promise<Object>} modèle de lecture de la Vue d'ensemble
      */
     async getVueDensemble(options) {
-      return fetchJsonOrFallback('/overview', () => app().OverviewService.buildOverview(options));
+      return fetchJsonOrFallback('/overview', () => app().OverviewService.buildOverview(options), '',
+        model => app().BudgetStore?.rememberRetainedBalance?.(model));
     },
 
     /**
@@ -952,6 +958,120 @@
     },
 
     /**
+     * Comptes courants (CPT-01 à CPT-05,
+     * back/doc/architecture/35-backlog-comptes-courants-multiples.md). Fonctionnalité backend
+     * uniquement : le concept de compte courant n'existe pas dans le modèle JS local
+     * (service-metier.js) — aucun repli local possible, un échec renvoie null/false à l'appelant
+     * plutôt que de simuler silencieusement un succès.
+     */
+
+    /**
+     * Liste les comptes courants (actifs et clos).
+     * @returns {Promise<Array<{id:string, label:string, status:'ACTIF'|'CLOS'}>|null>} null si le backend est injoignable
+     */
+    async getAccounts() {
+      return fetchJsonOrNull('/accounts');
+    },
+
+    /**
+     * Crée un nouveau compte courant actif.
+     * @param {string} label
+     * @returns {Promise<{id:string, label:string, status:'ACTIF'|'CLOS'}|null>} le compte créé, ou null en cas d'échec (réseau, ou 400 si le libellé est absent/vide)
+     */
+    async createAccount(label) {
+      return fetchJsonOrNull('/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label })
+      });
+    },
+
+    /**
+     * Renomme un compte courant existant.
+     * @param {string} accountId
+     * @param {string} label
+     * @returns {Promise<boolean>} true si le renommage a abouti (200), false sinon (400/404/réseau)
+     */
+    async renameAccount(accountId, label) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * Clôture un compte courant : bloque l'import manuel et automatique (section 3.2 du
+     * document 35), sans restreindre la catégorisation, la ventilation, la suppression ou le
+     * commentaire des transactions déjà présentes. Un compte clos peut être rouvert.
+     * @param {string} accountId
+     * @returns {Promise<boolean>} true si la clôture a abouti (200), false sinon (404/réseau)
+     */
+    async closeAccount(accountId) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/close', {
+        method: 'POST'
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * Rouvre un compte clos (réactive l'import manuel et automatique) ; le mapping Enable Banking
+     * éventuel est conservé tel quel, aucun reconsentement DSP2 n'est nécessaire.
+     * @param {string} accountId
+     * @returns {Promise<boolean>} true si la réouverture a abouti (200), false sinon (404/réseau)
+     */
+    async reopenAccount(accountId) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/reopen', {
+        method: 'POST'
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+     * renseigne en une seule fois les 4 réglages de solde d'un compte (remplacement complet, jamais
+     * de mise à jour partielle — un champ omis efface le réglage existant côté backend).
+     * @param {string} accountId
+     * @param {{initialBalance?:number|null, pivotDate?:string|null, pivotMode?:'auto'|'manual'|null, balanceAtPivotDate?:number|null}} settings
+     * @returns {Promise<boolean>} true si la mise à jour a abouti (200), false sinon (404/réseau)
+     */
+    async updateAccountBalanceSettings(accountId, settings) {
+      const res = await safeFetch(API_BASE_URL + '/accounts/' + encodeURIComponent(accountId) + '/balance-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initialBalance: settings?.initialBalance ?? null,
+          pivotDate: settings?.pivotDate ?? null,
+          pivotMode: settings?.pivotMode ?? null,
+          balanceAtPivotDate: settings?.balanceAtPivotDate ?? null
+        })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
+     * CPT-11D (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * réaffecte une sélection d'opérations en attente vers un autre compte, actif ou clos
+     * (action « Changer de compte cible »). Même principe que {@link getAccounts}/
+     * {@link closeAccount} ci-dessus : aucun repli local (le concept de compte n'existe pas dans
+     * `service-metier.js`), un échec renvoie `false` plutôt que de simuler silencieusement un
+     * succès. Aucune détection de doublon relancée côté backend (CPT-11C), à la différence du
+     * déplacement d'une transaction ({@link moveBankTransactions}, CPT-10).
+     * @param {string[]} pendingOperationIds - Identifiants des opérations en attente à réaffecter
+     * @param {string} targetAccountId - Compte de destination
+     * @returns {Promise<boolean>} true si la réaffectation a abouti (200), false sinon (400/réseau)
+     */
+    async reassignPendingOperationAccount(pendingOperationIds, targetAccountId) {
+      const res = await safeFetch(API_BASE_URL + '/pending-operations/reassign-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pendingOperationIds, targetAccountId })
+      });
+      return !!(res && res.ok);
+    },
+
+    /**
      * Import Bancaire : mapping, catégories, règles et transactions.
      * @returns {Promise<Object>} modèle de lecture de l'onglet Import
      */
@@ -983,11 +1103,12 @@
      * @returns {Promise<{transactions: Array, page: number, size: number, totalElements: number, totalPages: number}>}
      */
     async findBankTransactions(categorized, page = 0, size = 100, search = null, dateFilter = null,
-        amountFilter = null, categoryFilter = null, sortBy = null, sortDir = null) {
+        amountFilter = null, categoryFilter = null, sortBy = null, sortDir = null, accountId = null) {
       const trimmedSearch = (search || '').trim();
       const trimmedDateFilter = (dateFilter || '').trim();
       const trimmedAmountFilter = (amountFilter || '').trim();
       const trimmedCategoryFilter = (categoryFilter || '').trim();
+      const trimmedAccountId = (accountId || '').trim();
       if (typeof fetch !== 'undefined') {
         const params = new URLSearchParams({ page: String(page), size: String(size) });
         if (categorized !== null && categorized !== undefined) {
@@ -1010,6 +1131,9 @@
         }
         if (sortDir) {
           params.set('sortDir', sortDir);
+        }
+        if (trimmedAccountId) {
+          params.set('accountId', trimmedAccountId);
         }
         try {
           const res = await safeFetch(API_BASE_URL + '/bank-import/transactions?' + params.toString());
@@ -1075,6 +1199,32 @@
      * @returns {Promise<void>}
      */
     async updateBankImportMapping(newMapping) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/mapping';
+        const body = newMapping || {};
+        try {
+          const res = await safeFetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (res && res.ok) {
+            app().BankImportService.updateBankImportMapping(newMapping);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec mise à jour du mapping d'import sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'PUT',
+            url,
+            body,
+            description: 'Import bancaire — mise à jour du mapping'
+          });
+        }
+      }
       return Promise.resolve(app().BankImportService.updateBankImportMapping(newMapping));
     },
 
@@ -1369,6 +1519,101 @@
     },
 
     /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * met à jour le commentaire libre d'une transaction bancaire, quel que soit le statut
+     * (actif/clos) du compte auquel elle est rattachée, au même titre que la catégorisation.
+     * @param {string} txId - Identifiant de la transaction
+     * @param {string} comment - Commentaire libre (chaîne vide pour l'effacer)
+     * @returns {Promise<void>}
+     */
+    async setBankTransactionComment(txId, comment) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/transactions/' + encodeURIComponent(txId) + '/comment';
+        const body = { comment: comment || '' };
+        try {
+          const res = await safeFetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          if (res && res.ok) {
+            app().BankImportService.setBankTransactionComment(txId, comment);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec mise à jour du commentaire de transaction sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'PUT',
+            url,
+            body,
+            description: 'Import bancaire — commentaire d\'une transaction'
+          });
+        }
+      }
+      return Promise.resolve(app().BankImportService.setBankTransactionComment(txId, comment));
+    },
+
+    /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * supprime définitivement une transaction bancaire, quel que soit le statut (actif/clos) du
+     * compte auquel elle est rattachée. Opération destructive, sans corbeille ni état
+     * intermédiaire : à n'appeler qu'après confirmation explicite côté IHM.
+     * @param {string} txId - Identifiant de la transaction
+     * @returns {Promise<void>}
+     */
+    async deleteBankTransaction(txId) {
+      if (typeof fetch !== 'undefined') {
+        const url = API_BASE_URL + '/bank-import/transactions/' + encodeURIComponent(txId);
+        try {
+          const res = await safeFetch(url, { method: 'DELETE' });
+          if (res && res.ok) {
+            app().BankImportService.deleteBankTransaction(txId);
+            return;
+          }
+        } catch (e) {
+          console.error("Échec suppression transaction sur le backend", e);
+        }
+        if (app().SyncStatus) {
+          app().SyncStatus.enqueue({
+            tier: 'auto',
+            method: 'DELETE',
+            url,
+            description: 'Import bancaire — suppression d\'une transaction'
+          });
+        }
+      }
+      return Promise.resolve(app().BankImportService.deleteBankTransaction(txId));
+    },
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+     * déplace une sélection de transactions vers un autre compte, actif ou clos. Comme
+     * {@link getAccounts}/{@link closeAccount} ci-dessus, fonctionnalité liée aux comptes : aucun
+     * repli local (`service-metier.js` ne modélise pas l'`accountId` des transactions), un échec
+     * renvoie `null` plutôt que de simuler silencieusement un succès.
+     * @param {string[]} transactionIds - Identifiants des transactions à déplacer
+     * @param {string} targetAccountId - Compte de destination
+     * @param {Object<string,string>} [resolutions] - Résolution ("merge"|"abandon"|"force") par
+     *        transaction en conflit de doublon détecté dans le compte de destination
+     * @returns {Promise<{moved:string[], conflicts:Array<{transactionId:string, existingTransaction:Object}>}|null>}
+     *          null si le backend est injoignable ou le compte de destination inconnu
+     */
+    async moveBankTransactions(transactionIds, targetAccountId, resolutions) {
+      return fetchJsonOrNull('/bank-import/transactions/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transactionIds,
+          targetAccountId,
+          resolutions: resolutions || undefined
+        })
+      });
+    },
+
+    /**
      * Force l'import d'une transaction marquée comme doublon.
      * @returns {Promise<void>}
      */
@@ -1424,13 +1669,15 @@
      * Importe des transactions depuis un fichier CSV traité.
      * @returns {Promise<Object>} Résumé de l'import
      */
-    async importBankTransactions(rawRows, colRoles, mapping) {
+    async importBankTransactions(rawRows, colRoles, mapping, accountId) {
       if (typeof fetch !== 'undefined') {
         try {
+          // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : accountId absent
+          // (pas encore de compte déclaré) -> le backend n'y applique ni validation ni rattachement.
           const res = await safeFetch(API_BASE_URL + '/bank-import/import', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rawRows, colRoles, mapping })
+            body: JSON.stringify({ rawRows, colRoles, mapping, accountId })
           });
           if (res && res.ok) {
             const summary = await res.json();
@@ -1546,6 +1793,19 @@
       const res = await safeFetch(API_BASE_URL + '/bank-connection/reset', { method: 'POST' });
       const body = await res.json().catch(() => ({}));
       if (!res || !res.ok) throw new Error(body.error || "Impossible de réinitialiser la connexion bancaire");
+      return body;
+    },
+
+    // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : associe un
+    // compte Enable Banking (par son libellé) à un compte courant interne déjà créé depuis la vue Import.
+    async linkBankConnectionAccount(label, accountId) {
+      const res = await safeFetch(API_BASE_URL + '/bank-connection/accounts/link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, accountId })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res || !res.ok) throw new Error(body.error || "Impossible d'associer ce compte");
       return body;
     },
 
@@ -2116,12 +2376,54 @@
     },
 
     /**
+     * CPT-21B/CPT-21C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+     * analyse une sauvegarde avant import, sans rien écrire — relève les comptes qu'elle référence
+     * et qui n'existent pas encore en base, ainsi que le besoin éventuel de désigner un compte de
+     * repli pour les lignes sans compte (plusieurs comptes actifs en base, ou aucun). Fonctionnalité
+     * backend uniquement, même principe que {@link getAccounts} : aucun repli local possible (le
+     * concept de compte n'existe pas dans service-metier.js).
+     * @param {Object} budgetData Le budget JSON complet (même forme que {@link getBudgetFull}).
+     * @returns {Promise<{unknownAccounts:Array<{id:string,label:string,transactionCount:number,pendingOperationCount:number}>, fallbackAccountRequired:boolean, unassignedTransactionCount:number, unassignedPendingOperationCount:number}|null>} null si le backend est injoignable
+     */
+    async analyzeBudgetImport(budgetData) {
+      return fetchJsonOrNull('/budget/import/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(budgetData)
+      }, 15000);
+    },
+
+    /**
+     * CPT-21B/CPT-21C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+     * importe une sauvegarde selon les choix de comptes issus de {@link analyzeBudgetImport} (tout
+     * ou rien). `choices.accountIdsToImport` liste les comptes inconnus à créer (les autres sont
+     * ignorés avec leurs lignes) ; `choices.fallbackAccountId` désigne le compte des lignes sans
+     * compte quand l'analyse l'exige.
+     * @param {Object} budgetData
+     * @param {{accountIdsToImport?: string[], fallbackAccountId?: string|null}} [choices]
+     * @returns {Promise<Object|null>} le budget importé (même forme que {@link getBudgetFull}), ou
+     *   null si le serveur a refusé (400, choix invalide) ou est injoignable — rien n'est alors écrit.
+     */
+    async confirmBudgetImport(budgetData, choices = {}) {
+      return fetchJsonOrNull('/budget/import/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          budget: budgetData,
+          accountIdsToImport: choices.accountIdsToImport || [],
+          fallbackAccountId: choices.fallbackAccountId ?? null
+        })
+      }, 15000);
+    },
+
+    /**
      * Importe un jeu de données JSON complet dans le store front et vers le back-end PersistenceManager.
      * @param {Object|string} jsonData
      * @returns {Promise<Object>}
      */
     async importJSON(jsonData) {
       const data = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+      app().BudgetStore.forgetRetainedBalance?.();
       app().BudgetStore.setData(data);
       if (typeof fetch !== 'undefined') {
         try {
@@ -2144,6 +2446,7 @@
      */
     async resetData() {
       const defaultData = JSON.parse(JSON.stringify(app().DEFAULT_DATA || {}));
+      app().BudgetStore.forgetRetainedBalance?.();
       app().BudgetStore.setData(defaultData);
       if (typeof fetch !== 'undefined') {
         try {

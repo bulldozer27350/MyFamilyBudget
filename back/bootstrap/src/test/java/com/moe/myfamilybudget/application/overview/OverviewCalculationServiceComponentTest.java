@@ -86,7 +86,7 @@ class OverviewCalculationServiceComponentTest {
     }
 
     private static OverviewParameters params(int retireYear, int currentYear, boolean constantEuros, String inflation) {
-        return new OverviewParameters(retireYear, bd(inflation), null, currentYear, constantEuros);
+        return new OverviewParameters(retireYear, bd(inflation), null, null, currentYear, constantEuros);
     }
 
     private static OverviewInput input(TreasuryProjection treasury,

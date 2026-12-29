@@ -105,4 +105,46 @@ public class BankImportCommandService implements BankImportModifier {
             return null;
         });
     }
+
+    /**
+     * CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : rattache les transactions
+     * designees au compte courant {@code accountId} (typiquement les transactions nouvellement creees par
+     * un import qui vient d'avoir lieu, manuel ou Enable Banking). Comme {@link #replaceMatchingForMonth},
+     * sous verrou et dans une transaction, mais sans lire l'import courant au prealable : delegue
+     * directement a {@link BankWriter#assignAccountToTransactions}.
+     *
+     * <p>Surcharge la methode par defaut de {@link BankImportModifier} : seule implementation du port dans
+     * ce module, utilisee aussi bien par {@code DefaultBankPointageUseCase} (import manuel) que par la
+     * synchronisation Enable Banking (cablage du composition root, {@code DomainEngineConfig}).
+     */
+    @Override
+    public void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
+            return;
+        }
+        transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(UPDATE_SILOS);
+            bankWriter.assignAccountToTransactions(transactionIds, accountId);
+            return null;
+        });
+    }
+
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : rattache
+     * les operations en attente designees au compte courant {@code accountId} (action « Changer de compte
+     * cible »). Meme gabarit que {@link #assignAccountToTransactions} (CPT-07), mais pas d'exposition sur
+     * {@link BankImportModifier} : contrairement a la synchronisation Enable Banking pour les transactions,
+     * aucun appelant hors application n'a besoin de reaffecter une operation en attente sans dependre de
+     * ce module.
+     */
+    public void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(UPDATE_SILOS);
+            bankWriter.assignAccountToPendingOperations(pendingOperationIds, accountId);
+            return null;
+        });
+    }
 }

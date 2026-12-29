@@ -83,7 +83,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(categorisee, nonCategorisee), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null, null, null, null, null, null);
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, false, null, null, null, null, null, null, null);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         @SuppressWarnings("unchecked")
@@ -112,13 +112,13 @@ class StatementBankImportServiceImplTest {
 
         // Taille de page de 1 : avant le correctif, "tx_1" et "tx_3" (qui matchent "virement") auraient été
         // réparties sur deux pages distinctes du jeu non filtré, chacune filtrée après coup côté client.
-        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement", null, null, null, null, null);
+        ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, "virement", null, null, null, null, null, null);
         @SuppressWarnings("unchecked")
         Map<String, Object> firstPage = (Map<String, Object>) firstPageResponse.getBody();
         assertThat(firstPage.get("totalElements")).isEqualTo(2L);
         assertThat(firstPage.get("totalPages")).isEqualTo(2);
 
-        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement", null, null, null, null, null);
+        ResponseEntity<Object> secondPageResponse = service.findBankTransactions(1, 1, null, "virement", null, null, null, null, null, null);
         @SuppressWarnings("unchecked")
         Map<String, Object> secondPage = (Map<String, Object>) secondPageResponse.getBody();
         @SuppressWarnings("unchecked")
@@ -143,7 +143,7 @@ class StatementBankImportServiceImplTest {
                 current.columnMapping(), current.categories(), current.rules(),
                 java.util.List.of(loyer, supermarche), current.pendingOperations(), current.matchings()));
 
-        ResponseEntity<Object> response = service.findBankTransactions(0, 10, null, null, null, null, "cat_loyer", null, null);
+        ResponseEntity<Object> response = service.findBankTransactions(0, 10, null, null, null, null, "cat_loyer", null, null, null);
 
         @SuppressWarnings("unchecked")
         Map<String, Object> body = (Map<String, Object>) response.getBody();
@@ -173,7 +173,7 @@ class StatementBankImportServiceImplTest {
         // page quelle que soit la date — un tri qui ne porterait que sur la page déjà renvoyée donnerait un
         // ordre incohérent d'une page à l'autre.
         ResponseEntity<Object> firstPageResponse = service.findBankTransactions(0, 1, null, null, null, null, null,
-                "amount", "asc");
+                "amount", "asc", null);
         @SuppressWarnings("unchecked")
         Map<String, Object> firstPageBody = (Map<String, Object>) firstPageResponse.getBody();
         @SuppressWarnings("unchecked")
@@ -182,7 +182,7 @@ class StatementBankImportServiceImplTest {
         assertThat(firstPageTx).extracting(t -> t.get("id")).containsExactly("tx_2"); // -80.00
 
         ResponseEntity<Object> lastPageResponse = service.findBankTransactions(2, 1, null, null, null, null, null,
-                "amount", "asc");
+                "amount", "asc", null);
         @SuppressWarnings("unchecked")
         Map<String, Object> lastPageBody = (Map<String, Object>) lastPageResponse.getBody();
         @SuppressWarnings("unchecked")

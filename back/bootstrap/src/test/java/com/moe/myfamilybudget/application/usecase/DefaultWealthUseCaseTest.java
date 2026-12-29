@@ -7,10 +7,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.application.command.PatrimoineCommandService;
 import com.moe.myfamilybudget.application.usecase.wealth.WealthResultModel;
 import com.moe.myfamilybudget.application.usecase.wealth.WealthUseCase;
@@ -38,6 +41,7 @@ class DefaultWealthUseCaseTest {
     private WealthUseCase useCase;
     private InMemoryWealthStore wealthStore;
     private InMemoryTreasuryStore treasuryStore;
+    private final AccountStore accountStore = Mockito.mock(AccountStore.class);
     private PatrimoinePersistenceAdapter patrimoineAdapter;
 
     @BeforeEach
@@ -61,7 +65,8 @@ class DefaultWealthUseCaseTest {
                 patrimoineAdapter,
                 treasuryStore,
                 loanStore,
-                bankStore);
+                bankStore,
+                accountStore);
     }
 
     @Test
@@ -154,5 +159,17 @@ class DefaultWealthUseCaseTest {
         WealthResultModel result = useCase.getPatrimoine(false);
         assertThat(result.placements()).filteredOn(p -> "plc_hist".equals(p.id()))
                 .allSatisfy(p -> assertThat(p.history()).noneMatch(h -> entryId.equals(h.id())));
+    }
+
+    @Test
+    @DisplayName("CPT-20D-3 : getPatrimoine() lit les comptes et leurs transactions")
+    void getPatrimoine_withAccounts_readsAccountBalances() {
+        Mockito.when(accountStore.findAll()).thenReturn(List.of(new Account("compte-principal", "Principal",
+                Account.STATUS_ACTIF, new BigDecimal("1000"), null, Account.PIVOT_MODE_AUTO, null)));
+
+        WealthResultModel result = useCase.getPatrimoine(false);
+
+        assertThat(result.projections().totals()).isNotEmpty();
+        Mockito.verify(accountStore).findAll();
     }
 }

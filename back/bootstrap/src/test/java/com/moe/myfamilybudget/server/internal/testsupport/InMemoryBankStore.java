@@ -34,6 +34,20 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
 
     private final List<BankImportMutatedEvent> events = new ArrayList<>();
     private final Map<String, Boolean> provisions = new HashMap<>();
+    /**
+     * CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : equivalent en memoire de
+     * la colonne {@code account_id} de {@code bank_transaction} cote reel (depot
+     * myfamilybudget-domain-bank-pointage). {@link BankImportModel.BankTransactionModel} ne porte pas ce
+     * champ (voir le commentaire de {@code JpaBankStore#rewrite}), d'ou cette table a part, comme pour les
+     * provisions ci-dessus.
+     */
+    private final Map<String, String> transactionAccountIds = new HashMap<>();
+    /**
+     * CPT-11A/CPT-11B (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) :
+     * equivalent en memoire de la colonne {@code account_id} de {@code bank_pending_operation} cote reel,
+     * meme principe que {@link #transactionAccountIds} cote transactions (CPT-07).
+     */
+    private final Map<String, String> pendingOperationAccountIds = new HashMap<>();
     private BankImportModel bankImport = emptyImport();
 
     @Override
@@ -64,6 +78,93 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
         this.bankImport = new BankImportModel(bankImport.columnMapping(), bankImport.categories(),
                 bankImport.rules(), bankImport.transactions(), bankImport.pendingOperations(), matchings);
         events.add(new BankImportMutatedEvent("replaceMatchingForMonth"));
+    }
+
+    /**
+     * CPT-07 : equivalent en memoire de {@code JpaBankStore#assignAccountToTransactions} — identifiants
+     * absents de l'import courant : ignores silencieusement, comme cote reel.
+     */
+    @Override
+    public void assignAccountToTransactions(List<String> transactionIds, String accountId) {
+        if (transactionIds == null || transactionIds.isEmpty()) {
+            return;
+        }
+        Set<String> knownIds = bankImport.transactions().stream()
+                .map(BankImportModel.BankTransactionModel::id)
+                .collect(Collectors.toSet());
+        boolean any = false;
+        for (String transactionId : transactionIds) {
+            if (knownIds.contains(transactionId)) {
+                transactionAccountIds.put(transactionId, accountId);
+                any = true;
+            }
+        }
+        if (any) {
+            events.add(new BankImportMutatedEvent("assignAccountToTransactions"));
+        }
+    }
+
+    /** Compte rattaché à une transaction (par {@link #assignAccountToTransactions}), {@code null} si aucun. */
+    public String accountIdOf(String transactionId) {
+        return transactionAccountIds.get(transactionId);
+    }
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : equivalent en
+     * memoire de {@code JpaBankStore#findTransactionsByAccount}, pour les tests de deplacement de
+     * transaction vers un autre compte.
+     */
+    @Override
+    public List<BankImportModel.BankTransactionModel> findTransactionsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        return bankImport.transactions().stream()
+                .filter(t -> accountId.equals(transactionAccountIds.get(t.id())))
+                .toList();
+    }
+
+    /**
+     * CPT-11B : equivalent en memoire de {@code JpaBankStore#assignAccountToPendingOperations} — memes
+     * regles que {@link #assignAccountToTransactions} cote transactions (identifiants absents de l'import
+     * courant : ignores silencieusement).
+     */
+    @Override
+    public void assignAccountToPendingOperations(List<String> pendingOperationIds, String accountId) {
+        if (pendingOperationIds == null || pendingOperationIds.isEmpty()) {
+            return;
+        }
+        Set<String> knownIds = bankImport.pendingOperations().stream()
+                .map(BankImportModel.PendingOperationModel::id)
+                .collect(Collectors.toSet());
+        boolean any = false;
+        for (String pendingOperationId : pendingOperationIds) {
+            if (knownIds.contains(pendingOperationId)) {
+                pendingOperationAccountIds.put(pendingOperationId, accountId);
+                any = true;
+            }
+        }
+        if (any) {
+            events.add(new BankImportMutatedEvent("assignAccountToPendingOperations"));
+        }
+    }
+
+    /** Compte rattache a une operation en attente (par {@link #assignAccountToPendingOperations}), {@code null} si aucun. */
+    public String pendingOperationAccountIdOf(String pendingOperationId) {
+        return pendingOperationAccountIds.get(pendingOperationId);
+    }
+
+    /**
+     * CPT-11A : equivalent en memoire de {@code JpaBankStore#findPendingOperationsByAccount}.
+     */
+    @Override
+    public List<BankImportModel.PendingOperationModel> findPendingOperationsByAccount(String accountId) {
+        if (accountId == null || accountId.isBlank()) {
+            return List.of();
+        }
+        return bankImport.pendingOperations().stream()
+                .filter(op -> accountId.equals(pendingOperationAccountIds.get(op.id())))
+                .toList();
     }
 
     @Override
@@ -98,7 +199,13 @@ public final class InMemoryBankStore implements BankReader, BankWriter, BankSnap
      */
     @Override
     public BankTransactionPage findTransactions(Boolean categorized, String search, String dateFilter,
-            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size) {
+            String amountFilter, String categoryFilter, String sortBy, String sortDir, int page, int size,
+            String accountId) {
+        // CPT-04B : accountId volontairement ignoré ici. BankImportModel.BankTransactionModel (le modèle
+        // en mémoire que cette doublure manipule) ne porte pas account_id - seule la vraie base (voir
+        // JpaBankStoreTest, qui exerce le filtre par compte directement sur BankTransactionEntity) le
+        // peut. Ignorer ce paramètre dans la doublure équivaut à ne jamais filtrer par compte, ce qui ne
+        // fausse aucun test existant (aucun ne passe accountId).
         String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim().toLowerCase(Locale.ROOT);
         String normalizedDateFilter = (dateFilter == null || dateFilter.isBlank())
                 ? null : dateFilter.trim().toLowerCase(Locale.ROOT);

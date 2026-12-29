@@ -136,15 +136,15 @@ test.describe('Lecture + reload sans fallback JS (VT-210)', () => {
       await expect(settingsField(page, label)).toHaveValue(String(expected));
     }
 
-    // Onglet Comportement (Initialisation : solde de depart).
+    // Onglet Comportement (seuil d'alerte, absent du dataset de reference).
     await switchSettingsTab(page, 'Comportement');
-    await expect(settingsField(page, 'Trésorerie disponible de départ (€)'))
-      .toHaveValue(String(REF_SETTINGS.startBalance));
+    await expect(settingsField(page, 'Seuil d\'alerte — compte courant (€)'))
+      .toHaveValue('');
 
     // Le serveur change hors du navigateur : seul un vrai rechargement backend peut le refleter.
-    const changedStartBalance = REF_SETTINGS.startBalance + 2222;
+    const changedAlertThreshold = 2222;
     const changed = JSON.parse(JSON.stringify(REFERENCE));
-    changed.settings.startBalance = changedStartBalance;
+    changed.settings.cashAlertThreshold = changedAlertThreshold;
     const tmpDataset = test.info().outputPath('budget-familial-modifie.json');
     fs.mkdirSync(path.dirname(tmpDataset), { recursive: true });
     fs.writeFileSync(tmpDataset, JSON.stringify(changed), 'utf8');
@@ -156,8 +156,8 @@ test.describe('Lecture + reload sans fallback JS (VT-210)', () => {
     await expect(settingsField(page, 'Année de naissance (parent référent)'))
       .toHaveValue(String(REF_SETTINGS.birthYear));
     await switchSettingsTab(page, 'Comportement');
-    await expect(settingsField(page, 'Trésorerie disponible de départ (€)'))
-      .toHaveValue(String(changedStartBalance));
+    await expect(settingsField(page, 'Seuil d\'alerte — compte courant (€)'))
+      .toHaveValue(String(changedAlertThreshold));
   });
 
   test('Analyse : etat sans import bancaire servi par le backend, identique apres reload', async ({ page }) => {

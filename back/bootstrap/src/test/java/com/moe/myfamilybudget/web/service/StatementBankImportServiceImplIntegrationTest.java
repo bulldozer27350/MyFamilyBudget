@@ -15,6 +15,7 @@ import com.moe.myfamilybudget.domain.bankpointage.core.DefaultPointageCalculatio
 import com.moe.myfamilybudget.api.model.ImportBankTransactionsRequestDto;
 import com.moe.myfamilybudget.api.model.ReconcilePendingOperations200Response;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCategoryRequestDto;
+import com.moe.myfamilybudget.api.model.SetBankTransactionCommentRequestDto;
 import com.moe.myfamilybudget.api.model.UpdateBankImportLigneRequestDto;
 import com.moe.myfamilybudget.application.mapper.PointageMapper;
 import com.moe.myfamilybudget.application.mapper.StatementBankImportMapper;
@@ -334,5 +335,84 @@ class StatementBankImportServiceImplIntegrationTest {
         BankImportModel stored = bankStore.getBankImport();
         assertThat(stored.transactions()).hasSize(2);
         assertThat(stored.transactions().stream().filter(t -> t.label().equals("ABONNEMENT SALLE DE SPORT")).count()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("CPT-08 (document 35) : deleteBankTransaction supprime la transaction et nettoie ses références")
+    void testDeleteTransactionCleansUpReferences() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionModel tx1 = new BankImportModel.BankTransactionModel(
+                "tx1", "2026-02-01", "BILLET SNCF PARIS", "", new java.math.BigDecimal("-45.00"), "", null);
+        BankImportModel.BankTransactionModel tx2 = new BankImportModel.BankTransactionModel(
+                "tx2", "2026-02-02", "RESTAURANT LE BISTROT", "", new java.math.BigDecimal("-32.50"), "", null);
+        // Opération en attente déjà rapprochée avec tx1 : doit être désassociée par la suppression.
+        BankImportModel.PendingOperationModel clearedOp = new BankImportModel.PendingOperationModel(
+                "op1", "2026-02-01", "2026-02-01", "debit", "", "Virement SNCF",
+                new java.math.BigDecimal("-45.00"), "", "cleared", "tx1", "2026-02-02", "", null, "", "manual");
+        // Rapprochement citant tx1 et tx2 sur une ligne budgétaire : seule la référence à tx1 doit disparaître.
+        BankImportModel.MatchingModel matching = new BankImportModel.MatchingModel(
+                "2026-02", java.util.List.of(new BankImportModel.MatchingLinkModel("bl1", java.util.List.of("tx1", "tx2"))));
+
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(tx1, tx2), java.util.List.of(clearedOp), java.util.List.of(matching)
+        ));
+
+        ResponseEntity<Void> resp = service.deleteBankTransaction("tx1");
+        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
+
+        BankImportModel stored = bankStore.getBankImport();
+        assertThat(stored.transactions()).extracting(BankImportModel.BankTransactionModel::id).containsExactly("tx2");
+
+        BankImportModel.PendingOperationModel updatedOp = stored.pendingOperations().get(0);
+        assertThat(updatedOp.status()).isEqualTo("pending");
+        assertThat(updatedOp.linkedTxId()).isNull();
+        assertThat(updatedOp.clearedDate()).isNull();
+
+        BankImportModel.MatchingLinkModel updatedLink = stored.matchings().get(0).links().get(0);
+        assertThat(updatedLink.txIds()).containsExactly("tx2");
+
+        // Identifiant inconnu : aucun effet, pas d'erreur.
+        ResponseEntity<Void> noopResp = service.deleteBankTransaction("inconnu");
+        assertThat(noopResp.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("CPT-09 (document 35) : setBankTransactionComment met à jour le commentaire sans affecter les autres champs")
+    void testSetBankTransactionCommentUpdatesCommentOnly() {
+        BankImportModel current = bankStore.getBankImport();
+        BankImportModel.BankTransactionSplitModel split = new BankImportModel.BankTransactionSplitModel(
+                "s1", "cat_a", new java.math.BigDecimal("-20.00"), "part A");
+        BankImportModel.BankTransactionModel tx1 = new BankImportModel.BankTransactionModel(
+                "tx1", "2026-02-01", "BILLET SNCF PARIS", "", new java.math.BigDecimal("-45.00"), "cat_transport",
+                java.util.List.of(split));
+        bankStore.updateBankImport(new BankImportModel(
+                current.columnMapping(), current.categories(), current.rules(),
+                java.util.List.of(tx1), current.pendingOperations(), current.matchings()
+        ));
+
+        SetBankTransactionCommentRequestDto body = new SetBankTransactionCommentRequestDto();
+        body.setComment("A vérifier au retour du voyage");
+        ResponseEntity<Void> resp = service.setBankTransactionComment("tx1", body);
+        assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
+
+        BankImportModel.BankTransactionModel updated = bankStore.getBankImport().transactions().get(0);
+        assertThat(updated.comment()).isEqualTo("A vérifier au retour du voyage");
+        assertThat(updated.categoryId()).isEqualTo("cat_transport");
+        assertThat(updated.splits()).hasSize(1);
+
+        // Effacement du commentaire : chaîne vide, pas null.
+        SetBankTransactionCommentRequestDto clearBody = new SetBankTransactionCommentRequestDto();
+        clearBody.setComment(null);
+        ResponseEntity<Void> clearResp = service.setBankTransactionComment("tx1", clearBody);
+        assertThat(clearResp.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(bankStore.getBankImport().transactions().get(0).comment()).isEqualTo("");
+
+        // Identifiant inconnu : 404.
+        SetBankTransactionCommentRequestDto unknownBody = new SetBankTransactionCommentRequestDto();
+        unknownBody.setComment("peu importe");
+        ResponseEntity<Void> notFoundResp = service.setBankTransactionComment("inconnu", unknownBody);
+        assertThat(notFoundResp.getStatusCode().value()).isEqualTo(404);
     }
 }

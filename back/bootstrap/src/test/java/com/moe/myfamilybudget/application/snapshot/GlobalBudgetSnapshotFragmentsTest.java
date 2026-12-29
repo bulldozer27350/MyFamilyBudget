@@ -21,8 +21,10 @@ import com.moe.myfamilybudget.application.port.MutationSilo;
 import com.moe.myfamilybudget.application.port.SiloMutationLock;
 import com.moe.myfamilybudget.application.mapper.OverviewMapper;
 import com.moe.myfamilybudget.application.settings.ObjectifsSettingsService;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankSnapshotWriter;
+import com.moe.myfamilybudget.domain.bankpointage.port.BankWriter;
 import com.moe.myfamilybudget.domain.credit.port.LoanReader;
 import com.moe.myfamilybudget.domain.credit.port.LoanSnapshotWriter;
 import com.moe.myfamilybudget.domain.goals.port.GoalReader;
@@ -84,8 +86,10 @@ class GlobalBudgetSnapshotFragmentsTest {
                 mock(SimulationSettingsReader.class), mock(EconomicAssumptionsReader.class),
                 mock(BudgetReader.class), mock(PatrimoineReader.class),
                 mock(RetirementReader.class), mock(TaxReader.class), mock(BankReader.class),
+                mock(AccountStore.class),
                 mock(LoanReader.class), mock(GoalReader.class), retirement, tax, tresorerie, simulation,
-                economic, patrimoine, loans, goals, bank, RecordingTransactionRunner.direct());
+                economic, patrimoine, loans, goals, bank, mock(BankWriter.class),
+                RecordingTransactionRunner.direct());
     }
 
     @Test

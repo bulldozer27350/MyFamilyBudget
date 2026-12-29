@@ -11,6 +11,10 @@
 # que de le dupliquer. Trois schemas de requete exclusifs a ce domaine deplaces :
 # UpdateBankImportLigneRequestDto, SetBankTransactionCategoryRequestDto,
 # ImportBankTransactionsRequestDto.
+#
+# Tag Comptes (CPT-01 a CPT-04, back/doc/architecture/35-backlog-comptes-courants-multiples.md) :
+# gestion des comptes courants (creer/renommer/clore/rouvrir), AccountDto/CreateAccountRequestDto/
+# RenameAccountRequestDto.
 paths:
   /bank-import:
     get:
@@ -113,6 +117,16 @@ paths:
           description: >
             Sens du tri ("asc" ou "desc" ; toute autre valeur, y compris absente, equivaut a "desc") ;
             ignore si sortBy n'est pas reconnu.
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Filtre par compte courant (CPT-04B,
+            back/doc/architecture/35-backlog-comptes-courants-multiples.md), applique avant la
+            pagination, comme les autres filtres ; absent ou vide : toutes les transactions, quel
+            que soit leur compte.
       responses:
         '200':
           description: Page de transactions
@@ -251,6 +265,23 @@ paths:
           description: Transaction non trouvée
 
 
+  /bank-import/transactions/{txId}:
+    delete:
+      summary: Supprime definitivement une transaction bancaire (CPT-08, document 35)
+      operationId: deleteBankTransaction
+      tags:
+        - Import Bancaire
+      parameters:
+        - name: txId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Transaction supprimee (sans effet si deja absente)
+
+
   /bank-import/{listKey}:
     post:
       summary: Ajoute une entree dans une section d'import bancaire (categorie ou regle)
@@ -351,6 +382,67 @@ paths:
       responses:
         '200':
           description: Categorie de transaction mise a jour
+
+
+  /bank-import/transactions/{txId}/comment:
+    put:
+      summary: >
+        Met a jour le commentaire libre d'une transaction bancaire (CPT-09, document 35, section 3.4) :
+        editable quel que soit le statut (actif/clos) du compte auquel elle est rattachee, au meme
+        titre que la categorisation.
+      operationId: setBankTransactionComment
+      tags:
+        - Import Bancaire
+      parameters:
+        - name: txId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBankTransactionCommentRequestDto'
+      responses:
+        '200':
+          description: Commentaire de transaction mis a jour
+        '404':
+          description: Transaction non trouvee
+
+
+  /bank-import/transactions/move:
+    post:
+      summary: >
+        Deplace une selection de transactions vers un autre compte (CPT-10, document 35, section 3.3) :
+        correction, pas un import - le compte de destination peut etre actif ou clos, aucun blocage
+        serveur (l'avertissement sur un compte clos est porte par l'IHM, qui connait deja le statut des
+        comptes affiches). La detection de doublon existante est relancee, scopee au compte de
+        destination : une transaction candidate en conflit sans resolution fournie (ou avec une valeur
+        non reconnue) n'est pas deplacee et apparait dans "conflicts" de la reponse, pour que l'IHM
+        demande un choix puis rejoue l'appel avec "resolutions" complete.
+      operationId: moveBankTransactions
+      tags:
+        - Import Bancaire
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBankTransactionsRequestDto'
+      responses:
+        '200':
+          description: >
+            Resultat du deplacement : "moved" (identifiants effectivement deplaces ou fusionnes) et
+            "conflicts" (liste de {"transactionId", "existingTransaction"} pour les transactions en
+            attente d'une resolution).
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Compte de destination inconnu ou absent
 
 
   /bank-import/rules/recalculate:
@@ -495,9 +587,38 @@ paths:
           description: Deliee
 
 
+  /pending-operations/reassign-account:
+    post:
+      summary: >
+        Reaffecte une selection d'operations en cours vers un autre compte (CPT-11C, document 35,
+        section 3.5) : backend seul, sans IHM - action "Changer de compte cible" exposee ici pour
+        consommation future par la vue Pointage (CPT-11D). Aucune detection de doublon relancee,
+        a la difference du deplacement d'une transaction (CPT-10) : absente du besoin de
+        reaffectation d'une operation en attente.
+      operationId: changePendingOperationAccount
+      tags:
+        - Operations en cours
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePendingOperationAccountRequestDto'
+      responses:
+        '200':
+          description: Operations en attente reaffectees
+        '400':
+          description: Compte de destination inconnu ou absent
+
+
   /pending-operations/import-cb:
     post:
       summary: Importe des operations CB differees depuis un releve CSV
+      description: >
+        Corps : rawRows, colRoles et config (dateFormat, usePurchaseDate, accountId). accountId
+        (CPT-12C, optionnel) designe le compte cible : la detection de doublon se limite a ses
+        operations en attente et les operations creees y sont rattachees. 400 si ce compte est
+        inconnu ou clos.
       operationId: importPendingCB
       tags:
         - Operations en cours
@@ -662,6 +783,143 @@ paths:
         '200':
           description: Pointage mis à jour
 
+  /accounts:
+    get:
+      summary: >
+        Liste les comptes courants (actifs et clos), CPT-01 a CPT-04
+        (back/doc/architecture/35-backlog-comptes-courants-multiples.md).
+      operationId: getAccounts
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Comptes courants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountDto'
+    post:
+      summary: Cree un nouveau compte courant actif
+      operationId: createAccount
+      tags:
+        - Comptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountRequestDto'
+      responses:
+        '201':
+          description: Compte cree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDto'
+        '400':
+          description: Libelle absent ou vide
+
+
+  /accounts/{accountId}:
+    put:
+      summary: Renomme un compte courant
+      operationId: renameAccount
+      tags:
+        - Comptes
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameAccountRequestDto'
+      responses:
+        '200':
+          description: Compte renomme
+        '400':
+          description: Libelle absent ou vide
+        '404':
+          description: Compte introuvable
+
+
+  /accounts/{accountId}/close:
+    post:
+      summary: >
+        Cloture un compte courant : bloque l'import manuel et automatique (synchronisation
+        Enable Banking comprise), sans restreindre la categorisation, la ventilation, la
+        suppression ou le commentaire des transactions deja presentes (section 3.2 du
+        document 35). Un compte clos peut etre rouvert.
+      operationId: closeAccount
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Compte cloture
+        '404':
+          description: Compte introuvable
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+
+
+  /accounts/{accountId}/reopen:
+    post:
+      summary: Reouvre un compte clos (reactive l'import manuel et automatique)
+      operationId: reopenAccount
+      tags:
+        - Comptes
+      responses:
+        '200':
+          description: Compte reouvert
+        '404':
+          description: Compte introuvable
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+
+
+  /accounts/{accountId}/balance-settings:
+    put:
+      summary: >
+        Renseigne en une seule fois les 4 reglages de solde d'un compte (solde initial, date pivot,
+        mode pivot, solde a la date pivot), CPT-20C (back/doc/architecture/
+        35-backlog-comptes-courants-multiples.md, section 3.7). Remplacement complet, jamais de mise
+        a jour partielle : un champ absent du corps de la requete efface le reglage existant.
+      operationId: updateAccountBalanceSettings
+      tags:
+        - Comptes
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountBalanceSettingsRequestDto'
+      responses:
+        '200':
+          description: Reglages de solde mis a jour
+        '404':
+          description: Compte introuvable
+
+
   /pointage/provisions/{monthISO}/{budgetLineId}:
     put:
       summary: Bascule ou definit l'etat de provision d'une ligne budgetaire pour un mois
@@ -701,6 +959,70 @@ paths:
 
 components:
   schemas:
+    AccountDto:
+      type: object
+      required: [id, label, status]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum: [ACTIF, CLOS]
+        initialBalance:
+          type: number
+          nullable: true
+          description: >
+            CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+            solde du compte avant sa toute premiere transaction importee, utilise en mode pivot
+            "auto".
+        pivotDate:
+          type: string
+          nullable: true
+          description: Date pivot du compte (AAAA-MM-DD), CPT-20C.
+        pivotMode:
+          type: string
+          nullable: true
+          enum: [auto, manual]
+          description: CPT-20C.
+        balanceAtPivotDate:
+          type: number
+          nullable: true
+          description: >
+            CPT-20C : solde du compte a sa date pivot, utilise uniquement en mode pivot "manual".
+
+    CreateAccountRequestDto:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+
+    RenameAccountRequestDto:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+
+    AccountBalanceSettingsRequestDto:
+      type: object
+      properties:
+        initialBalance:
+          type: number
+          nullable: true
+        pivotDate:
+          type: string
+          nullable: true
+        pivotMode:
+          type: string
+          nullable: true
+          enum: [auto, manual]
+        balanceAtPivotDate:
+          type: number
+          nullable: true
+
     UpdateBankImportLigneRequestDto:
       type: object
       required: [field]
@@ -724,6 +1046,60 @@ components:
           description: Mot-clé pour créer ou mettre à jour une règle de catégorisation (optionnel)
 
 
+    SetBankTransactionCommentRequestDto:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          nullable: true
+          description: Commentaire libre (CPT-09) ; chaîne vide ou absente pour effacer le commentaire existant
+
+
+    MoveBankTransactionsRequestDto:
+      type: object
+      required: [transactionIds, targetAccountId]
+      properties:
+        transactionIds:
+          type: array
+          items:
+            type: string
+          description: Identifiants des transactions a deplacer (CPT-10) ; les identifiants inconnus sont ignores silencieusement
+        targetAccountId:
+          type: string
+          description: Compte de destination, actif ou clos
+        resolutions:
+          type: object
+          nullable: true
+          additionalProperties:
+            type: string
+            enum: [merge, abandon, force]
+          description: >
+            Resolution a appliquer par transaction en conflit de doublon detecte dans le compte de
+            destination (document 35, section 3.3) : cle = identifiant de la transaction deplacee, valeur
+            = "merge" (la ligne deplacee est supprimee, la ligne deja presente est conservee, son
+            commentaire complete par celui de la ligne deplacee s'il etait vide), "abandon" (le
+            deplacement de cette transaction n'a pas lieu) ou "force" (le deplacement a lieu quand meme,
+            les deux lignes coexistent). Absente ou sans entree pour une transaction en conflit : cette
+            transaction n'est pas deplacee et apparait dans "conflicts" de la reponse.
+
+
+    ChangePendingOperationAccountRequestDto:
+      type: object
+      required: [pendingOperationIds, targetAccountId]
+      properties:
+        pendingOperationIds:
+          type: array
+          items:
+            type: string
+          description: >
+            Identifiants des operations en attente a reaffecter (CPT-11C) ; les identifiants
+            absents ou inconnus sont ignores silencieusement
+        targetAccountId:
+          type: string
+          description: Compte de destination, actif ou clos
+
+
     ImportBankTransactionsRequestDto:
       type: object
       required: [rawRows, colRoles]
@@ -741,6 +1117,13 @@ components:
         mapping:
           type: object
           nullable: true
+        accountId:
+          type: string
+          nullable: true
+          description: >
+            Compte cible de l'import (CPT-07, back/doc/architecture/35-backlog-comptes-courants-multiples.md).
+            Absent ou null : aucune validation ni rattachement de compte (comportement anterieur a CPT-07).
+            Fourni mais inconnu ou designant un compte clos : 400.
 
     PointageProvisionRequestDto:
       type: object

@@ -1,6 +1,5 @@
 package com.moe.myfamilybudget.application.factory;
 
-import com.moe.myfamilybudget.domain.treasury.model.TresorerieSettingsModel;
 import com.moe.myfamilybudget.application.factory.PatrimoineInputFactory;
 import com.moe.myfamilybudget.application.factory.RetirementInputFactory;
 import com.moe.myfamilybudget.application.factory.TaxInputFactory;
@@ -31,7 +30,6 @@ import com.moe.myfamilybudget.domain.tax.calculation.TaxSimulationPeriod;
 import com.moe.myfamilybudget.domain.treasury.calculation.TreasuryProjection;
 import com.moe.myfamilybudget.domain.treasury.calculation.TreasuryProjectionInput;
 import com.moe.myfamilybudget.domain.treasury.calculation.TresorerieCalculationService;
-import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.wealth.model.PatrimoineProjectionsModel;
 import com.moe.myfamilybudget.domain.wealth.model.PlacementModel;
 import com.moe.myfamilybudget.domain.wealth.model.RealEstateModel;
@@ -158,6 +156,7 @@ public final class OverviewInputFactory {
                 retireYear,
                 t.inflationRate(),
                 pivotBalance,
+                resolvePivotDate(t),
                 currentYear,
                 useConstantEuros);
 
@@ -196,26 +195,23 @@ public final class OverviewInputFactory {
         return new RealEstateProjection(totalNominal, totalCurrent, items);
     }
 
+    /** {@code null} tant qu'aucun cumul de comptes ni date pivot globale n'est disponible. */
     private BigDecimal computePivotBalance(TreasuryInputFactory.Sources t) {
-        TresorerieSettingsModel settings = t.tresorerieSettings();
-        if (settings.pivotDate() == null) {
+        if (t.accountsBalance() == null && t.tresorerieSettings().pivotDate() == null) {
             return null;
         }
-        if ("manual".equalsIgnoreCase(settings.pivotMode())) {
-            return settings.getEffectiveStartBalance();
-        }
-        BigDecimal base = settings.getEffectiveStartBalance();
-        String pivotDate = settings.pivotDate();
+        return TreasuryInputFactory.resolvePivotBalance(t);
+    }
 
-        BigDecimal sum = BigDecimal.ZERO;
-        if (t.bankImport() != null && t.bankImport().transactions() != null) {
-            for (BankImportModel.BankTransactionModel tx : t.bankImport().transactions()) {
-                if (tx.date() != null && tx.date().compareTo(pivotDate) <= 0) {
-                    sum = sum.add(tx.amount() != null ? tx.amount() : BigDecimal.ZERO);
-                }
-            }
-        }
-        return base.add(sum);
+    /**
+     * Date pivot retenue pour {@link #computePivotBalance} (CPT-20D-5) : celle du cumul des comptes
+     * s'il est utilisé, sinon la date pivot globale de la Trésorerie. {@code null} si aucune date
+     * n'est saisie (le cumul est alors arrêté à la date du jour).
+     */
+    private static String resolvePivotDate(TreasuryInputFactory.Sources t) {
+        return t.accountsBalance() != null
+                ? t.accountsBalance().pivotDate()
+                : t.tresorerieSettings().pivotDate();
     }
 
     private static TaxInputFactory.Sources taxSources(TreasuryInputFactory.Sources t) {
@@ -241,6 +237,7 @@ public final class OverviewInputFactory {
                 t.charges(),
                 t.placements(),
                 t.oneoff(),
-                PatrimoineTransferConverter.toWealth(t.transfers()));
+                PatrimoineTransferConverter.toWealth(t.transfers()),
+                t.accountsBalance());
     }
 }

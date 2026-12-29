@@ -19,7 +19,9 @@ import org.slf4j.LoggerFactory;
 import com.moe.myfamilybudget.api.controller.ImportBancaireApi;
 import com.moe.myfamilybudget.api.model.BankTransactionSplitDto;
 import com.moe.myfamilybudget.api.model.ImportBankTransactionsRequestDto;
+import com.moe.myfamilybudget.api.model.MoveBankTransactionsRequestDto;
 import com.moe.myfamilybudget.api.model.SetBankTransactionCategoryRequestDto;
+import com.moe.myfamilybudget.api.model.SetBankTransactionCommentRequestDto;
 import com.moe.myfamilybudget.api.model.UpdateBankImportLigneRequestDto;
 import com.moe.myfamilybudget.application.error.DataParsingException;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankLigneNotFoundException;
@@ -79,11 +81,12 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
      */
     @Override
     public ResponseEntity<Object> findBankTransactions(Integer page, Integer size, Boolean categorized, String search,
-            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir) {
+            String dateFilter, String amountFilter, String categoryFilter, String sortBy, String sortDir,
+            String accountId) {
         int safePage = page != null ? page : 0;
         int safeSize = size != null ? size : 100;
         return ResponseEntity.ok(bankPointageUseCase.findBankTransactions(categorized, safePage, safeSize, search,
-                dateFilter, amountFilter, categoryFilter, sortBy, sortDir));
+                dateFilter, amountFilter, categoryFilter, sortBy, sortDir, accountId));
     }
 
     @Override
@@ -123,8 +126,11 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
 
         try {
             Map<String, Object> mapping = request.getMapping() != null ? toMap(request.getMapping()) : null;
+            // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : accountId absent
+            // (ancien client, ou aucun compte declare) -> aucune validation ni rattachement, voir
+            // DefaultBankPointageUseCase#importBankTransactions.
             Map<String, Object> summary = bankPointageUseCase.importBankTransactions(
-                    request.getRawRows(), request.getColRoles(), mapping);
+                    request.getRawRows(), request.getColRoles(), mapping, request.getAccountId());
             return ResponseEntity.ok(summary);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -156,6 +162,17 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * suppression définitive, sans effet si {@code txId} est absent ou inconnu (pas de 404 — même
+     * convention que {@code unlinkPendingOperation}/{@code ignorePendingOperation}).
+     */
+    @Override
+    public ResponseEntity<Void> deleteBankTransaction(String txId) {
+        bankPointageUseCase.deleteTransaction(txId);
+        return ResponseEntity.noContent().build();
     }
 
     // ---------------------------------------------------------------------------
@@ -207,6 +224,50 @@ public class StatementBankImportServiceImpl implements ImportBancaireApi {
         }
         bankPointageUseCase.setBankImportTransactionCategory(txId, body.getCategoryId(), body.getRuleKeyword());
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+     * commentaire libre d'une transaction, éditable quel que soit le statut (actif/clos) du compte
+     * auquel elle est rattachée, au même titre que la catégorisation.
+     */
+    @Override
+    public ResponseEntity<Void> setBankTransactionComment(String txId, SetBankTransactionCommentRequestDto body) {
+        if (body == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            bankPointageUseCase.setBankTransactionComment(txId, body.getComment());
+        } catch (BankLigneNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) : déplace une
+     * sélection de transactions vers un autre compte ; voir la javadoc de
+     * {@link BankPointageUseCase#moveTransactionsToAccount} pour le détail de la réponse
+     * ({@code moved}/{@code conflicts}) et des résolutions de conflit ({@code merge}/{@code abandon}/
+     * {@code force}).
+     */
+    @Override
+    public ResponseEntity<Object> moveBankTransactions(MoveBankTransactionsRequestDto body) {
+        if (body == null || body.getTransactionIds() == null || body.getTargetAccountId() == null
+                || body.getTargetAccountId().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Transactions ou compte de destination manquant."));
+        }
+        try {
+            Map<String, String> resolutions = body.getResolutions() != null
+                    ? body.getResolutions().entrySet().stream()
+                            .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getValue()))
+                    : null;
+            Map<String, Object> result = bankPointageUseCase.moveTransactionsToAccount(
+                    body.getTransactionIds(), body.getTargetAccountId(), resolutions);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @Override

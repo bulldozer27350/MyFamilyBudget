@@ -11,6 +11,7 @@ import com.moe.myfamilybudget.domain.bankconnection.service.BankConsentService;
 import com.moe.myfamilybudget.domain.bankconnection.service.BankOnboardingService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncSettingsService;
+import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingAccountMatchStatus;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingSyncSettings;
 import org.slf4j.Logger;
@@ -33,6 +34,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Contrôleur REST de la connexion bancaire Enable Banking (onboarding, choix de
@@ -91,6 +93,12 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         boolean expiringSoon = daysRemaining != null && daysRemaining <= EXPIRING_SOON_DAYS;
         boolean expired = expiresAt != null && expiresAt.isBefore(Instant.now());
 
+        // CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : indexé
+        // par libellé, même source que accounts ci-dessus (tous deux dérivés du même résultat de
+        // consentement, voir LocalEnableBankingRuntimeAdapter#applyConsentResult, dépôt MyFamilyBudget).
+        Map<String, EnableBankingAccountMatchStatus> matchByLabel = syncService.matchStatus().stream()
+                .collect(Collectors.toMap(EnableBankingAccountMatchStatus::label, m -> m, (first, second) -> first));
+
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("signedIn", onboarding.signedIn());
         body.put("hasApplication", onboarding.hasApplication());
@@ -98,13 +106,45 @@ public class BankConnectionApiServiceImpl implements ConnexionBancaireApi {
         body.put("connected", syncService.isConfigured());
         body.put("syncConfigured", syncService.isConfigured());
         body.put("unavailableReason", syncService.isConfigured() ? null : syncService.unavailableReason());
-        // Ne jamais exposer les UID techniques à l'IHM : uniquement les libellés.
-        body.put("accounts", accounts.stream().map(a -> Map.of("label", a.label())).toList());
+        // Ne jamais exposer les UID techniques à l'IHM : uniquement les libellés, plus l'état d'appariement
+        // avec un compte interne (CPT-07) pour permettre l'association depuis les Paramètres si absent.
+        body.put("accounts", accounts.stream().map(a -> {
+            EnableBankingAccountMatchStatus match = matchByLabel.get(a.label());
+            Map<String, Object> accountMap = new LinkedHashMap<>();
+            accountMap.put("label", a.label());
+            accountMap.put("matched", match != null && match.matched());
+            accountMap.put("accountId", match != null ? match.accountId() : null);
+            accountMap.put("accountLabel", match != null ? match.accountLabel() : null);
+            return accountMap;
+        }).toList());
         body.put("consentExpiresAt", expiresAt != null ? expiresAt.toString() : null);
         body.put("consentDaysRemaining", daysRemaining);
         body.put("consentExpiringSoon", expiringSoon);
         body.put("consentExpired", expired);
         return ResponseEntity.ok(body);
+    }
+
+    /**
+     * CPT-07, reste à faire (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : associe un
+     * compte Enable Banking (par son libellé, tel qu'affiché par {@link #getBankConnectionStatus()}) à un
+     * compte interne déjà créé — depuis la vue Import (3.1 du document 35), seul endroit où un compte se
+     * crée. Ce contrôleur ne crée jamais de compte lui-même.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Object> linkBankConnectionAccount(Object requestBody) {
+        Map<String, Object> body = requestBody instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        String label = body.get("label") != null ? String.valueOf(body.get("label")).trim() : "";
+        String accountId = body.get("accountId") != null ? String.valueOf(body.get("accountId")).trim() : "";
+        if (label.isEmpty() || accountId.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "label et accountId sont obligatoires."));
+        }
+        try {
+            syncService.linkAccount(label, accountId);
+            return ResponseEntity.ok(Map.of("status", "linked"));
+        } catch (IllegalArgumentException | UnsupportedOperationException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @Override

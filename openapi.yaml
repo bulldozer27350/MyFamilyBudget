@@ -126,6 +126,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/BudgetDataDto'
 
+  /budget/import/analyze:
+    post:
+      summary: Analyse une sauvegarde avant import, sans rien ecrire (CPT-21B)
+      operationId: analyzeBudgetImport
+      tags:
+        - SauvegardeComptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetDataDto'
+      responses:
+        '200':
+          description: Points a trancher avant import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetImportAnalysisDto'
+
+  /budget/import/confirm:
+    post:
+      summary: Importe une sauvegarde selon les choix de comptes, tout ou rien (CPT-21B)
+      operationId: confirmBudgetImport
+      tags:
+        - SauvegardeComptes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetImportConfirmRequestDto'
+      responses:
+        '200':
+          description: Import reussi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetDataDto'
+        '400':
+          description: Choix invalide ou manquant, aucune ecriture
+
   /budget/reset:
     post:
       summary: Reinitialise l'ensemble des donnees
@@ -188,6 +230,9 @@ paths:
   /bank-connection/sync-settings:
     $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1sync-settings'
 
+  /bank-connection/accounts/link:
+    $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1accounts~1link'
+
   /bank-connection/reset:
     $ref: './openapi/domains/bank-connection.yaml#/paths/~1bank-connection~1reset'
 
@@ -206,8 +251,17 @@ paths:
   /bank-import/transactions:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions'
 
+  /bank-import/transactions/{txId}:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}'
+
   /bank-import/transactions/{txId}/category:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1category'
+
+  /bank-import/transactions/{txId}/comment:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1{txId}~1comment'
+
+  /bank-import/transactions/move:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1transactions~1move'
 
   /bank-import/rules/recalculate:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1bank-import~1rules~1recalculate'
@@ -230,6 +284,9 @@ paths:
   /pending-operations/unlink:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1unlink'
 
+  /pending-operations/reassign-account:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1reassign-account'
+
   /pending-operations/import-cb:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pending-operations~1import-cb'
 
@@ -250,6 +307,25 @@ paths:
 
   /pointage/matchings/{monthISO}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1matchings~1{monthISO}'
+
+  # ---------------------------------------------------------------------------
+  # COMPTES COURANTS (CPT-01 a CPT-04, CPT-20C, back/doc/architecture/
+  # 35-backlog-comptes-courants-multiples.md)
+  # ---------------------------------------------------------------------------
+  /accounts:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts'
+
+  /accounts/{accountId}:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}'
+
+  /accounts/{accountId}/close:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1close'
+
+  /accounts/{accountId}/reopen:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1reopen'
+
+  /accounts/{accountId}/balance-settings:
+    $ref: './openapi/domains/banque-import.yaml#/paths/~1accounts~1{accountId}~1balance-settings'
 
   /pointage/provisions/{monthISO}/{budgetLineId}:
     $ref: './openapi/domains/banque-import.yaml#/paths/~1pointage~1provisions~1{monthISO}~1{budgetLineId}'
@@ -781,6 +857,64 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BankTransactionSplitDto'
+        comment:
+          type: string
+          nullable: true
+          description: Commentaire libre (CPT-09, document 35, section 3.4)
+        accountId:
+          type: string
+          nullable: true
+          readOnly: true
+          description: >-
+            Compte courant auquel la transaction est rattachée (CPT-12A, document 35, section 5).
+            Calculé à la lecture à partir de la colonne account_id ; BankImportModel ne porte pas
+            cette notion (voir CPT-04B). Sur `GET /api/v1/budget` (export complet), consommé en
+            écriture sur `POST /api/v1/budget/import` à la condition que l'identifiant désigne un
+            compte déjà existant (CPT-21A, document 35, section 3.8) ; sinon ignoré sans erreur
+            (voir `CPT-21B`, non livré).
+
+    BudgetImportUnknownAccountDto:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        transactionCount:
+          type: integer
+        pendingOperationCount:
+          type: integer
+
+    BudgetImportAnalysisDto:
+      type: object
+      properties:
+        unknownAccounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetImportUnknownAccountDto'
+        fallbackAccountRequired:
+          type: boolean
+        unassignedTransactionCount:
+          type: integer
+        unassignedPendingOperationCount:
+          type: integer
+
+    BudgetImportConfirmRequestDto:
+      type: object
+      required:
+        - budget
+      properties:
+        budget:
+          $ref: '#/components/schemas/BudgetDataDto'
+        accountIdsToImport:
+          type: array
+          items:
+            type: string
+          description: Comptes inconnus a creer ; les autres sont ignores avec leurs lignes.
+        fallbackAccountId:
+          type: string
+          nullable: true
+          description: Compte des lignes sans compte.
 
     BankImportDto:
       type: object
@@ -807,6 +941,17 @@ components:
             $ref: '#/components/schemas/BankImportRuleDto'
         columnMapping:
           $ref: '#/components/schemas/BankColumnMappingDto'
+        accounts:
+          type: array
+          items:
+            $ref: './openapi/domains/banque-import.yaml#/components/schemas/AccountDto'
+          description: >-
+            Comptes courants (CPT-21A, document 35, section 3.8). Champ additif : absent sur une
+            sauvegarde antérieure à CPT-21A, lue comme une liste vide. En écriture
+            (`POST /api/v1/budget/import`), ne sert aujourd'hui qu'à documenter les comptes de la
+            sauvegarde ; seul `accountId` sur chaque transaction/opération en attente est consommé,
+            et seulement quand il désigne un compte déjà existant (voir `accountId` ci-dessus). La
+            création des comptes inconnus référencés ici est `CPT-21B` (non livré).
 
     PendingOperationDto:
       type: object
@@ -852,6 +997,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BankTransactionSplitDto'
+        accountId:
+          type: string
+          nullable: true
+          readOnly: true
+          description: >-
+            Compte courant auquel l'opération en attente est rattachée (CPT-12A, document 35,
+            section 5). Calculé à la lecture à partir de la colonne account_id ; BankImportModel
+            ne porte pas cette notion (voir CPT-04B). Sur `GET /api/v1/budget` (export complet),
+            consommé en écriture sur `POST /api/v1/budget/import` à la condition que l'identifiant
+            désigne un compte déjà existant (CPT-21A, document 35, section 3.8) ; sinon ignoré sans
+            erreur (voir `CPT-21B`, non livré).
 
     BankImportRuleDto:
       type: object

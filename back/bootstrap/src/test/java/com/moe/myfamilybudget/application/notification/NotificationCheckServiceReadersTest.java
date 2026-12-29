@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.moe.myfamilybudget.domain.bankpointage.model.Account;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel.BankTransactionModel;
 import com.moe.myfamilybudget.domain.goals.model.ObjectifAllocationModel;
@@ -31,6 +32,7 @@ import com.moe.myfamilybudget.domain.notifications.calculation.NotificationSetti
 import com.moe.myfamilybudget.domain.notifications.core.DefaultNotificationDispatchService;
 import com.moe.myfamilybudget.domain.notifications.port.NotificationChannel;
 import com.moe.myfamilybudget.domain.notifications.port.NotificationSentLogStore;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.goals.port.GoalReader;
 import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
@@ -115,6 +117,45 @@ class NotificationCheckServiceReadersTest {
         when(settingsReader.getTresorerieSettings()).thenReturn(null);
 
         assertThat(service.runManualCheck()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("CPT-20F : un compte réglé fait passer le solde plancher par le cumul des comptes")
+    void balanceFloorUsesAccountsCumulWhenAnAccountIsConfigured() {
+        AccountStore accountStore = mock(AccountStore.class);
+        NotificationCheckService serviceWithAccounts = new NotificationCheckService(
+                new DefaultNotificationDispatchService(new DebitThresholdRule(), new BalanceFloorRule(),
+                        new ObjectifReachableRule(), List.of(channel), settingsService, sentLogStore),
+                bankReader, settingsReader, goalReader, patrimoineReader, null, accountStore);
+        enable(false, true, false);
+        when(settingsReader.getTresorerieSettings()).thenReturn(null);
+        when(accountStore.findAll()).thenReturn(List.of(
+                new Account("cpt-1", "Compte principal", Account.STATUS_ACTIF,
+                        new BigDecimal("5000.00"), null, Account.PIVOT_MODE_AUTO, null)));
+        when(bankReader.getBankImport()).thenReturn(new BankImportModel(List.of(), List.of(), List.of()));
+        when(bankReader.findTransactionsByAccount("cpt-1")).thenReturn(List.of());
+
+        // Cumul des comptes = 5000, bien au-dessus du seuil de 1000 : aucune alerte, contrairement à
+        // l'ancien calcul (réglages globaux absents -> solde de départ nul -> alerte).
+        assertThat(serviceWithAccounts.runManualCheck()).isZero();
+
+        verify(accountStore).findAll();
+    }
+
+    @Test
+    @DisplayName("CPT-20F : sans aucun compte, le solde plancher reste calculé sur les réglages globaux")
+    void balanceFloorFallsBackToGlobalSettingsWhenNoAccountExists() {
+        AccountStore accountStore = mock(AccountStore.class);
+        NotificationCheckService serviceWithAccounts = new NotificationCheckService(
+                new DefaultNotificationDispatchService(new DebitThresholdRule(), new BalanceFloorRule(),
+                        new ObjectifReachableRule(), List.of(channel), settingsService, sentLogStore),
+                bankReader, settingsReader, goalReader, patrimoineReader, null, accountStore);
+        enable(false, true, false);
+        when(accountStore.findAll()).thenReturn(List.of());
+        when(bankReader.getBankImport()).thenReturn(null);
+        when(settingsReader.getTresorerieSettings()).thenReturn(settingsWithStartBalance("250"));
+
+        assertThat(serviceWithAccounts.runManualCheck()).isEqualTo(1);
     }
 
     @Test

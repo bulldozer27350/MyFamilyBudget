@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.moe.myfamilybudget.api.controller.OperationsEnCoursApi;
+import com.moe.myfamilybudget.api.model.ChangePendingOperationAccountRequestDto;
 import com.moe.myfamilybudget.api.model.ReconcilePendingOperations200Response;
 import com.moe.myfamilybudget.application.usecase.bankpointage.BankPointageUseCase;
 
@@ -71,6 +72,25 @@ public class PendingOperationsServiceImpl implements OperationsEnCoursApi {
         return ResponseEntity.ok().build();
     }
 
+    /**
+     * CPT-11C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.5) : backend
+     * seul, sans IHM (vue consommée à CPT-11D) ; voir la javadoc de
+     * {@link BankPointageUseCase#changePendingOperationAccount} pour la validation du compte cible.
+     */
+    @Override
+    public ResponseEntity<Void> changePendingOperationAccount(ChangePendingOperationAccountRequestDto body) {
+        if (body == null || body.getPendingOperationIds() == null || body.getTargetAccountId() == null
+                || body.getTargetAccountId().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            bankPointageUseCase.changePendingOperationAccount(body.getPendingOperationIds(), body.getTargetAccountId());
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
     @Override
     @SuppressWarnings("unchecked")
     public ResponseEntity<Object> importPendingCB(Object body) {
@@ -95,8 +115,11 @@ public class PendingOperationsServiceImpl implements OperationsEnCoursApi {
         String dateFormat = String.valueOf(configMap.getOrDefault("dateFormat", map.getOrDefault("dateFormat", "DD-MM-YYYY")));
         boolean usePurchaseDate = Boolean.parseBoolean(String.valueOf(configMap.getOrDefault("usePurchaseDate", map.getOrDefault("usePurchaseDate", false))));
 
-        Map<String, Object> summary = bankPointageUseCase.importPendingCB(rawRows, colRoles, dateFormat, usePurchaseDate);
-        return ResponseEntity.ok(summary);
+        Object rawAccountId = configMap.get("accountId");
+        String accountId = rawAccountId != null ? rawAccountId.toString() : null;
+
+        return ResponseEntity.ok(bankPointageUseCase.importPendingCB(
+                rawRows, colRoles, dateFormat, usePurchaseDate, accountId));
     }
 
     @Override

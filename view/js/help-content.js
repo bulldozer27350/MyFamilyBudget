@@ -81,7 +81,7 @@
         id: "kpis",
         title: "KPIs & Indicateurs clés",
         content: `
-            - **Trésorerie de départ** : Solde initial configuré dans l'onglet *Paramètres*.
+            - **Solde réel / Trésorerie de départ** : cumul des soldes de vos comptes courants, réglés dans *Import bancaire*.
             - **Patrimoine placé actuel** : Somme des soldes actuels de l'ensemble de vos placements (à la date de saisie).
             - **Flux net — année en cours** : Solde annuel (Revenus − Charges) calculé par le moteur de projection.
             - **Année de retraite visée** : Calculée via \`Année de naissance + Âge de départ visé\`.
@@ -418,13 +418,15 @@
     },
     settings: {
       title: "Onglet « Paramètres »",
-      summary: "Paramétrage global, trésorerie de départ, date pivot, seuils de virement automatique et sauvegarde/importation JSON.",
+      summary: "Paramétrage global, seuils de virement automatique et sauvegarde/importation JSON.",
       sections: [{
         id: "pivot_date",
-        title: "Date Pivot & Mode de Trésorerie de Départ",
+        title: "Solde de départ & Date Pivot (par compte)",
         content: `
-            - **Mode Manuel** : Le moteur de simulation part de la *Trésorerie disponible de départ* que vous avez saisie manuellement.
-            - **Mode Automatique (Date Pivot)** : L'outil calcule automatiquement votre trésorerie de départ exacte en sommant le solde initial et toutes les transactions bancaires importées jusqu'à la Date Pivot. Cela permet de caler la simulation prospective sur le solde réel de votre compte à une date charnière.
+            Ces réglages ne sont plus dans *Paramètres* : ils se saisissent pour chaque compte, dans *Import bancaire* → « ⚙ Gérer les comptes » → « ⚙ Solde ».
+            - **Mode Manuel** : le moteur part du solde saisi à la Date Pivot, augmenté des transactions postérieures.
+            - **Mode Automatique** : le moteur part du solde initial du compte, augmenté de ses transactions importées.
+            - **Cumul** : les prévisions utilisent la somme des soldes de tous les comptes.
           `
       }, {
         id: "sweep_settings",
@@ -471,7 +473,7 @@
         number: "1",
         title: "Configuration initiale & Paramètres",
         icon: "⚙️",
-        description: "Définir vos hypothèses d'inflation, monnaie constante, trésorerie de départ, seuils d'épargne et sauvegardes."
+        description: "Définir vos hypothèses d'inflation, monnaie constante, seuils d'épargne et sauvegardes."
       },
       {
         id: "ch2",
@@ -485,7 +487,7 @@
         number: "3",
         title: "Prévisions, Trésorerie & Planification patrimoniale",
         icon: "📈",
-        description: "Modéliser vos revenus, charges, crédits, placements, retraite, fiscalité et activer la Date Pivot."
+        description: "Modéliser vos revenus, charges, crédits, placements, retraite et fiscalité."
       }
     ],
     items: [
@@ -547,7 +549,7 @@
         badge: "Paramétrage",
         need: "Vous démarrez sans historique bancaire importé et souhaitez fixer le montant de départ de votre compte courant pour initialiser les courbes.",
         highlights: [
-          "Saisie du solde initial du compte courant",
+          "Import bancaire → ⚙ Gérer les comptes → ⚙ Solde",
           "Rôle de la date de départ avant le premier import bancaire",
           "Point de départ de la courbe d'accumulation de trésorerie"
         ],
@@ -901,7 +903,7 @@
         badge: "Date Pivot",
         need: "Vous activez la Date Pivot pour que vos projections partent automatiquement de votre solde réel bancaire le plus récent.",
         highlights: [
-          "Bouton ⚡ Caler sur le dernier import bancaire",
+          "Date Pivot propre à chaque compte, dans Import bancaire",
           "Bascule en mode automatique basé sur les opérations réelles",
           "Frontière nette : le réel à gauche de la date, les prévisions à droite"
         ],

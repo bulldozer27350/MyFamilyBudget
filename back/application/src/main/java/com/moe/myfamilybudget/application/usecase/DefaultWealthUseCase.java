@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 
 import com.moe.myfamilybudget.application.command.PatrimoineCommandService;
+import com.moe.myfamilybudget.application.factory.AccountBalanceAggregator;
 import com.moe.myfamilybudget.application.factory.PatrimoineInputFactory;
 import com.moe.myfamilybudget.application.usecase.wealth.AssetCategoryModel;
 import com.moe.myfamilybudget.application.usecase.wealth.BankImportCategoryModel;
@@ -23,6 +24,7 @@ import com.moe.myfamilybudget.application.usecase.wealth.PlacementModel;
 import com.moe.myfamilybudget.application.usecase.wealth.WealthResultModel;
 import com.moe.myfamilybudget.application.usecase.wealth.WealthUseCase;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
+import com.moe.myfamilybudget.domain.bankpointage.port.AccountStore;
 import com.moe.myfamilybudget.domain.bankpointage.port.BankReader;
 import com.moe.myfamilybudget.domain.credit.port.LoanReader;
 import com.moe.myfamilybudget.domain.retirement.port.RetirementSettingsReader;
@@ -42,7 +44,7 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineReader;
  * <p>La logique de composition (anciennement {@code PatrimoineServiceImpl}) vit ici, sans
  * {@code ResponseEntity} ni DTO : elle lit ses fragments via les ports des silos
  * ({@link RetirementSettingsReader}, {@link TresorerieSettingsReader}, {@link EconomicAssumptionsReader},
- * {@link PatrimoineReader}, {@link BudgetReader}, {@link LoanReader}, {@link BankReader}), construit
+ * {@link PatrimoineReader}, {@link BudgetReader}, {@link LoanReader}, {@link BankReader}, {@link AccountStore}), construit
  * l'entrée du moteur par {@link PatrimoineInputFactory}, appelle {@link PatrimoineProjectionService} /
  * {@link PlacementEvolutionService} puis traduit les types des silos vers les modèles de
  * {@code application-api}. L'écriture passe par {@link PatrimoineCommandService}.
@@ -62,6 +64,7 @@ public class DefaultWealthUseCase implements WealthUseCase {
     private final BudgetReader budgetReader;
     private final LoanReader loanReader;
     private final BankReader bankReader;
+    private final AccountStore accountStore;
 
     public DefaultWealthUseCase(
             PatrimoineProjectionService projectionService,
@@ -73,7 +76,8 @@ public class DefaultWealthUseCase implements WealthUseCase {
             PatrimoineReader patrimoineReader,
             BudgetReader budgetReader,
             LoanReader loanReader,
-            BankReader bankReader) {
+            BankReader bankReader,
+            AccountStore accountStore) {
         this.projectionService = projectionService;
         this.evolutionService = evolutionService;
         this.patrimoineCommandService = patrimoineCommandService;
@@ -84,29 +88,35 @@ public class DefaultWealthUseCase implements WealthUseCase {
         this.budgetReader = budgetReader;
         this.loanReader = loanReader;
         this.bankReader = bankReader;
+        this.accountStore = accountStore;
     }
 
     private PatrimoineInputFactory.Sources readSources(
             List<com.moe.myfamilybudget.domain.wealth.model.PlacementModel> placements,
-            List<com.moe.myfamilybudget.domain.wealth.model.PatrimoineTransferModel> transfers) {
+            List<com.moe.myfamilybudget.domain.wealth.model.PatrimoineTransferModel> transfers,
+            BankImportModel bankImport) {
+        var tresorerieSettings = tresorerieSettingsReader.getTresorerieSettings();
+        var accountsBalance = AccountBalanceAggregator.consolidate(accountStore.findAll(), bankImport,
+                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now().toString());
         return new PatrimoineInputFactory.Sources(
                 retirementSettingsReader.getRetirementSettings(),
-                tresorerieSettingsReader.getTresorerieSettings(),
+                tresorerieSettings,
                 economicAssumptionsReader.getEconomicAssumptions().inflationRate(),
                 budgetReader.getIncomes(),
                 budgetReader.getCharges(),
                 placements,
                 budgetReader.getOneoffExpenses(),
-                transfers);
+                transfers,
+                accountsBalance.orElse(null));
     }
 
     @Override
     public WealthResultModel getPatrimoine(boolean useConstantEuros) {
         List<com.moe.myfamilybudget.domain.wealth.model.PlacementModel> placements = patrimoineReader.getPlacements();
         List<com.moe.myfamilybudget.domain.wealth.model.PatrimoineTransferModel> transfers = patrimoineReader.getTransfers();
-        com.moe.myfamilybudget.domain.wealth.model.PatrimoineProjectionsModel projections = projectionService.compute(
-                PatrimoineInputFactory.from(readSources(placements, transfers)), useConstantEuros);
         BankImportModel bankImport = bankReader.getBankImport();
+        com.moe.myfamilybudget.domain.wealth.model.PatrimoineProjectionsModel projections = projectionService.compute(
+                PatrimoineInputFactory.from(readSources(placements, transfers, bankImport)), useConstantEuros);
 
         return new WealthResultModel(
                 toPlacements(placements),
@@ -123,7 +133,8 @@ public class DefaultWealthUseCase implements WealthUseCase {
         List<com.moe.myfamilybudget.domain.wealth.model.PlacementModel> placements = patrimoineReader.getPlacements();
         List<com.moe.myfamilybudget.domain.wealth.model.PatrimoineTransferModel> transfers = patrimoineReader.getTransfers();
         return toProjections(projectionService.compute(
-                PatrimoineInputFactory.from(readSources(placements, transfers)), useConstantEuros));
+                PatrimoineInputFactory.from(readSources(placements, transfers, bankReader.getBankImport())),
+                useConstantEuros));
     }
 
     @Override
@@ -138,7 +149,8 @@ public class DefaultWealthUseCase implements WealthUseCase {
         }
         PlacementEvolution evolution = evolutionService.compute(
                 PatrimoineInputFactory.forPlacementEvolution(
-                        readSources(placements, patrimoineReader.getTransfers()), placement, LocalDate.now()),
+                        readSources(placements, patrimoineReader.getTransfers(), bankReader.getBankImport()),
+                        placement, LocalDate.now()),
                 useConstantEuros);
         return toEvolution(evolution);
     }

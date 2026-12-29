@@ -14,10 +14,12 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
+import com.moe.myfamilybudget.application.port.TransactionRunner;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankCategoryRepository;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankMatchingLinkRepository;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankMatchingLinkTxRepository;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankMatchingRepository;
+import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankTransactionEntity;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankTransactionRepository;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankTransactionSplitRepository;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.JpaBankStore;
@@ -191,6 +193,43 @@ class JpaBankStoreTest {
         assertThat(firstOfOne.transactions()).hasSize(1);
         assertThat(firstOfOne.totalElements()).isEqualTo(2);
         assertThat(firstOfOne.totalPages()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("CPT-04B -- findTransactions filtre par compte, et account_id survit à une réécriture complète")
+    void findTransactionsFiltersByAccountAndAccountIdSurvivesRewrite() {
+        bankStore().updateBankImport(BANK_IMPORT);
+
+        // account_id n'existe pas dans BankImportModel : affecté directement en base, comme le ferait
+        // le backfill CPT-02 ou une future affectation manuelle (hors périmètre de ce patch).
+        // Exécuté dans une transaction : BankTransactionEntity est un Persistable avec isNew() == true,
+        // donc save() sur une entité détachée déclencherait un INSERT au lieu d'un UPDATE.
+        context.getBean(TransactionRunner.class).inTransaction(() -> {
+            BankTransactionEntity tx1 = transactionRepository().findById("tx_1").orElseThrow();
+            tx1.setAccountId("compte-a");
+            transactionRepository().save(tx1);
+            return null;
+        });
+        // tx_2 reste sans compte (account_id NULL), comme une transaction important antérieure à CPT-02.
+
+        BankTransactionPage onlyCompteA = bankStore().findTransactions(null, null, null, null, null, null, null, 0,
+                10, "compte-a");
+        assertThat(onlyCompteA.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1");
+
+        BankTransactionPage everyAccount = bankStore().findTransactions(null, null, null, null, null, null, null, 0,
+                10, null);
+        assertThat(everyAccount.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactlyInAnyOrder("tx_1", "tx_2");
+
+        // Catégoriser tx_1 (ou toute autre mutation du domaine) passe par updateBankImport, donc par rewrite() :
+        // sans la préservation ajoutée en CPT-04B, account_id serait silencieusement reperdu ici.
+        bankStore().updateBankImport(BANK_IMPORT);
+
+        BankTransactionPage stillOnlyCompteA = bankStore().findTransactions(null, null, null, null, null, null, null,
+                0, 10, "compte-a");
+        assertThat(stillOnlyCompteA.transactions()).extracting(BankImportModel.BankTransactionModel::id)
+                .containsExactly("tx_1");
     }
 
     @Test

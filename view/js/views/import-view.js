@@ -673,6 +673,338 @@
     }));
   }
 
+  /**
+   * Barre d'onglets des comptes courants (CPT-05, section 3.1 du document 35 :
+   * back/doc/architecture/35-backlog-comptes-courants-multiples.md). "Tous les comptes" annule le
+   * filtre (comportement identique à avant CPT-05). Les comptes clos ne sont jamais des onglets
+   * actifs par défaut : ils n'apparaissent qu'après activation explicite de la bascule dédiée.
+   */
+  function AccountTabs({
+    activeAccounts,
+    closedAccounts,
+    showClosed,
+    selectedId,
+    onSelect,
+    onToggleClosed,
+    onManage
+  }) {
+    const visibleClosed = showClosed ? closedAccounts : [];
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        alignItems: "center",
+        flexWrap: "wrap",
+        marginBottom: space?.md || 12
+      }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === "",
+      onClick: () => onSelect("")
+    }, "Tous les comptes"), activeAccounts.map(a => /*#__PURE__*/React.createElement(Button, {
+      key: a.id,
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === a.id,
+      onClick: () => onSelect(a.id)
+    }, a.label)), visibleClosed.map(a => /*#__PURE__*/React.createElement(Button, {
+      key: a.id,
+      variant: "secondary",
+      size: "sm",
+      pill: true,
+      active: selectedId === a.id,
+      onClick: () => onSelect(a.id),
+      title: "Compte clos",
+      style: {
+        opacity: 0.65,
+        fontStyle: "italic"
+      }
+    }, a.label, " (clos)")), closedAccounts.length > 0 && /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "sm",
+      onClick: onToggleClosed
+    }, showClosed ? "▲ Masquer les comptes clos" : `▼ Afficher les comptes clos (${closedAccounts.length})`), /*#__PURE__*/React.createElement(Button, {
+      variant: "ghost",
+      size: "sm",
+      onClick: onManage
+    }, "⚙ Gérer les comptes"));
+  }
+
+  /**
+   * Modale de gestion des comptes courants (CPT-05 : créer / renommer / clôturer / rouvrir,
+   * consommant l'API REST de CPT-04). Cycle de vie Actif/Clos uniquement (section 3.2 du document
+   * 35) : aucune action de suppression n'est proposée ici.
+   */
+  function AccountsManagerModal({
+    accounts,
+    busy,
+    errorMsg,
+    onCreate,
+    onRename,
+    onCloseAccount,
+    onReopenAccount,
+    onUpdateBalanceSettings,
+    onClose
+  }) {
+    const [newLabel, setNewLabel] = useState("");
+    const [renamingId, setRenamingId] = useState(null);
+    const [renameLabel, setRenameLabel] = useState("");
+    const [confirmCloseId, setConfirmCloseId] = useState(null);
+    // CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // settingsOpenId = identifiant du compte dont le panneau de réglages de solde est déplié ;
+    // settingsDraft = brouillon local des 4 champs pendant l'édition (initialisé depuis le compte
+    // à l'ouverture du panneau, perdu si on referme sans enregistrer).
+    const [settingsOpenId, setSettingsOpenId] = useState(null);
+    const [settingsDraft, setSettingsDraft] = useState(null);
+
+    const toggleBalanceSettings = a => {
+      if (settingsOpenId === a.id) {
+        setSettingsOpenId(null);
+        setSettingsDraft(null);
+        return;
+      }
+      setSettingsOpenId(a.id);
+      setSettingsDraft({
+        initialBalance: a.initialBalance ?? "",
+        pivotDate: a.pivotDate || "",
+        pivotMode: a.pivotMode || "auto",
+        balanceAtPivotDate: a.balanceAtPivotDate ?? ""
+      });
+    };
+    const submitBalanceSettings = () => {
+      if (!settingsDraft) return;
+      onUpdateBalanceSettings(settingsOpenId, {
+        initialBalance: settingsDraft.initialBalance === "" ? null : Number(settingsDraft.initialBalance),
+        pivotDate: settingsDraft.pivotDate || null,
+        pivotMode: settingsDraft.pivotMode || null,
+        balanceAtPivotDate: settingsDraft.balanceAtPivotDate === "" ? null : Number(settingsDraft.balanceAtPivotDate)
+      });
+      setSettingsOpenId(null);
+      setSettingsDraft(null);
+    };
+
+    const sorted = useMemo(() => [...(accounts || [])].sort((a, b) =>
+      (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+    const accountToClose = sorted.find(a => a.id === confirmCloseId) || null;
+
+    const startRename = a => {
+      setRenamingId(a.id);
+      setRenameLabel(a.label || "");
+    };
+    const submitRename = () => {
+      const trimmed = renameLabel.trim();
+      if (!trimmed) return;
+      onRename(renamingId, trimmed);
+      setRenamingId(null);
+    };
+    const submitCreate = () => {
+      const trimmed = newLabel.trim();
+      if (!trimmed) return;
+      onCreate(trimmed);
+      setNewLabel("");
+    };
+
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      onClose: onClose,
+      size: "md",
+      title: "Gérer mes comptes courants",
+      subtitle: "Créez, renommez, clôturez ou rouvrez un compte — aucun compte n'est jamais supprimé.",
+      footer: /*#__PURE__*/React.createElement(Button, {
+        variant: "secondary",
+        onClick: onClose
+      }, "Fermer")
+    }, errorMsg && /*#__PURE__*/React.createElement(Callout, {
+      variant: "danger",
+      style: {
+        marginBottom: space?.md || 12
+      }
+    }, errorMsg), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 8,
+        marginBottom: space?.lg || 16
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      value: newLabel,
+      placeholder: "Nom du nouveau compte (ex : Compte joint)",
+      onChange: e => setNewLabel(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") submitCreate();
+      },
+      style: {
+        flex: 1,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 7,
+        padding: "8px 10px",
+        fontSize: fontSize?.base || 13
+      }
+    }), /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      disabled: busy || !newLabel.trim(),
+      onClick: submitCreate
+    }, "➕ Créer")), sorted.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      message: "Aucun compte courant pour l'instant — créez-en un ci-dessus."
+    }) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 8
+      }
+    }, sorted.map(a => /*#__PURE__*/React.createElement(React.Fragment, {
+      key: a.id
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "8px 10px",
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 7,
+        background: a.status === "CLOS" ? (C?.panelAlt || "#EFEAE0") : (C?.panel || "#FFFFFF")
+      }
+    }, renamingId === a.id ? /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      autoFocus: true,
+      value: renameLabel,
+      onChange: e => setRenameLabel(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") submitRename();
+        if (e.key === "Escape") setRenamingId(null);
+      },
+      style: {
+        flex: 1,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderRadius: radius?.sm || 6,
+        padding: "5px 8px",
+        fontSize: fontSize?.base || 13
+      }
+    }) : /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        fontWeight: 600,
+        color: C?.ink || "#232A2E"
+      }
+    }, a.label), /*#__PURE__*/React.createElement(Badge, {
+      variant: a.status === "CLOS" ? "neutral" : "success"
+    }, a.status === "CLOS" ? "Clos" : "Actif"), renamingId === a.id ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      disabled: busy,
+      onClick: submitRename
+    }, "✓"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      onClick: () => setRenamingId(null)
+    }, "✕")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => startRename(a)
+    }, "✏ Renommer"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => toggleBalanceSettings(a)
+    }, "⚙ Solde"), a.status === "CLOS" ? /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      disabled: busy,
+      onClick: () => onReopenAccount(a.id)
+    }, "↻ Rouvrir") : /*#__PURE__*/React.createElement(Button, {
+      variant: "danger",
+      size: "xs",
+      disabled: busy,
+      onClick: () => setConfirmCloseId(a.id)
+    }, "🔒 Clôturer"))), settingsOpenId === a.id && settingsDraft && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        padding: "10px 12px",
+        marginTop: -4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        borderTop: "none",
+        borderBottomLeftRadius: radius?.sm || 7,
+        borderBottomRightRadius: radius?.sm || 7,
+        background: C?.panelAlt || "#EFEAE0"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12, color: C?.sub || "#6B6558" }
+    }, "Réglages de solde — solde initial utilisé en mode automatique, solde à la date pivot utilisé en mode manuel (voir aussi Paramètres > Comportement pour les anciens réglages globaux, repris une seule fois sur ce compte)."),
+    /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Solde initial (mode automatique)", /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.01",
+      value: settingsDraft.initialBalance,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, initialBalance: e.target.value })),
+      style: { width: 120, border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Date pivot (AAAA-MM-DD)", /*#__PURE__*/React.createElement("input", {
+      type: "date",
+      value: settingsDraft.pivotDate,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, pivotDate: e.target.value })),
+      style: { border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 14, fontSize: fontSize?.base || 13 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 4 }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "radio",
+      name: `pivotMode-${a.id}`,
+      checked: settingsDraft.pivotMode === "auto",
+      onChange: () => setSettingsDraft(prev => ({ ...prev, pivotMode: "auto" }))
+    }), "Automatique"), /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 4 }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "radio",
+      name: `pivotMode-${a.id}`,
+      checked: settingsDraft.pivotMode === "manual",
+      onChange: () => setSettingsDraft(prev => ({ ...prev, pivotMode: "manual" }))
+    }), "Manuel")),
+    settingsDraft.pivotMode === "manual" && /*#__PURE__*/React.createElement("label", {
+      style: { display: "flex", alignItems: "center", gap: 6, fontSize: fontSize?.base || 13 }
+    }, "Solde à la date pivot", /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.01",
+      value: settingsDraft.balanceAtPivotDate,
+      onChange: e => setSettingsDraft(prev => ({ ...prev, balanceAtPivotDate: e.target.value })),
+      style: { width: 120, border: `1px solid ${C?.line || "#DED6C4"}`, borderRadius: radius?.sm || 6, padding: "4px 6px" }
+    })),
+    /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 8 }
+    }, /*#__PURE__*/React.createElement(Button, {
+      variant: "primary",
+      size: "xs",
+      disabled: busy,
+      onClick: submitBalanceSettings
+    }, "✓ Enregistrer"), /*#__PURE__*/React.createElement(Button, {
+      variant: "secondary",
+      size: "xs",
+      onClick: () => { setSettingsOpenId(null); setSettingsDraft(null); }
+    }, "✕ Annuler"))))))), /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: !!accountToClose,
+      title: "Clôturer ce compte",
+      message: accountToClose
+        ? `Le compte « ${accountToClose.label} » ne pourra plus recevoir d'import (manuel ou automatique) tant qu'il n'aura pas été rouvert. Les transactions déjà présentes restent inchangées (catégorisation, ventilation, suppression, commentaire).`
+        : "",
+      confirmLabel: "Clôturer",
+      onCancel: () => setConfirmCloseId(null),
+      onConfirm: () => {
+        onCloseAccount(confirmCloseId);
+        setConfirmCloseId(null);
+      }
+    }));
+  }
+
   function ImportBankView({
     openHelp
   }) {
@@ -684,6 +1016,146 @@
     const [showIgnoredModal, setShowIgnoredModal] = useState(false);
     const [splitModalTx, setSplitModalTx] = useState(null);
     const [rulePrompt, setRulePrompt] = useState(null);
+    // CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // identifiant de la transaction en attente de confirmation de suppression définitive ;
+    // null = aucune suppression en cours.
+    const [confirmDeleteTxId, setConfirmDeleteTxId] = useState(null);
+    // CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+    // moveModal = { txId, targetAccountId } tant que l'utilisateur choisit le compte cible ;
+    // moveConflict = { txId, targetAccountId, existingTransaction } quand le backend a détecté un
+    // doublon dans le compte de destination et attend un choix fusionner/abandonner/forcer.
+    const [moveModal, setMoveModal] = useState(null);
+    const [moveConflict, setMoveConflict] = useState(null);
+    const [moveError, setMoveError] = useState(null);
+    // CPT-07 (back/doc/architecture/35-backlog-comptes-courants-multiples.md) : compte cible proposé par
+    // l'écran de confirmation avant tout import manuel, en attente de validation par l'utilisateur.
+    // null = pas de confirmation en cours ; { accountId } = modale ouverte sur ce compte.
+    const [importConfirm, setImportConfirm] = useState(null);
+
+    // --- CPT-05 : comptes courants (back/doc/architecture/35-backlog-comptes-courants-multiples.md) ---
+    const [accounts, setAccounts] = useState(null); // null = chargement initial ; [] = aucun compte
+    const [accountsLoadError, setAccountsLoadError] = useState(false);
+    const [accountsRefreshToken, setAccountsRefreshToken] = useState(0);
+    const refreshAccounts = useCallback(() => setAccountsRefreshToken(t => t + 1), []);
+    const [selectedAccountId, setSelectedAccountId] = useState(""); // "" = tous les comptes (aucun filtre)
+    const [showClosedAccounts, setShowClosedAccounts] = useState(false);
+    const [showAccountsManager, setShowAccountsManager] = useState(false);
+    const [accountsManagerBusy, setAccountsManagerBusy] = useState(false);
+    const [accountsManagerError, setAccountsManagerError] = useState(null);
+
+    useEffect(() => {
+      let cancelled = false;
+      BudgetApi.getAccounts().then(result => {
+        if (cancelled) return;
+        if (result === null) {
+          // Backend injoignable : on affiche malgré tout la barre d'onglets ("Tous les comptes"
+          // reste utilisable), avec un avertissement plutôt qu'un chargement bloqué indéfiniment.
+          setAccountsLoadError(true);
+          setAccounts(prev => prev === null ? [] : prev);
+        } else {
+          setAccountsLoadError(false);
+          setAccounts(result);
+        }
+      });
+      return () => { cancelled = true; };
+    }, [accountsRefreshToken]);
+
+    const activeAccounts = useMemo(() => (accounts || [])
+      .filter(a => a.status === "ACTIF")
+      .sort((a, b) => (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+    const closedAccounts = useMemo(() => (accounts || [])
+      .filter(a => a.status === "CLOS")
+      .sort((a, b) => (a.label || "").localeCompare(b.label || "", "fr")), [accounts]);
+
+    const setSelectedAccountIdAndResetPage = accountId => {
+      setSelectedAccountId(accountId);
+      setTxPage(0);
+    };
+
+    // Si le compte sélectionné disparaît de l'affichage (bascule des comptes clos désactivée
+    // pendant qu'un onglet clos était actif, compte renommé/clôturé depuis un autre onglet
+    // navigateur…), revenir à "Tous les comptes" plutôt que de garder un filtre invisible dont
+    // l'utilisateur ne voit plus la trace à l'écran.
+    useEffect(() => {
+      if (!selectedAccountId || accounts === null) return;
+      const stillVisible = activeAccounts.some(a => a.id === selectedAccountId)
+        || (showClosedAccounts && closedAccounts.some(a => a.id === selectedAccountId));
+      if (!stillVisible) setSelectedAccountIdAndResetPage("");
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedAccountId, accounts, activeAccounts, closedAccounts, showClosedAccounts]);
+
+    const createAccount = async label => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const created = await BudgetApi.createAccount(label);
+        if (!created) {
+          setAccountsManagerError("Échec de la création du compte — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const renameAccountAction = async (accountId, label) => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.renameAccount(accountId, label);
+        if (!ok) {
+          setAccountsManagerError("Échec du renommage — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const closeAccountAction = async accountId => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.closeAccount(accountId);
+        if (!ok) {
+          setAccountsManagerError("Échec de la clôture — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    const reopenAccountAction = async accountId => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.reopenAccount(accountId);
+        if (!ok) {
+          setAccountsManagerError("Échec de la réouverture — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
+    // CPT-20C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.7) :
+    // réglages de solde par compte (solde initial, date pivot, mode pivot, solde à la date pivot).
+    const updateAccountBalanceSettingsAction = async (accountId, settings) => {
+      setAccountsManagerBusy(true);
+      setAccountsManagerError(null);
+      try {
+        const ok = await BudgetApi.updateAccountBalanceSettings(accountId, settings);
+        if (!ok) {
+          setAccountsManagerError("Échec de l'enregistrement des réglages de solde — vérifiez votre connexion et réessayez.");
+          return;
+        }
+        refreshAccounts();
+      } finally {
+        setAccountsManagerBusy(false);
+      }
+    };
 
     // --- Étape 4 : pagination serveur des transactions ---
     const TX_PAGE_SIZE = 100;
@@ -775,7 +1247,7 @@
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
             txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-            txSort.key, txSort.dir);
+            txSort.key, txSort.dir, selectedAccountId || null);
           if (!cancelled) setTxPageData(result);
         } catch (error) {
           console.error("Erreur lors du chargement des transactions paginées:", error);
@@ -786,7 +1258,7 @@
       loadTxPage();
       return () => { cancelled = true; };
     }, [txPage, txCategorizedFilter, txRefreshToken, txSearchDebounced, txDateFilterDebounced,
-        txAmountFilterDebounced, txCategoryFilter, txSort]);
+        txAmountFilterDebounced, txCategoryFilter, txSort, selectedAccountId]);
 
     const mapping = bankImportData?.columnMapping || {};
     const categories = bankImportData?.categories || [];
@@ -873,10 +1345,10 @@
         return role !== "ignore" && EXCLUSIVE_ROLES.has(role) && r === role ? "ignore" : r;
       }));
     };
-    const doImport = async () => {
+    const doImport = async accountId => {
       if (!rawRows || !colRoles) return;
       try {
-        const result = await BudgetApi.importBankTransactions(rawRows, colRoles, mapping);
+        const result = await BudgetApi.importBankTransactions(rawRows, colRoles, mapping, accountId || null);
         setImportSummary(result);
         if (!result.error) {
           setRawRows(null);
@@ -894,6 +1366,23 @@
           error: "Erreur lors de l'import : " + error.message
         });
       }
+    };
+    /**
+     * CPT-07 : écran de confirmation du compte cible avant tout import manuel (section 3.1/3.6 du
+     * document 35). Aucun compte déclaré, ou liste des comptes injoignable : comportement antérieur à
+     * CPT-07 conservé (import sans compte), l'écran de gestion des comptes étant lui-même inutilisable
+     * dans ce cas.
+     */
+    const requestImport = () => {
+      if (!rawRows || !colRoles) return;
+      if (accountsLoadError || !accounts || activeAccounts.length === 0) {
+        doImport(null);
+        return;
+      }
+      const defaultAccountId = selectedAccountId && activeAccounts.some(a => a.id === selectedAccountId) ? selectedAccountId : activeAccounts[0].id;
+      setImportConfirm({
+        accountId: defaultAccountId
+      });
     };
     const doSyncEnableBanking = async () => {
       setIsSyncing(true);
@@ -987,11 +1476,87 @@
         try {
           const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
             txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-            txSort.key, txSort.dir);
+            txSort.key, txSort.dir, selectedAccountId || null);
           setTxPageData(result);
         } catch (reloadError) {
           console.error("Erreur lors de la resynchronisation après échec:", reloadError);
         }
+      }
+    };
+
+    // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // commentaire libre d'une transaction, éditable quel que soit le statut (actif/clos) du
+    // compte, au même titre que la catégorisation. Sauvegarde à la perte de focus du champ
+    // (onBlur), même logique de mise à jour optimiste / resynchronisation en cas d'échec que
+    // setTransactionCategory.
+    const updateTransactionComment = async (txId, comment) => {
+      const trimmed = (comment || "").trim();
+      setTxPageData(prev => prev ? {
+        ...prev,
+        transactions: (prev.transactions || []).map(t => t.id === txId ? { ...t, comment: trimmed } : t)
+      } : prev);
+      try {
+        await BudgetApi.setBankTransactionComment(txId, trimmed);
+      } catch (error) {
+        console.error("Erreur lors de la mise à jour du commentaire:", error);
+        try {
+          const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
+            txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
+            txSort.key, txSort.dir, selectedAccountId || null);
+          setTxPageData(result);
+        } catch (reloadError) {
+          console.error("Erreur lors de la resynchronisation après échec:", reloadError);
+        }
+      }
+    };
+
+    // CPT-08 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4) :
+    // suppression définitive d'une transaction, autorisée quel que soit le statut (actif/clos)
+    // du compte. Déclenchée après confirmation (ConfirmDialog), jamais directement par le bouton.
+    const confirmDeleteTransaction = async () => {
+      const txId = confirmDeleteTxId;
+      setConfirmDeleteTxId(null);
+      if (!txId) return;
+      // Retrait optimiste de la page courante, comme setTransactionCategory : on évite de
+      // recharger l'intégralité des transactions pour une suppression unitaire.
+      setTxPageData(prev => prev ? {
+        ...prev,
+        transactions: (prev.transactions || []).filter(t => t.id !== txId),
+        totalElements: Math.max(0, (prev.totalElements || 0) - 1)
+      } : prev);
+      try {
+        await BudgetApi.deleteBankTransaction(txId);
+      } catch (error) {
+        console.error("Erreur lors de la suppression de la transaction:", error);
+      } finally {
+        // Succès ou échec : on resynchronise toujours la page courante (une suppression change
+        // la pagination/le total, contrairement à une simple catégorisation ; un échec doit aussi
+        // rétablir la ligne retirée de façon optimiste ci-dessus).
+        refreshTxPage();
+      }
+    };
+
+    // CPT-10 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.3) :
+    // déplacement d'une transaction vers un autre compte (actif ou clos — l'avertissement sur un
+    // compte clos est affiché avant l'appel, dans le Modal lui-même, pas ici). Un appel sans
+    // résolution peut revenir avec un conflit de doublon à trancher (moveConflict ci-dessous) ;
+    // un appel avec résolution ("merge"/"abandon"/"force") le referme toujours.
+    const submitMoveTransaction = async (txId, targetAccountId, resolution) => {
+      setMoveError(null);
+      const resolutions = resolution ? { [txId]: resolution } : undefined;
+      const result = await BudgetApi.moveBankTransactions([txId], targetAccountId, resolutions);
+      if (!result) {
+        setMoveError("Le déplacement a échoué (compte inconnu ou backend injoignable).");
+        return;
+      }
+      if (result.conflicts && result.conflicts.length > 0) {
+        const conflict = result.conflicts[0];
+        setMoveConflict({ txId, targetAccountId, existingTransaction: conflict.existingTransaction });
+        return;
+      }
+      setMoveConflict(null);
+      if (result.moved && result.moved.length > 0) {
+        refreshTxPage();
       }
     };
 
@@ -1050,7 +1615,37 @@
         color: C?.inkSoft || "#6B7278",
         marginTop: 3
       }
-    }, "Importez vos fichiers CSV bancaires, configurez les règles d'auto-catégorisation et gérez vos catégories."))), /*#__PURE__*/React.createElement(SectionCard, {
+    }, "Importez vos fichiers CSV bancaires, configurez les règles d'auto-catégorisation et gérez vos catégories."))),
+    /*#__PURE__*/React.createElement(AccountTabs, {
+      activeAccounts: activeAccounts,
+      closedAccounts: closedAccounts,
+      showClosed: showClosedAccounts,
+      selectedId: selectedAccountId,
+      onSelect: setSelectedAccountIdAndResetPage,
+      onToggleClosed: () => setShowClosedAccounts(v => !v),
+      onManage: () => {
+        setAccountsManagerError(null);
+        setShowAccountsManager(true);
+      }
+    }),
+    accountsLoadError && /*#__PURE__*/React.createElement(Callout, {
+      variant: "danger",
+      style: {
+        marginBottom: space?.md || 12
+      }
+    }, "Impossible de charger la liste des comptes courants — vérifiez votre connexion."),
+    showAccountsManager && /*#__PURE__*/React.createElement(AccountsManagerModal, {
+      accounts: accounts || [],
+      busy: accountsManagerBusy,
+      errorMsg: accountsManagerError,
+      onCreate: createAccount,
+      onRename: renameAccountAction,
+      onCloseAccount: closeAccountAction,
+      onReopenAccount: reopenAccountAction,
+      onUpdateBalanceSettings: updateAccountBalanceSettingsAction,
+      onClose: () => setShowAccountsManager(false)
+    }),
+    /*#__PURE__*/React.createElement(SectionCard, {
       title: "Format du fichier & import",
       subtitle: "Configurez une fois le format de votre banque — réutilisé automatiquement aux imports suivants."
     }, /*#__PURE__*/React.createElement("div", {
@@ -1241,7 +1836,7 @@
       }
     }, /*#__PURE__*/React.createElement(Button, {
       variant: "primary",
-      onClick: doImport
+      onClick: requestImport
     }, "✓ Importer ", rawRows.length, " lignes"), /*#__PURE__*/React.createElement(Button, {
       variant: "secondary",
       onClick: () => {
@@ -1584,7 +2179,25 @@
               fontFamily: "'IBM Plex Mono', monospace"
             }
           }, eurExact(s.amount)));
-        })))), /*#__PURE__*/React.createElement("td", {
+        }))), /*#__PURE__*/React.createElement("input", {
+          type: "text",
+          defaultValue: t.comment || "",
+          placeholder: "Commentaire…",
+          title: "Commentaire (CPT-09, document 35)",
+          onBlur: e => updateTransactionComment(t.id, e.target.value),
+          style: {
+            display: "block",
+            width: "100%",
+            marginTop: 4,
+            fontSize: 11,
+            fontStyle: "italic",
+            color: C?.inkSoft || "#6B7278",
+            border: "none",
+            borderBottom: `1px dashed ${C?.line || "#DED6C4"}`,
+            background: "transparent",
+            padding: "2px 0"
+          }
+        })), /*#__PURE__*/React.createElement("td", {
           style: {
             padding: "7px",
             textAlign: "right",
@@ -1632,7 +2245,17 @@
           size: "xs",
           onClick: () => setSplitModalTx(t),
           title: hasSplits ? "Modifier la ventilation" : "Ventiler cette dépense sur plusieurs catégories"
-        }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"))));
+        }, hasSplits ? "✏ Modifier ventilation" : "✂ Ventiler"), /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          size: "xs",
+          onClick: () => { setMoveError(null); setMoveModal({ txId: t.id, targetAccountId: "" }); },
+          title: "Déplacer cette transaction vers un autre compte (CPT-10)"
+        }, "📤 Déplacer"), /*#__PURE__*/React.createElement(Button, {
+          variant: "danger",
+          size: "xs",
+          onClick: () => setConfirmDeleteTxId(t.id),
+          title: "Supprimer définitivement cette transaction (CPT-08)"
+        }, "🗑 Supprimer"))));
       }
     }),
     /*#__PURE__*/React.createElement("div", {
@@ -1697,7 +2320,47 @@
         border: `1px solid ${C?.line || "#DED6C4"}`,
         fontSize: fontSize?.base || 13
       }
-    }))), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
+    }))), importConfirm && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Confirmer le compte d'import",
+      subtitle: `${rawRows ? rawRows.length : 0} ligne(s) vont être importées dans le compte ci-dessous.`,
+      onClose: () => setImportConfirm(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => setImportConfirm(null)
+        }, "Annuler"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          onClick: () => {
+            const accountId = importConfirm.accountId;
+            setImportConfirm(null);
+            doImport(accountId);
+          }
+        }, "Importer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Compte cible :"), /*#__PURE__*/React.createElement("select", {
+      value: importConfirm.accountId,
+      onChange: e => setImportConfirm(prev => prev ? { ...prev, accountId: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }, activeAccounts.map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.label))))), splitModalTx && /*#__PURE__*/React.createElement(SplitModal, {
       transaction: splitModalTx,
       categories: sortedCategories,
       onSave: async (txId, splits) => {
@@ -1705,11 +2368,107 @@
         setSplitModalTx(null);
         const result = await BudgetApi.findBankTransactions(txCategorizedFilter, txPage, TX_PAGE_SIZE,
           txSearchDebounced, txDateFilterDebounced, txAmountFilterDebounced, txCategoryFilter,
-          txSort.key, txSort.dir);
+          txSort.key, txSort.dir, selectedAccountId || null);
         setTxPageData(result);
       },
       onClose: () => setSplitModalTx(null)
-    }));
+    }), confirmDeleteTxId && /*#__PURE__*/React.createElement(ConfirmDialog, {
+      open: true,
+      title: "Supprimer la transaction",
+      message: "Supprimer définitivement cette transaction bancaire ? Cette action est irréversible.",
+      confirmLabel: "Supprimer",
+      onCancel: () => setConfirmDeleteTxId(null),
+      onConfirm: confirmDeleteTransaction
+    }), moveModal && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Déplacer vers un autre compte",
+      subtitle: "CPT-10 : la transaction peut être déplacée vers un compte actif ou clos.",
+      onClose: () => setMoveModal(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => setMoveModal(null)
+        }, "Annuler"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          disabled: !moveModal.targetAccountId,
+          onClick: () => {
+            const { txId, targetAccountId } = moveModal;
+            setMoveModal(null);
+            submitMoveTransaction(txId, targetAccountId, null);
+          }
+        }, "Déplacer")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", flexDirection: "column", gap: space?.xs || 4 }
+    }, /*#__PURE__*/React.createElement("label", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, "Compte de destination :"), /*#__PURE__*/React.createElement("select", {
+      value: moveModal.targetAccountId,
+      onChange: e => setMoveModal(prev => prev ? { ...prev, targetAccountId: e.target.value } : null),
+      style: {
+        width: "100%",
+        boxSizing: "border-box",
+        padding: `${space?.sm || 8}px ${space?.md || 12}px`,
+        borderRadius: radius?.sm || 4,
+        border: `1px solid ${C?.line || "#DED6C4"}`,
+        fontSize: fontSize?.base || 13
+      }
+    }, /*#__PURE__*/React.createElement("option", { value: "" }, "— choisir —"),
+    (accounts || []).map(a => /*#__PURE__*/React.createElement("option", {
+      key: a.id,
+      value: a.id
+    }, a.status === "CLOS" ? `${a.label} (clos)` : a.label))),
+    moveModal.targetAccountId
+      && (accounts || []).find(a => a.id === moveModal.targetAccountId)?.status === "CLOS"
+      && /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: fontSize?.sm || 12.5, color: C?.danger || "#B3452B", marginTop: space?.xs || 4 }
+      }, "⚠ Ce compte est clos : le déplacement reste possible, mais vérifiez votre choix."),
+    moveError && /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.danger || "#B3452B", marginTop: space?.xs || 4 }
+    }, moveError))), moveConflict && /*#__PURE__*/React.createElement(Modal, {
+      open: true,
+      size: "sm",
+      title: "Doublon détecté dans le compte de destination",
+      subtitle: "Une transaction quasi identique existe déjà dans le compte choisi (CPT-10).",
+      onClose: () => setMoveConflict(null),
+      footer: /*#__PURE__*/React.createElement(React.Fragment, null,
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "ghost",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "abandon");
+          }
+        }, "Abandonner"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "secondary",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "force");
+          }
+        }, "Forcer (garder les deux)"),
+        /*#__PURE__*/React.createElement(Button, {
+          variant: "primary",
+          size: "sm",
+          onClick: () => {
+            const { txId, targetAccountId } = moveConflict;
+            setMoveConflict(null);
+            submitMoveTransaction(txId, targetAccountId, "merge");
+          }
+        }, "Fusionner")
+      )
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: fontSize?.sm || 12.5, color: C?.inkSoft || "#6B7278" }
+    }, `Transaction déjà présente : ${moveConflict.existingTransaction?.date || ""} — `
+      + `${moveConflict.existingTransaction?.label || ""} — `
+      + `${moveConflict.existingTransaction?.amount != null ? moveConflict.existingTransaction.amount : ""}`)));
   }
   exports.ImportBankView = ImportBankView;
   exports.SortFilterTable = SortFilterTable;

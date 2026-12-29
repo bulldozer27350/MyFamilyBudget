@@ -31,6 +31,12 @@
   const {
     Button
   } = exports.Button ? exports : window.BudgetApp || {};
+  const {
+    BudgetApi
+  } = exports.BudgetApi ? exports : window.BudgetApp || {};
+  const {
+    ImportAccountChoiceModal
+  } = exports.ImportAccountChoiceModal ? exports : window.BudgetApp || {};
   const NAV_ITEMS = [{
     key: "overview",
     label: "Vue d'ensemble",
@@ -218,6 +224,11 @@
     });
     const [syncReviewOpen, setSyncReviewOpen] = useState(false);
     const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+    // CPT-21C (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.8) :
+    // { analysis, resolution: { confirm, cancel } } tant qu'une décision de compte est nécessaire
+    // avant de terminer un import JSON complet ; null sinon (aucune modale affichée).
+    const [importDecision, setImportDecision] = useState(null);
+    const [importDecisionAccounts, setImportDecisionAccounts] = useState([]);
     const [showVideoWelcome, setShowVideoWelcome] = useState(() => {
       try { return !localStorage.getItem('mfb.videos.welcomed'); } catch (e) { return false; }
     });
@@ -248,6 +259,22 @@
         .then(data => data && setBuildInfo(data))
         .catch(() => {});
     }, []);
+
+    /**
+     * CPT-21C : comptes déjà en base, nécessaires pour proposer un compte de repli dans l'écran de
+     * confirmation d'import. Rechargés à chaque ouverture de la modale (l'analyse elle-même vient
+     * de les lire côté serveur, aucun risque de les trouver périmés).
+     */
+    useEffect(() => {
+      if (!importDecision || !BudgetApi || typeof BudgetApi.getAccounts !== "function") return;
+      let cancelled = false;
+      BudgetApi.getAccounts().then(accounts => {
+        if (!cancelled) setImportDecisionAccounts(accounts || []);
+      }).catch(() => {
+        if (!cancelled) setImportDecisionAccounts([]);
+      });
+      return () => { cancelled = true; };
+    }, [importDecision]);
 
     /** Fermeture intelligente : clic sur le backdrop ou en dehors de la sidebar */
     const closeMobileMenu = useCallback(() => {
@@ -316,9 +343,22 @@
     const handleFileChange = e => {
       const file = e.target.files[0];
       if (file) {
-        importJSON(file);
+        importJSON(file, null, (analysis, resolution) => {
+          setImportDecisionAccounts([]);
+          setImportDecision({ analysis, resolution });
+        });
       }
       e.target.value = "";
+    };
+
+    const cancelImportDecision = () => {
+      if (importDecision) importDecision.resolution.cancel();
+      setImportDecision(null);
+    };
+
+    const confirmImportDecision = choices => {
+      if (importDecision) importDecision.resolution.confirm(choices);
+      setImportDecision(null);
     };
 
     // ── Icône hamburger SVG ───────────────────────────────────────────
@@ -594,6 +634,15 @@
         resetData();
       },
       onCancel: () => setConfirmResetOpen(false)
+    }),
+
+    /* ── CPT-21C : confirmation d'import (comptes inconnus / lignes sans compte) ── */
+    ImportAccountChoiceModal && React.createElement(ImportAccountChoiceModal, {
+      open: !!importDecision,
+      analysis: importDecision && importDecision.analysis,
+      existingAccounts: importDecisionAccounts,
+      onConfirm: confirmImportDecision,
+      onCancel: cancelImportDecision
     }));
 
     return ToastProvider ? React.createElement(ToastProvider, null, appShell) : appShell;

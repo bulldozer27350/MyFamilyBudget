@@ -34,14 +34,34 @@ public class StatementBankImportMapper {
     private static final Logger LOG = LoggerFactory.getLogger(StatementBankImportMapper.class);
 
     public Map<String, Object> toBankImportResponseMap(BankImportModel model) {
+        return toBankImportResponseMap(model, Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : variante
+     * exposant {@code accountId} en lecture seule sur chaque transaction et opération en attente, à
+     * partir de correspondances id -> accountId calculées par l'appelant ({@code AccountStore#findAll}
+     * + {@code BankReader#findTransactionsByAccount}/{@code findPendingOperationsByAccount}) —
+     * {@link BankImportModel} ne porte pas lui-même cette notion (même principe que CPT-04B/CPT-09, le
+     * compte reste hors du modèle, porté par la seule colonne). Un identifiant absent de l'une des deux
+     * correspondances ne pose pas {@code accountId} (comportement identique à {@link #toBankImportResponseMap(BankImportModel)}).
+     */
+    public Map<String, Object> toBankImportResponseMap(BankImportModel model,
+            Map<String, String> transactionAccountIds, Map<String, String> pendingOperationAccountIds) {
         if (model == null) return Collections.emptyMap();
+        Map<String, String> safeTransactionAccountIds = transactionAccountIds != null ? transactionAccountIds : Collections.emptyMap();
+        Map<String, String> safePendingOperationAccountIds = pendingOperationAccountIds != null ? pendingOperationAccountIds : Collections.emptyMap();
         Map<String, Object> res = new HashMap<>();
 
         res.put("columnMapping", toColumnMappingMap(model.columnMapping()));
         res.put("categories", model.categories() != null ? model.categories().stream().map(this::toCategoryMap).collect(Collectors.toList()) : Collections.emptyList());
         res.put("rules", model.rules() != null ? model.rules().stream().map(this::toRuleMap).collect(Collectors.toList()) : Collections.emptyList());
-        res.put("transactions", model.transactions() != null ? model.transactions().stream().map(this::toTransactionMap).collect(Collectors.toList()) : Collections.emptyList());
-        res.put("pendingOperations", model.pendingOperations() != null ? model.pendingOperations().stream().map(this::toPendingOperationMap).collect(Collectors.toList()) : Collections.emptyList());
+        res.put("transactions", model.transactions() != null ? model.transactions().stream()
+                .map(t -> toTransactionMap(t, safeTransactionAccountIds.get(t.id())))
+                .collect(Collectors.toList()) : Collections.emptyList());
+        res.put("pendingOperations", model.pendingOperations() != null ? model.pendingOperations().stream()
+                .map(p -> toPendingOperationMap(p, null, safePendingOperationAccountIds.get(p.id())))
+                .collect(Collectors.toList()) : Collections.emptyList());
 
         return res;
     }
@@ -110,6 +130,16 @@ public class StatementBankImportMapper {
     }
 
     public Map<String, Object> toTransactionMap(BankImportModel.BankTransactionModel model) {
+        return toTransactionMap(model, null);
+    }
+
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : variante
+     * exposant {@code accountId} en lecture seule, fourni par l'appelant (voir
+     * {@link #toBankImportResponseMap(BankImportModel, Map, Map)}). {@code accountId} absent (ou
+     * {@code null}) : champ non posé, comportement identique à {@link #toTransactionMap(BankImportModel.BankTransactionModel)}.
+     */
+    public Map<String, Object> toTransactionMap(BankImportModel.BankTransactionModel model, String accountId) {
         if (model == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
         map.put("id", model.id());
@@ -122,6 +152,12 @@ public class StatementBankImportMapper {
             map.put("splits", model.splits().stream().map(this::toSplitMap).collect(Collectors.toList()));
         } else {
             map.put("splits", Collections.emptyList());
+        }
+        // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4)
+        map.put("comment", model.comment());
+        // CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5)
+        if (accountId != null) {
+            map.put("accountId", accountId);
         }
         return map;
     }
@@ -178,6 +214,8 @@ public class StatementBankImportMapper {
         String type = (String) map.getOrDefault("type", "");
         BigDecimal amount = toBigDecimal(map.get("amount"));
         String categoryId = (String) map.getOrDefault("categoryId", "");
+        // CPT-09 (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 3.4)
+        String comment = (String) map.getOrDefault("comment", "");
 
         List<BankImportModel.BankTransactionSplitModel> splits = Collections.emptyList();
         if (map.get("splits") instanceof List<?> list) {
@@ -192,11 +230,11 @@ public class StatementBankImportMapper {
             }).collect(Collectors.toList());
         }
 
-        return new BankImportModel.BankTransactionModel(id, date, label, type, amount, categoryId, splits);
+        return new BankImportModel.BankTransactionModel(id, date, label, type, amount, categoryId, splits, comment);
     }
 
     public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model) {
-        return toPendingOperationMap(model, null);
+        return toPendingOperationMap(model, null, null);
     }
 
     /**
@@ -215,6 +253,17 @@ public class StatementBankImportMapper {
      * {@link #toPendingOperationsResponseMap}) passe effectivement la liste des charges.
      */
     public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model, List<ChargeModel> charges) {
+        return toPendingOperationMap(model, charges, null);
+    }
+
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : variante
+     * exposant, en plus, {@code accountId} en lecture seule, fourni par l'appelant (voir
+     * {@link #toBankImportResponseMap(BankImportModel, Map, Map)}). {@code accountId} absent (ou
+     * {@code null}) : champ non posé, comportement identique à
+     * {@link #toPendingOperationMap(BankImportModel.PendingOperationModel, List)}.
+     */
+    public Map<String, Object> toPendingOperationMap(BankImportModel.PendingOperationModel model, List<ChargeModel> charges, String accountId) {
         if (model == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
         map.put("id", model.id());
@@ -240,6 +289,10 @@ public class StatementBankImportMapper {
         if (charges != null) {
             map.put("sourceChargeModified", TreasuryImportEligibilityFactory.isSourceChargeModified(model, charges));
             map.put("sourceChargeDeleted", TreasuryImportEligibilityFactory.isSourceChargeDeleted(model, charges));
+        }
+        // CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5)
+        if (accountId != null) {
+            map.put("accountId", accountId);
         }
         return map;
     }
@@ -323,6 +376,24 @@ public class StatementBankImportMapper {
             List<IncomeModel> incomes,
             List<OneOffExpenseModel> oneoff,
             SettingsView settings) {
+        return toPendingOperationsResponseMap(bankImport, charges, incomes, oneoff, settings,
+                Collections.emptyMap(), Collections.emptyMap());
+    }
+
+    /**
+     * CPT-12A (back/doc/architecture/35-backlog-comptes-courants-multiples.md, section 5) : variante
+     * de {@code GET /pending-operations} exposant {@code accountId} en lecture seule, même principe que
+     * {@link #toBankImportResponseMap(BankImportModel, Map, Map)}. C'est ce modèle de lecture que
+     * consomme la vue Pointage (CPT-12B).
+     */
+    public Map<String, Object> toPendingOperationsResponseMap(
+            BankImportModel bankImport,
+            List<ChargeModel> charges,
+            List<IncomeModel> incomes,
+            List<OneOffExpenseModel> oneoff,
+            SettingsView settings,
+            Map<String, String> transactionAccountIds,
+            Map<String, String> pendingOperationAccountIds) {
         if (bankImport == null) return Collections.emptyMap();
         Map<String, Object> map = new HashMap<>();
 
@@ -332,12 +403,14 @@ public class StatementBankImportMapper {
         List<ChargeModel> chargesForIndicators = charges != null ? charges : Collections.emptyList();
         map.put("pendingOperations", bankImport.pendingOperations() != null
                 ? bankImport.pendingOperations().stream()
-                        .map(op -> toPendingOperationMap(op, chargesForIndicators))
+                        .map(op -> toPendingOperationMap(op, chargesForIndicators, pendingOperationAccountIds.get(op.id())))
                         .collect(Collectors.toList())
                 : Collections.emptyList());
 
         map.put("transactions", bankImport.transactions() != null
-                ? bankImport.transactions().stream().map(this::toTransactionMap).collect(Collectors.toList())
+                ? bankImport.transactions().stream()
+                        .map(t -> toTransactionMap(t, transactionAccountIds.get(t.id())))
+                        .collect(Collectors.toList())
                 : Collections.emptyList());
 
         map.put("categories", bankImport.categories() != null
