@@ -1,6 +1,6 @@
 # EPIC-09 — Import / export entre déploiements
 
-**Statut global :** 🟡 Cadrage validé — découpage en User Stories effectué (30/12/2026)
+**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation (30/12/2026)
 **Dépôt cible :** `MyFamilyBudget` (`back/application`, branche `multi_users`)
 **Exigences couvertes :** `MIG-001`, `MIG-002`, `MIG-003`
 **Scope Conventional Commits :** `import-export`
@@ -27,8 +27,66 @@
 | **US-09.4** | En tant qu'utilisateur, je veux être explicitement averti que l'import remplace les données actuelles de mon Workspace (risque de perte) et devoir confirmer cette opération atomique. | `MIG-002` | ⚪ À faire |
 | **US-09.5** | En tant qu'exploitant / utilisateur, je veux une procédure documentée de migration manuelle `SINGLE_USER` → `MULTI_USER` (sauvegarde préalable, export, import, confirmation, absence de conversion automatique sur changement de `MYFAMILYBUDGET_DEPLOYMENT_MODE`). | `MIG-003` | ⚪ À faire |
 
-## 3. Journal d'avancement
+## 3. Technical Stories
+
+### TS-09.1 — Enveloppe versionnée `WorkspaceSnapshotEnvelope` et `InvalidWorkspaceSnapshotException` (US-09.1, US-09.2)
+- **Statut :** ⚪ À faire
+- **Package :** `com.moe.myfamilybudget.application.snapshot` (déjà exporté dans `module-info.java`)
+- **Classes :**
+  - `WorkspaceSnapshotEnvelope` (record) :
+    - `public static final String CURRENT_SCHEMA_VERSION = "1.0";`
+    - champs : `String schemaVersion`, `Instant exportedAt`, `String sourceMode`, `BudgetDataDto data`.
+    - garantit qu'aucun secret, session, mot de passe ou `workspace_id` n'est embarqué.
+  - `InvalidWorkspaceSnapshotException` (runtime exception) portant `List<String> errors` explicites.
+
+### TS-09.2 — Validateur fail-fast `WorkspaceSnapshotValidator` (US-09.2)
+- **Statut :** ⚪ À faire
+- **Package :** `com.moe.myfamilybudget.application.snapshot`
+- **Responsabilités :**
+  - `validateEnvelope(WorkspaceSnapshotEnvelope envelope)` : vérifie `envelope != null`, `schemaVersion` supportée (`"1.0"`), `data != null`.
+  - `validateReferences(BudgetDataDto data)` : vérifie la cohérence interne des références non vides avant toute écriture :
+    - `bankImport.transactions[].accountId` ∈ `bankImport.accounts[].id` (si `accounts` est présent ou `accountId` non vide)
+    - `bankImport.pendingOperations[].accountId` ∈ `bankImport.accounts[].id`
+    - `bankImport.pendingOperations[].linkedTxId` ∈ `bankImport.transactions[].id`
+    - `bankImport.matchings[].links[].txIds[]` ∈ `bankImport.transactions[].id`
+    - `bankImport.rules[].categoryId` ∈ `bankImport.categories[].id`
+    - `bankImport.transactions[].categoryId` & `splits[].categoryId` ∈ `bankImport.categories[].id`
+    - `placements[].categoryId` ∈ `assetCategories[].id`
+    - `objectifs[].sourcePlacementId` & `objectifs[].allocations[].placementId` ∈ `placements[].id`
+  - Lève `InvalidWorkspaceSnapshotException` avec la liste complète des erreurs détectées (fail-fast avant toute écriture).
+
+### TS-09.3 — Remappeur d'identifiants locaux `WorkspaceSnapshotIdRemapper` (US-09.3)
+- **Statut :** ⚪ À faire
+- **Package :** `com.moe.myfamilybudget.application.snapshot`
+- **Responsabilités :**
+  - Traite les `id` du JSON uniquement comme des clés locales de corrélation au sein du document.
+  - Alloue de nouveaux identifiants (UUID tronqué / préfixé compatible `VARCHAR(64)`) pour chaque entité et met à jour toutes les références associées :
+    - `accounts` → `transactions.accountId`, `pendingOperations.accountId`
+    - `assetCategories` → `placements.categoryId`
+    - `bankImport.categories` → `rules.categoryId`, `transactions.categoryId`, `splits.categoryId`, `pendingOperations.categoryId`, `incomes.categoryId`, `charges.categoryId`
+    - `bankImport.transactions` → `pendingOperations.linkedTxId`, `matchings.links.txIds`
+    - `incomes`, `charges`, `oneoff`, `transfers`, `loans` → `pendingOperations.budgetLineId`, `splits.budgetLineId`, `matchings.links.budgetLineId`
+    - `placements` → `objectifs.sourcePlacementId`, `objectifs.allocations.placementId`
+    - Remap des identifiants autonomes (`rules`, `splits`, `pendingOperations`, `placement.history`, `realEstate`, `variableIncomes`, `variableOverrides`, `taxChildren`, `taxBrackets`, `objectifs`, `objectifs.allocations`).
+  - L'objet retourné est un `BudgetDataDto` prêt à être passé à `GlobalBudgetSnapshotService.importSnapshot(...)` dans le `WorkspaceContext` courant.
+
+### TS-09.4 — Orchestration `WorkspaceSnapshotTransferService` avec confirmation explicite (US-09.1 à US-09.4)
+- **Statut :** ⚪ À faire
+- **Package :** `com.moe.myfamilybudget.application.snapshot`
+- **Méthodes :**
+  - `WorkspaceSnapshotEnvelope exportEnvelope(String sourceMode)` : assemble le `BudgetDataDto` via `GlobalBudgetSnapshotService.export()` et l'enveloppe avec `schemaVersion = "1.0"`, `Instant.now()`, `sourceMode`.
+  - `BudgetDataDto importEnvelope(WorkspaceSnapshotEnvelope envelope, boolean confirmReplace)` : exige `confirmReplace == true` (sinon lève `IllegalArgumentException` avertissant que les données actuelles du Workspace seront remplacées), valide via `WorkspaceSnapshotValidator`, remappe via `WorkspaceSnapshotIdRemapper`, puis délègue à `GlobalBudgetSnapshotService.importSnapshot(...)`.
+  - `BudgetDataDto importLegacyPayload(BudgetDataDto legacyBody, boolean confirmReplace)` : rétrocompatibilité pour les anciens exports nus (`GET /budget`).
+- **Tests unitaires :** `WorkspaceSnapshotTransferTest` (export sans secrets, rejet version inconnue, fail-fast références cassées, confirmation obligatoire, remapping complet intra/inter-silos sans collision d'ID).
+
+### TS-09.5 — Guide de migration manuelle `SINGLE_USER` → `MULTI_USER` (US-09.5)
+- **Statut :** ⚪ À faire
+- **Fichier :** `back/doc/architecture/multi-utilisateurs/guide-migration-single-vers-multi-user.md`
+- **Contenu :** sauvegarde préalable PostgreSQL/H2, export JSON versionné depuis `SINGLE_USER`, avertissement sur le remplacement atomique du Workspace cible, import confirmé dans `MULTI_USER`, rappel explicite qu'aucune conversion automatique ne se produit en changeant `MYFAMILYBUDGET_DEPLOYMENT_MODE`.
+
+## 4. Journal d'avancement
 
 | Date | Événement | Commit |
 |---|---|---|
-| 2026-12-30 | Création du document de suivi, décisions Q1–Q4 actées et découpage en 5 User Stories (US-09.1 à US-09.5). | En cours |
+| 2026-12-30 | Création du document de suivi, décisions Q1–Q4 actées et découpage en 5 User Stories (US-09.1 à US-09.5). | `f9ae4f06` |
+| 2026-12-30 | Rédaction des 5 Technical Stories (TS-09.1 à TS-09.5). | En cours |
