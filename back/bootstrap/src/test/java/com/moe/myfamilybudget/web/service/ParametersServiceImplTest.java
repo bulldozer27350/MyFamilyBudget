@@ -74,7 +74,11 @@ class ParametersServiceImplTest {
         // placements/immobilier/virements ne sont pas exerces ici, de simples mocks suffisent.
         List<WealthCategoryEntity> categoryStore = new ArrayList<>();
         WealthCategoryRepository categoryRepository = mock(WealthCategoryRepository.class);
-        when(categoryRepository.findAllByOrderByPositionAsc()).thenAnswer(inv -> new ArrayList<>(categoryStore));
+        // JpaWealthStore lit/ecrit desormais via les methodes scopees au Workspace (DATA-003) ; les stubs
+        // doivent cibler findAllByWorkspaceIdOrderByPositionAsc(UUID)/deleteAllByWorkspaceId(UUID) et non les
+        // anciennes methodes non scopees findAllByOrderByPositionAsc()/deleteAll(), jamais appelees en pratique.
+        when(categoryRepository.findAllByWorkspaceIdOrderByPositionAsc(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> new ArrayList<>(categoryStore));
         when(categoryRepository.saveAll(org.mockito.ArgumentMatchers.<Iterable<WealthCategoryEntity>>any()))
                 .thenAnswer(inv -> {
                     Iterable<WealthCategoryEntity> toSave = inv.getArgument(0);
@@ -88,7 +92,7 @@ class ParametersServiceImplTest {
         org.mockito.Mockito.doAnswer(inv -> {
             categoryStore.clear();
             return null;
-        }).when(categoryRepository).deleteAll();
+        }).when(categoryRepository).deleteAllByWorkspaceId(org.mockito.ArgumentMatchers.any());
         JpaWealthStore wealthStore = new JpaWealthStore(
                 mock(WealthPlacementRepository.class),
                 mock(WealthRealEstateRepository.class),
