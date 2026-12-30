@@ -31,7 +31,7 @@
 ## 3. Technical Stories
 
 ### TS-06.1 — Port transverse `EmailSenderPort` dans `application-api` (US-06.1)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(mail): ajoute le port EmailSenderPort dans application-api`
 - **Fichiers à créer / modifier (`com.moe.myfamilybudget.application.port`) :**
   - `EmailMessage.java` : record (`String to`, `String subject`, `String bodyText`, `String idempotencyKey` nullable) avec validation stricte (`to`, `subject`, `bodyText` non vides).
@@ -90,4 +90,5 @@
 | Date | Événement | Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-06 en 5 User Stories (US-06.1 à US-06.5). | `18ab0af0` |
-| 2026-12-30 | Découpage des 5 User Stories en 5 Technical Stories (TS-06.1 à TS-06.5). | *(à venir)* |
+| 2026-12-30 | Découpage des 5 User Stories en 5 Technical Stories (TS-06.1 à TS-06.5). | `96a75e6f` |
+| 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | commit TS-06.1 |
