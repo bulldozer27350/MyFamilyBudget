@@ -56,7 +56,7 @@
   - `MailStartupValidator.java` (dans `back/bootstrap`) : valide `MailProperties` au démarrage (`MULTI_USER` hors profil `test` → fail-fast).
 
 ### TS-06.3 — Outbox transactionnelle `mail_outbox`, scheduler de reprise et Liquibase (US-06.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(mail): ajoute l'outbox transactionnelle mail_outbox et son scheduler`
 - **Fichiers à créer / modifier :**
   - `back/infra-mail/src/main/java/com/moe/myfamilybudget/infra/mail/outbox/` :
@@ -93,3 +93,4 @@
 | 2026-12-30 | Découpage des 5 User Stories en 5 Technical Stories (TS-06.1 à TS-06.5). | `96a75e6f` |
 | 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | `da4d8466` |
 | 2026-12-30 | TS-06.2 terminée : module `back/infra-mail`, `MailProperties`, `MailConfiguration`, `SmtpEmailSenderAdapter`, `MailStartupValidator` et déclaration BOM/reactor/bootstrap. | commit TS-06.2 |
+| 2026-12-30 | TS-06.3 terminée : `mail_outbox` (`MailOutboxEntity`, `JpaEmailOutboxStore`, `MailOutboxDispatcher`) et changelog Liquibase inclus dans `db.changelog-master.xml`. | commit TS-06.3 |

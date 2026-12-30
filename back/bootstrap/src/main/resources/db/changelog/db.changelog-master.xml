@@ -25,6 +25,7 @@
     <include file="db/changelog/settings-core/settings-core.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/notifications-core/notifications-core.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/market-core/market-core.changelog.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/infra-mail/infra-mail.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/persistence/persistence-legacy.changelog.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>
