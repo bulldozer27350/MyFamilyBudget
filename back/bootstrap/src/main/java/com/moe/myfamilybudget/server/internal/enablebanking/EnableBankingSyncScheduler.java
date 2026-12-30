@@ -1,6 +1,9 @@
 package com.moe.myfamilybudget.server.internal.enablebanking;
 
+import com.moe.myfamilybudget.config.DeploymentMode;
+import com.moe.myfamilybudget.config.DeploymentProperties;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncService;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 import com.moe.myfamilybudget.domain.bankpointage.calculation.EnableBankingSyncSettingsService;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingConsentExpiredException;
 import com.moe.myfamilybudget.domain.bankpointage.model.EnableBankingException;
@@ -39,6 +42,7 @@ public class EnableBankingSyncScheduler {
     private final EnableBankingSyncService syncService;
     private final EnableBankingSyncSettingsService syncSettingsService;
     private final ApplicationEventPublisher eventPublisher;
+    private final DeploymentProperties deploymentProperties;
 
     private volatile Instant lastPeriodicRun;
     private volatile Instant lastConsentAlertAt;
@@ -46,47 +50,60 @@ public class EnableBankingSyncScheduler {
     public EnableBankingSyncScheduler(
             EnableBankingSyncService syncService,
             EnableBankingSyncSettingsService syncSettingsService,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            DeploymentProperties deploymentProperties) {
         this.syncService = syncService;
         this.syncSettingsService = syncSettingsService;
         this.eventPublisher = eventPublisher;
+        this.deploymentProperties = deploymentProperties;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        EnableBankingSyncSettings settings = syncSettingsService.getSettings();
-        if (!settings.syncOnStartup()) {
-            return;
-        }
-        if (!syncService.isConfigured()) {
-            log.debug("Synchronisation Enable Banking au lancement ignorée : {}", syncService.unavailableReason());
-            return;
-        }
-        log.info("Synchronisation Enable Banking au lancement déclenchée.");
-        executeSync();
+        runInSingleUserWorkspace(() -> {
+            EnableBankingSyncSettings settings = syncSettingsService.getSettings();
+            if (!settings.syncOnStartup()) {
+                return;
+            }
+            if (!syncService.isConfigured()) {
+                log.debug("Synchronisation Enable Banking au lancement ignorée : {}", syncService.unavailableReason());
+                return;
+            }
+            log.info("Synchronisation Enable Banking au lancement déclenchée.");
+            executeSync();
+        });
     }
 
     @Scheduled(
             initialDelayString = "${myfamilybudget.enable-banking.refresh.initial-delay:PT1M}",
             fixedDelayString = "${myfamilybudget.enable-banking.refresh.check-interval:PT1M}")
     public void refresh() {
-        EnableBankingSyncSettings settings = syncSettingsService.getSettings();
-        if (!settings.periodicSyncEnabled()) {
-            return;
-        }
-        if (!syncService.isConfigured()) {
-            log.debug("Synchronisation Enable Banking planifiée ignorée : {}", syncService.unavailableReason());
-            return;
-        }
+        runInSingleUserWorkspace(() -> {
+            EnableBankingSyncSettings settings = syncSettingsService.getSettings();
+            if (!settings.periodicSyncEnabled()) {
+                return;
+            }
+            if (!syncService.isConfigured()) {
+                log.debug("Synchronisation Enable Banking planifiée ignorée : {}", syncService.unavailableReason());
+                return;
+            }
 
-        Instant now = Instant.now();
-        long requiredMinutes = Math.max(1, settings.periodicSyncIntervalHours()) * 60L;
-        if (lastPeriodicRun != null && Duration.between(lastPeriodicRun, now).toMinutes() < requiredMinutes) {
+            Instant now = Instant.now();
+            long requiredMinutes = Math.max(1, settings.periodicSyncIntervalHours()) * 60L;
+            if (lastPeriodicRun != null && Duration.between(lastPeriodicRun, now).toMinutes() < requiredMinutes) {
+                return;
+            }
+
+            lastPeriodicRun = now;
+            executeSync();
+        });
+    }
+
+    private void runInSingleUserWorkspace(Runnable action) {
+        if (deploymentProperties != null && deploymentProperties.getMode() == DeploymentMode.MULTI_USER) {
             return;
         }
-
-        lastPeriodicRun = now;
-        executeSync();
+        WorkspaceContext.runInWorkspace(WorkspaceContext.SINGLE_USER_WORKSPACE_ID, action);
     }
 
     private void executeSync() {

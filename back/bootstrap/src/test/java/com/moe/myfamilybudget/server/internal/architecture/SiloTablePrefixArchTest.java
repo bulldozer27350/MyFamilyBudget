@@ -50,6 +50,7 @@ class SiloTablePrefixArchTest {
             Map.entry("goals", List.of("goal", "objectifs_")),
             Map.entry("settings", List.of("app_")),
             Map.entry("notifications", List.of("notification_", "push_")),
+            Map.entry("identity", List.of("identity_")),
             Map.entry("market", List.of("market_")));
 
     @ArchTest
