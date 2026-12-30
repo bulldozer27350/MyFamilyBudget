@@ -1,6 +1,6 @@
 # EPIC-08 — Isolation des données multi-Workspace (RLS)
 
-**Statut global :** 🟡 En cours de cadrage (User Stories validées — socle central)
+**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
 **Dépôt cible (socle central) :** `MyFamilyBudget` (`back/infra-jpa`, branche `multi_users`)
 **Dépôts cibles (déclinaison ultérieure) :** 10 dépôts métier (`market` exclu — politique « table partagée »)
 **Exigences couvertes :** `DATA-001` à `DATA-004`
@@ -21,13 +21,82 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-08.1** | En tant que développeur, je veux une abstraction `WorkspaceContext` (`ThreadLocal` nettoyé automatiquement + exécution scopée `runInWorkspace` / `callInWorkspace`) avec fail-fast si absent et constante déterministe `SINGLE_USER_WORKSPACE_ID`. | `DATA-003` | ⚪ À découper |
-| **US-08.2** | En tant que système, je veux un utilitaire `WorkspaceRlsTransactionBinder` initialisant le GUC PostgreSQL `app.workspace_id` en local de transaction (`is_local = true`), inactif proprement sur H2. | `DATA-002`, `DATA-003` | ⚪ À découper |
-| **US-08.3** | En tant que développeur de silo, je veux une classe `@MappedSuperclass` optionnelle (`WorkspaceScopedEntity`) portant `workspace_id` et un gabarit SQL/Liquibase documentant `ENABLE` + `FORCE ROW LEVEL SECURITY` et ses limites (`TRUNCATE`, FK, superuser/`BYPASSRLS`). | `DATA-001`, `DATA-002`, `DATA-004` | ⚪ À découper |
-| **US-08.4** | En tant qu'exploitant / mainteneur, je veux un plan ordonné de déclinaison sur les 10 dépôts métier (hors `market` = table partagée). | `DATA-001`, `DATA-004` | ⚪ À découper |
+| **US-08.1** | En tant que développeur, je veux une abstraction `WorkspaceContext` (`ThreadLocal` nettoyé automatiquement + exécution scopée `runInWorkspace` / `callInWorkspace`) avec fail-fast si absent et constante déterministe `SINGLE_USER_WORKSPACE_ID`. | `DATA-003` | 🟡 Découpée (TS-08.1) |
+| **US-08.2** | En tant que système, je veux un utilitaire `WorkspaceRlsTransactionBinder` initialisant le GUC PostgreSQL `app.workspace_id` en local de transaction (`is_local = true`), inactif proprement sur H2. | `DATA-002`, `DATA-003` | 🟡 Découpée (TS-08.2) |
+| **US-08.3** | En tant que développeur de silo, je veux une classe `@MappedSuperclass` optionnelle (`WorkspaceScopedEntity`) portant `workspace_id` et un gabarit SQL/Liquibase documentant `ENABLE` + `FORCE ROW LEVEL SECURITY` et ses limites (`TRUNCATE`, FK, superuser/`BYPASSRLS`). | `DATA-001`, `DATA-002`, `DATA-004` | 🟡 Découpée (TS-08.2) |
+| **US-08.4** | En tant qu'exploitant / mainteneur, je veux un plan ordonné de déclinaison sur les 10 dépôts métier (hors `market` = table partagée). | `DATA-001`, `DATA-004` | 🟡 Documentée (section 5) |
 
-## 3. Journal d'avancement
+## 3. Technical Stories (socle central)
+
+### TS-08.1 — `WorkspaceContext` et `MissingWorkspaceContextException` dans `infra-jpa` (US-08.1)
+- **Statut :** ⚪ À faire
+- **Commit prévu :** `feat(workspace): ajoute WorkspaceContext fail-fast dans infra-jpa`
+- **Package :** `com.moe.myfamilybudget.infra.jpa.workspace`
+  - `MissingWorkspaceContextException` (runtime exception explicite).
+  - `WorkspaceContext` :
+    - constante `SINGLE_USER_WORKSPACE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001")`.
+    - `Optional<UUID> currentWorkspaceId()`
+    - `UUID requireCurrentWorkspaceId()` (lève `MissingWorkspaceContextException` si absent)
+    - `void runInWorkspace(UUID workspaceId, Runnable action)` (restaure l'état précédent en `finally`, supporte l'imbrication)
+    - `<T> T callInWorkspace(UUID workspaceId, Callable<T> action)` (idem, propage les exceptions)
+
+### TS-08.2 — `WorkspaceRlsTransactionBinder` et `WorkspaceScopedEntity` (US-08.2, US-08.3)
+- **Statut :** ⚪ À faire
+- **Commit prévu :** `feat(workspace): ajoute WorkspaceRlsTransactionBinder et WorkspaceScopedEntity`
+- **Package :** `com.moe.myfamilybudget.infra.jpa.workspace`
+  - `WorkspaceRlsTransactionBinder` :
+    - constante `GUC_WORKSPACE_ID = "app.workspace_id"`
+    - constante `SET_CONFIG_SQL = "SELECT set_config('app.workspace_id', ?, true)"`
+    - méthode `boolean bind(Connection connection, UUID workspaceId)` : vérifie `databaseProductName` ; si PostgreSQL (insensible à la casse), exécute le `PreparedStatement` avec `workspaceId.toString()` et retourne `true` ; sinon retourne `false` (no-op propre sur H2).
+    - méthode `boolean bindCurrent(Connection connection)` utilisant `WorkspaceContext.requireCurrentWorkspaceId()`.
+  - `WorkspaceScopedEntity` (`@MappedSuperclass`) :
+    - colonne `@Column(name = "workspace_id", nullable = false) private UUID workspaceId;`
+    - `@PrePersist` renseignant automatiquement `workspaceId` depuis `WorkspaceContext.requireCurrentWorkspaceId()` s'il est encore nul.
+
+### TS-08.3 — Tests unitaires et installation locale `infra-jpa` (US-08.1 à US-08.3)
+- **Statut :** ⚪ À faire
+- **Commit prévu :** `test(workspace): couvre WorkspaceContext et WorkspaceRlsTransactionBinder`
+- **Tests (`infra-jpa/src/test/java`) :**
+  - `WorkspaceContextTest` : fail-fast si absent, nettoyage en `finally` même en cas d'exception, imbrication de deux Workspaces, constante `SINGLE_USER_WORKSPACE_ID`.
+  - `WorkspaceRlsTransactionBinderTest` : exécution de `SELECT set_config('app.workspace_id', ?, true)` sur mock PostgreSQL, no-op sur mock H2, fail-fast si contexte absent.
+- **Vérification :** `mvn -o -f back/pom.xml clean install -pl infra-jpa`.
+
+## 4. Journal d'avancement
 
 | Date | Événement | Commit |
 |---|---|---|
-| 2026-12-30 | Création du document de suivi et découpage du socle central d'EPIC-08 en 4 User Stories. | *(à venir)* |
+| 2026-12-30 | Création du document de suivi et découpage du socle central d'EPIC-08 en 4 User Stories. | `a2d19a36` |
+| 2026-12-30 | Découpage en 3 Technical Stories (TS-08.1 à TS-08.3) et plan de déclinaison par silo (section 5). | *(à venir)* |
+
+## 5. Gabarit RLS PostgreSQL et plan de déclinaison par silo (US-08.4)
+
+### Gabarit SQL / Liquibase par table privée (`dbms="postgresql"`)
+```sql
+ALTER TABLE <table_name> ADD COLUMN workspace_id UUID NOT NULL;
+ALTER TABLE <table_name> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <table_name> FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY <table_name>_workspace_isolation ON <table_name>
+    USING (workspace_id = current_setting('app.workspace_id', true)::uuid)
+    WITH CHECK (workspace_id = current_setting('app.workspace_id', true)::uuid);
+```
+
+> [!WARNING]
+> **Limites PostgreSQL RLS à rappeler (DATA-002) :**
+> - Le rôle applicatif ne doit être ni `SUPERUSER`, ni `BYPASSRLS`, ni propriétaire des tables si le modèle exige d'empêcher tout contournement.
+> - `TRUNCATE` n'est pas soumis aux politiques RLS.
+> - Les contraintes `UNIQUE` et `FK` s'appliquent globalement : inclure `workspace_id` dans les clés uniques métier.
+> - Le GUC `app.workspace_id` n'est **pas** un mécanisme d'authentification : l'identité et l'appartenance sont toujours vérifiées côté backend.
+
+### Ordre de migration recommandé des silos
+1. **`settings`** (le plus simple : 1 table `app_settings`)
+2. **`goals`**
+3. **`notifications`**
+4. **`credit`**
+5. **`retirement`**
+6. **`tax`**
+7. **`analysis`**
+8. **`bank-pointage`**
+9. **`treasury`**
+10. **`wealth`**
+*(Exclu : **`market`** — données de référence partagées, pas de `workspace_id` ni de RLS.)*
