@@ -1,6 +1,6 @@
 # EPIC-09 — Import / export entre déploiements
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation (30/12/2026)
+**Statut global :** ✅ Terminé (TS-09.1 à TS-09.5, `application`: `35/35` tests verts, installé dans `D:\.m2`)
 **Dépôt cible :** `MyFamilyBudget` (`back/application`, branche `multi_users`)
 **Exigences couvertes :** `MIG-001`, `MIG-002`, `MIG-003`
 **Scope Conventional Commits :** `import-export`
@@ -21,16 +21,16 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-09.1** | En tant qu'utilisateur, je veux exporter l'intégralité de mon Workspace dans une enveloppe JSON versionnée (`schemaVersion`, `exportedAt`, `sourceMode`, `data`) sans aucun secret, session ni identifiant technique réutilisable. | `MIG-001` | ⚪ À faire |
-| **US-09.2** | En tant que système, je veux valider le format, la `schemaVersion` (en acceptant aussi le format historique brut) et la cohérence des références internes **avant toute écriture**, et lever des erreurs explicites en cas d'anomalie. | `MIG-002` | ⚪ À faire |
-| **US-09.3** | En tant que système, je veux réallouer tous les identifiants locaux du JSON vers de nouveaux identifiants générés côté cible lors de l'import, en préservant toutes les relations intra- et inter-silos et en imposant le `workspace_id` courant. | `MIG-002` | ⚪ À faire |
-| **US-09.4** | En tant qu'utilisateur, je veux être explicitement averti que l'import remplace les données actuelles de mon Workspace (risque de perte) et devoir confirmer cette opération atomique. | `MIG-002` | ⚪ À faire |
-| **US-09.5** | En tant qu'exploitant / utilisateur, je veux une procédure documentée de migration manuelle `SINGLE_USER` → `MULTI_USER` (sauvegarde préalable, export, import, confirmation, absence de conversion automatique sur changement de `MYFAMILYBUDGET_DEPLOYMENT_MODE`). | `MIG-003` | ⚪ À faire |
+| **US-09.1** | En tant qu'utilisateur, je veux exporter l'intégralité de mon Workspace dans une enveloppe JSON versionnée (`schemaVersion`, `exportedAt`, `sourceMode`, `data`) sans aucun secret, session ni identifiant technique réutilisable. | `MIG-001` | ✅ Terminée (TS-09.1, TS-09.4) |
+| **US-09.2** | En tant que système, je veux valider le format, la `schemaVersion` (en acceptant aussi le format historique brut) et la cohérence des références internes **avant toute écriture**, et lever des erreurs explicites en cas d'anomalie. | `MIG-002` | ✅ Terminée (TS-09.2, TS-09.4) |
+| **US-09.3** | En tant que système, je veux réallouer tous les identifiants locaux du JSON vers de nouveaux identifiants générés côté cible lors de l'import, en préservant toutes les relations intra- et inter-silos et en imposant le `workspace_id` courant. | `MIG-002` | ✅ Terminée (TS-09.3, TS-09.4) |
+| **US-09.4** | En tant qu'utilisateur, je veux être explicitement averti que l'import remplace les données actuelles de mon Workspace (risque de perte) et devoir confirmer cette opération atomique. | `MIG-002` | ✅ Terminée (TS-09.4) |
+| **US-09.5** | En tant qu'exploitant / utilisateur, je veux une procédure documentée de migration manuelle `SINGLE_USER` → `MULTI_USER` (sauvegarde préalable, export, import, confirmation, absence de conversion automatique sur changement de `MYFAMILYBUDGET_DEPLOYMENT_MODE`). | `MIG-003` | ✅ Terminée (TS-09.5) |
 
 ## 3. Technical Stories
 
 ### TS-09.1 — Enveloppe versionnée `WorkspaceSnapshotEnvelope` et `InvalidWorkspaceSnapshotException` (US-09.1, US-09.2)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé (`6c71cd50`)
 - **Package :** `com.moe.myfamilybudget.application.snapshot` (déjà exporté dans `module-info.java`)
 - **Classes :**
   - `WorkspaceSnapshotEnvelope` (record) :
@@ -40,7 +40,7 @@
   - `InvalidWorkspaceSnapshotException` (runtime exception) portant `List<String> errors` explicites.
 
 ### TS-09.2 — Validateur fail-fast `WorkspaceSnapshotValidator` (US-09.2)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé (`6c71cd50`)
 - **Package :** `com.moe.myfamilybudget.application.snapshot`
 - **Responsabilités :**
   - `validateEnvelope(WorkspaceSnapshotEnvelope envelope)` : vérifie `envelope != null`, `schemaVersion` supportée (`"1.0"`), `data != null`.
@@ -56,7 +56,7 @@
   - Lève `InvalidWorkspaceSnapshotException` avec la liste complète des erreurs détectées (fail-fast avant toute écriture).
 
 ### TS-09.3 — Remappeur d'identifiants locaux `WorkspaceSnapshotIdRemapper` (US-09.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé (`840418c8`)
 - **Package :** `com.moe.myfamilybudget.application.snapshot`
 - **Responsabilités :**
   - Traite les `id` du JSON uniquement comme des clés locales de corrélation au sein du document.
@@ -71,7 +71,7 @@
   - L'objet retourné est un `BudgetDataDto` prêt à être passé à `GlobalBudgetSnapshotService.importSnapshot(...)` dans le `WorkspaceContext` courant.
 
 ### TS-09.4 — Orchestration `WorkspaceSnapshotTransferService` avec confirmation explicite (US-09.1 à US-09.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé (`840418c8`)
 - **Package :** `com.moe.myfamilybudget.application.snapshot`
 - **Méthodes :**
   - `WorkspaceSnapshotEnvelope exportEnvelope(String sourceMode)` : assemble le `BudgetDataDto` via `GlobalBudgetSnapshotService.export()` et l'enveloppe avec `schemaVersion = "1.0"`, `Instant.now()`, `sourceMode`.
@@ -80,7 +80,7 @@
 - **Tests unitaires :** `WorkspaceSnapshotTransferTest` (export sans secrets, rejet version inconnue, fail-fast références cassées, confirmation obligatoire, remapping complet intra/inter-silos sans collision d'ID).
 
 ### TS-09.5 — Guide de migration manuelle `SINGLE_USER` → `MULTI_USER` (US-09.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Fichier :** `back/doc/architecture/multi-utilisateurs/guide-migration-single-vers-multi-user.md`
 - **Contenu :** sauvegarde préalable PostgreSQL/H2, export JSON versionné depuis `SINGLE_USER`, avertissement sur le remplacement atomique du Workspace cible, import confirmé dans `MULTI_USER`, rappel explicite qu'aucune conversion automatique ne se produit en changeant `MYFAMILYBUDGET_DEPLOYMENT_MODE`.
 
@@ -89,4 +89,7 @@
 | Date | Événement | Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi, décisions Q1–Q4 actées et découpage en 5 User Stories (US-09.1 à US-09.5). | `f9ae4f06` |
-| 2026-12-30 | Rédaction des 5 Technical Stories (TS-09.1 à TS-09.5). | En cours |
+| 2026-12-30 | Rédaction des 5 Technical Stories (TS-09.1 à TS-09.5). | `506e289f` |
+| 2026-12-30 | TS-09.1 & TS-09.2 terminées : `WorkspaceSnapshotEnvelope`, `InvalidWorkspaceSnapshotException`, `WorkspaceSnapshotValidator`. | `6c71cd50` |
+| 2026-12-30 | TS-09.3 & TS-09.4 terminées : `WorkspaceSnapshotIdRemapper`, `WorkspaceSnapshotTransferService`, `WorkspaceSnapshotTransferTest` (`4/4` tests, total `application` `35/35` OK). | `840418c8` |
+| 2026-12-30 | TS-09.5 terminée : guide de migration manuelle `SINGLE_USER` → `MULTI_USER` et clôture EPIC-09. | commit TS-09.5 |
