@@ -1,6 +1,6 @@
 # EPIC-05 — Invitations
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-05.1 à TS-05.4 implémentées, 24/24 tests verts dans `identity`)
 **Dépôt principal :** `myfamilybudget-domain-identity` (`D:\Depots\MyFamilyBudgetApplication\back\identity`, branche `multi_users`)
 **Exigences couvertes :** `INV-001` à `INV-003`
 **Scope Conventional Commits :** `identity`
@@ -20,14 +20,14 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-05.1** | En tant que membre d'un Workspace, je veux inviter une adresse e-mail inconnue de MFB (jeton unique hashé SHA-256 valable 7 jours), avec quota de 2 invitations par Workspace sur 24 h glissantes et révocation automatique d'un éventuel doublon `PENDING`. | `INV-001` | 🟡 Découpée (TS-05.1, TS-05.3) |
-| **US-05.2** | En tant qu'invité, je veux accepter une invitation valide uniquement avec l'adresse e-mail exacte visée, créant mon compte et me rattachant atomiquement au Workspace de l'invitation ; toute invitation expirée, révoquée, acceptée ou d'une autre adresse est refusée. | `INV-002` | 🟡 Découpée (TS-05.1, TS-05.3) |
-| **US-05.3** | En tant que membre d'un Workspace, je veux lister les invitations et leur état (`PENDING`, `ACCEPTED`, `EXPIRED`, `REVOKED`), révoquer une invitation en attente et tracer création, révocation et acceptation dans l'audit de sécurité. | `INV-003` | 🟡 Découpée (TS-05.2, TS-05.3) |
+| **US-05.1** | En tant que membre d'un Workspace, je veux inviter une adresse e-mail inconnue de MFB (jeton unique hashé SHA-256 valable 7 jours), avec quota de 2 invitations par Workspace sur 24 h glissantes et révocation automatique d'un éventuel doublon `PENDING`. | `INV-001` | ✅ Terminée (TS-05.1, TS-05.3) |
+| **US-05.2** | En tant qu'invité, je veux accepter une invitation valide uniquement avec l'adresse e-mail exacte visée, créant mon compte et me rattachant atomiquement au Workspace de l'invitation ; toute invitation expirée, révoquée, acceptée ou d'une autre adresse est refusée. | `INV-002` | ✅ Terminée (TS-05.1, TS-05.3) |
+| **US-05.3** | En tant que membre d'un Workspace, je veux lister les invitations et leur état (`PENDING`, `ACCEPTED`, `EXPIRED`, `REVOKED`), révoquer une invitation en attente et tracer création, révocation et acceptation dans l'audit de sécurité. | `INV-003` | ✅ Terminée (TS-05.2, TS-05.3) |
 
 ## 3. Technical Stories
 
 ### TS-05.1 — Contrats, modèles et exceptions d'invitation dans `identity-api` (US-05.1, US-05.2)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute les contrats d'invitations dans identity-api`
 - **Package `com.moe.myfamilybudget.domain.identity.api.invitation` :**
@@ -40,7 +40,7 @@
   - Ajout dans `SecurityEventType` : `INVITATION_CREATED`, `INVITATION_ACCEPTED`, `INVITATION_REVOKED`.
 
 ### TS-05.2 — Entité JPA `WorkspaceInvitationEntity`, adaptateur et Liquibase (US-05.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute la persistance JPA et Liquibase pour les invitations`
 - **Fichiers (`identity-core`) :**
@@ -50,7 +50,7 @@
   - `changeSet` Liquibase `identity-core-5-invitations` dans `identity-core.changelog.xml`.
 
 ### TS-05.3 — Service `DefaultWorkspaceInvitationService` (US-05.1, US-05.2, US-05.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): implémente la création, acceptation et révocation d'invitations`
 - **Règles :**
@@ -60,7 +60,7 @@
   - `listInvitations` : retourne la liste des invitations avec statut `EXPIRED` reflété si la date limite est dépassée.
 
 ### TS-05.4 — Tests unitaires et installation locale Maven (US-05.1 à US-05.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `test(identity): couvre la création, le quota, l'acceptation et la révocation d'invitations`
 - **Tests (`DefaultWorkspaceInvitationServiceTest`) :** création réussie, refus compte existant, quota 2/24h dépassé puis réouvert après 24h, révocation automatique de doublon `PENDING`, acceptation réussie, refus e-mail différent, refus jeton expiré/révoqué/déjà accepté, révocation manuelle.
@@ -70,7 +70,11 @@
 | Date | Événement | Dépôt / Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-05 en 3 User Stories (US-05.1 à US-05.3). | `MyFamilyBudget` / `8c5b8578` |
-| 2026-12-30 | Découpage des 3 User Stories en 4 Technical Stories (TS-05.1 à TS-05.4). | `MyFamilyBudget` *(à venir)* |
+| 2026-12-30 | Découpage des 3 User Stories en 4 Technical Stories (TS-05.1 à TS-05.4). | `MyFamilyBudget` / `95cfa99d` |
+| 2026-12-30 | TS-05.1 terminée : package `invitation` dans `identity-api` + événements d'audit. | `identity` / `2bbac9e` |
+| 2026-12-30 | TS-05.2 terminée : `WorkspaceInvitationEntity`, repository, store JPA et `changeSet` Liquibase `identity-core-5-invitations`. | `identity` / `d0e8a1a` |
+| 2026-12-30 | TS-05.3 terminée : `DefaultWorkspaceInvitationService` (quota 2/24h glissantes, révocation doublon `PENDING`, acceptation stricte, audit). | `identity` / `943648f` |
+| 2026-12-30 | TS-05.4 terminée : `DefaultWorkspaceInvitationServiceTest` (3/3), total `identity` 24/24 tests verts (`mvn -o clean install` OK). EPIC-05 clôturée. | `identity` / commit TS-05.4 |
 
 ## 5. Couplage restant à réaliser dans `MyFamilyBudget`
 
