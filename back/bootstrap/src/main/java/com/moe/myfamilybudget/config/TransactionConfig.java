@@ -1,11 +1,14 @@
 package com.moe.myfamilybudget.config;
 
+import javax.sql.DataSource;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.moe.myfamilybudget.application.port.SiloMutationLock;
 import com.moe.myfamilybudget.application.port.TransactionRunner;
+import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceRlsTransactionBinder;
 
 /**
  * Câblage des ports {@link TransactionRunner} (SILO-205) et {@link SiloMutationLock} (SILO-206) de l'application ;
@@ -15,8 +18,15 @@ import com.moe.myfamilybudget.application.port.TransactionRunner;
 public class TransactionConfig {
 
     @Bean
-    public TransactionRunner transactionRunner(PlatformTransactionManager transactionManager) {
-        return new SpringTransactionRunner(transactionManager);
+    public WorkspaceRlsTransactionBinder workspaceRlsTransactionBinder() {
+        return new WorkspaceRlsTransactionBinder();
+    }
+
+    @Bean
+    public TransactionRunner transactionRunner(PlatformTransactionManager transactionManager,
+                                               DataSource dataSource,
+                                               WorkspaceRlsTransactionBinder rlsBinder) {
+        return new SpringTransactionRunner(transactionManager, dataSource, rlsBinder);
     }
 
     /**

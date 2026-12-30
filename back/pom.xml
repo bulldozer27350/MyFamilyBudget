@@ -106,6 +106,7 @@
         <treasury.version>0.1.0</treasury.version>
         <analysis.version>0.1.0</analysis.version>
         <goals.version>0.0.3</goals.version>
+        <identity.version>0.0.1-SNAPSHOT</identity.version>
         <settings.version>0.0.3</settings.version>
         <notifications.version>0.1.0</notifications.version>
         <market.version>0.0.3</market.version>
@@ -266,6 +267,16 @@
                 <groupId>com.moe.myfamilybudget</groupId>
                 <artifactId>goals-core</artifactId>
                 <version>${goals.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.moe.myfamilybudget</groupId>
+                <artifactId>identity-api</artifactId>
+                <version>${identity.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.moe.myfamilybudget</groupId>
+                <artifactId>identity-core</artifactId>
+                <version>${identity.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.moe.myfamilybudget</groupId>

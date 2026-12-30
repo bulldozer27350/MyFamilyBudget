@@ -120,6 +120,16 @@
             <artifactId>goals-core</artifactId>
         </dependency>
 
+        <!-- Silo Identité : comptes, Workspaces, auth, sessions exclusives, invitations, cycle de vie (EPIC-00 à 07) -->
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>identity-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>identity-core</artifactId>
+        </dependency>
+
         <!-- Silo Paramètres (Simulation, Hypothèses économiques) : API (modèles, ports) et cœur (persistance JPA) ; SILO-220 -->
         <dependency>
             <groupId>com.moe.myfamilybudget</groupId>
