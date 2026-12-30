@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.moe.myfamilybudget.application.port.TransactionRunner;
 import com.moe.myfamilybudget.domain.bankpointage.core.persistence.BankCategoryRepository;
@@ -40,6 +41,7 @@ import com.moe.myfamilybudget.domain.bankpointage.model.BankTransactionPage;
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:jpabankstoretest;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=MONTH")
 @RecordApplicationEvents
+@Transactional
 @DisplayName("Étape 3 -- JpaBankStore (schéma relationnel)")
 class JpaBankStoreTest {
 

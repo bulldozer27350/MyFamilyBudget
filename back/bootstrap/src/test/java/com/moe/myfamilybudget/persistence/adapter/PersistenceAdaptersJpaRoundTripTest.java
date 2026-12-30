@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.moe.myfamilybudget.domain.wealth.model.AssetCategoryModel;
 import com.moe.myfamilybudget.domain.bankpointage.model.BankImportModel;
@@ -86,6 +87,7 @@ import com.moe.myfamilybudget.domain.wealth.port.PatrimoineList;
  * <p>Base H2 dediee, pour ne pas partager d'etat avec les autres contextes de test.
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:db010;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=MONTH")
+@Transactional
 @DisplayName("DB-010 -- Round-trip des adaptateurs contre une base reelle")
 class PersistenceAdaptersJpaRoundTripTest {
 

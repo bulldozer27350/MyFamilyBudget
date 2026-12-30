@@ -86,7 +86,7 @@ class BankImportWriteFailureTest {
     @Test
     @DisplayName("Suppression de la premiere table en echec : l'exception d'origine remonte, rien n'est insere nulle part")
     void firstTableDeleteFailureIsPropagated() {
-        doThrow(DB_DOWN).when(matchingLinkTxRepository).deleteAllInBatch();
+        doThrow(DB_DOWN).when(matchingLinkTxRepository).deleteAllByWorkspaceId(org.mockito.ArgumentMatchers.any());
 
         assertEveryWriteFailsWithoutEvent();
         verify(transactionRepository, never()).saveAll(anyList());
@@ -96,7 +96,7 @@ class BankImportWriteFailureTest {
     @Test
     @DisplayName("Suppression d'une table enfant deja videe, mais une table parent echoue : l'exception remonte, rien n'est insere")
     void laterTableDeleteFailureIsPropagated() {
-        doThrow(DB_DOWN).when(categoryRepository).deleteAllInBatch();
+        doThrow(DB_DOWN).when(categoryRepository).deleteAllByWorkspaceId(org.mockito.ArgumentMatchers.any());
 
         assertEveryWriteFailsWithoutEvent();
         verify(transactionRepository, never()).saveAll(anyList());

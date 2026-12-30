@@ -26,6 +26,13 @@ public class SingleUserWorkspaceTestExtension implements InvocationInterceptor {
     }
 
     @Override
+    public void interceptTestTemplateMethod(Invocation<Void> invocation,
+                                            ReflectiveInvocationContext<Method> invocationContext,
+                                            ExtensionContext extensionContext) throws Throwable {
+        runScoped(invocation, extensionContext);
+    }
+
+    @Override
     public void interceptBeforeEachMethod(Invocation<Void> invocation,
                                           ReflectiveInvocationContext<Method> invocationContext,
                                           ExtensionContext extensionContext) throws Throwable {
