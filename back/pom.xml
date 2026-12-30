@@ -173,6 +173,11 @@
             <name>GitHub Packages myfamilybudget-domain-market</name>
             <url>https://maven.pkg.github.com/bulldozer27350/myfamilybudget-domain-market</url>
         </repository>
+        <repository>
+            <id>domain-identity-packages</id>
+            <name>GitHub Packages myfamilybudget-domain-identity</name>
+            <url>https://maven.pkg.github.com/bulldozer27350/myfamilybudget-domain-identity</url>
+        </repository>
     </repositories>
 
     <dependencyManagement>
