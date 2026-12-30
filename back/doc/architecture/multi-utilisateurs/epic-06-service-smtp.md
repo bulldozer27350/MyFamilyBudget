@@ -41,7 +41,7 @@
 - **Contraintes :** `module-info.java` exporte déjà `com.moe.myfamilybudget.application.port` — aucune dépendance externe ajoutée.
 
 ### TS-06.2 — Module `back/infra-mail`, configuration SMTP, validation fail-fast et adaptateur (US-06.2, US-06.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(mail): crée le module infra-mail avec configuration et adaptateur SMTP`
 - **Fichiers à créer / modifier :**
   - `back/infra-mail/pom.xml` (hérite de `spring-boot-starter-parent` `3.4.2`, même patron que `infra-jpa`, dépend de `application-api`, `spring-boot-starter-mail`, `spring-boot-starter-data-jpa`, `spring-boot-starter-test`/`junit-jupiter` en test).
@@ -91,4 +91,5 @@
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-06 en 5 User Stories (US-06.1 à US-06.5). | `18ab0af0` |
 | 2026-12-30 | Découpage des 5 User Stories en 5 Technical Stories (TS-06.1 à TS-06.5). | `96a75e6f` |
-| 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | commit TS-06.1 |
+| 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | `da4d8466` |
+| 2026-12-30 | TS-06.2 terminée : module `back/infra-mail`, `MailProperties`, `MailConfiguration`, `SmtpEmailSenderAdapter`, `MailStartupValidator` et déclaration BOM/reactor/bootstrap. | commit TS-06.2 |

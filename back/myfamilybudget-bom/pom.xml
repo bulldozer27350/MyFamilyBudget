@@ -219,6 +219,11 @@
             </dependency>
             <dependency>
                 <groupId>com.moe.myfamilybudget</groupId>
+                <artifactId>infra-mail</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.moe.myfamilybudget</groupId>
                 <artifactId>application-api</artifactId>
                 <version>${project.version}</version>
             </dependency>

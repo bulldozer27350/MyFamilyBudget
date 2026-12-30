@@ -173,6 +173,10 @@
             <groupId>com.moe.myfamilybudget</groupId>
             <artifactId>infra-jpa</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.moe.myfamilybudget</groupId>
+            <artifactId>infra-mail</artifactId>
+        </dependency>
 
         <!-- Contrat REST : DTO et interfaces Spring générés depuis openapi.yaml (MAVEN-110) ;
              apporte aussi jackson-databind-nullable et swagger-annotations -->

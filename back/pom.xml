@@ -44,6 +44,7 @@
         <module>myfamilybudget-bom</module>
         <module>api</module>
         <module>infra-jpa</module>
+        <module>infra-mail</module>
         <module>application-api</module>
         <module>application</module>
         <module>web</module>
