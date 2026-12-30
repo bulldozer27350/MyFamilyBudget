@@ -40,8 +40,6 @@ class PostgresRlsIsolationIT {
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    private static final WorkspaceRlsTransactionBinder BINDER = new WorkspaceRlsTransactionBinder();
-
     @BeforeAll
     static void initSchemaAndRole() throws SQLException {
         try (Connection admin = POSTGRES.createConnection("");
@@ -96,11 +94,11 @@ class PostgresRlsIsolationIT {
     void isolatesReadsByWorkspace() throws SQLException {
         try (Connection conn = openAppConnection()) {
             conn.setAutoCommit(false);
-            assertThat(BINDER.bind(conn, WORKSPACE_A)).isTrue();
+            assertThat(WorkspaceRlsTransactionBinder.bind(conn, WORKSPACE_A)).isTrue();
             assertThat(readLabels(conn)).containsExactly("item-a");
             conn.rollback();
 
-            assertThat(BINDER.bind(conn, WORKSPACE_B)).isTrue();
+            assertThat(WorkspaceRlsTransactionBinder.bind(conn, WORKSPACE_B)).isTrue();
             assertThat(readLabels(conn)).containsExactly("item-b");
             conn.rollback();
         }
@@ -111,7 +109,7 @@ class PostgresRlsIsolationIT {
     void rejectsCrossWorkspaceInsert() throws SQLException {
         try (Connection conn = openAppConnection()) {
             conn.setAutoCommit(false);
-            assertThat(BINDER.bind(conn, WORKSPACE_A)).isTrue();
+            assertThat(WorkspaceRlsTransactionBinder.bind(conn, WORKSPACE_A)).isTrue();
 
             assertThatThrownBy(() -> {
                 try (PreparedStatement insert = conn.prepareStatement(

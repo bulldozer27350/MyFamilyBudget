@@ -28,18 +28,15 @@ public class SpringTransactionRunner implements TransactionRunner {
 
     private final TransactionTemplate template;
     private final DataSource dataSource;
-    private final WorkspaceRlsTransactionBinder rlsBinder;
 
     public SpringTransactionRunner(PlatformTransactionManager transactionManager) {
-        this(transactionManager, null, new WorkspaceRlsTransactionBinder());
+        this(transactionManager, null);
     }
 
     public SpringTransactionRunner(PlatformTransactionManager transactionManager,
-                                   DataSource dataSource,
-                                   WorkspaceRlsTransactionBinder rlsBinder) {
+                                   DataSource dataSource) {
         this.template = new TransactionTemplate(transactionManager);
         this.dataSource = dataSource;
-        this.rlsBinder = rlsBinder;
     }
 
     @Override
@@ -51,7 +48,7 @@ public class SpringTransactionRunner implements TransactionRunner {
     }
 
     private void bindWorkspaceGucIfPresent() {
-        if (dataSource == null || rlsBinder == null) {
+        if (dataSource == null) {
             return;
         }
         Optional<UUID> current = WorkspaceContext.currentWorkspaceId();
@@ -60,7 +57,7 @@ public class SpringTransactionRunner implements TransactionRunner {
         }
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try {
-            rlsBinder.bind(connection, current.get());
+            WorkspaceRlsTransactionBinder.bind(connection, current.get());
         } catch (SQLException ex) {
             throw new IllegalStateException("Impossible de propager app.workspace_id dans la transaction", ex);
         } finally {

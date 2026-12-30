@@ -8,7 +8,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import com.moe.myfamilybudget.application.port.SiloMutationLock;
 import com.moe.myfamilybudget.application.port.TransactionRunner;
-import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceRlsTransactionBinder;
 
 /**
  * Câblage des ports {@link TransactionRunner} (SILO-205) et {@link SiloMutationLock} (SILO-206) de l'application ;
@@ -18,15 +17,9 @@ import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceRlsTransactionBinder;
 public class TransactionConfig {
 
     @Bean
-    public WorkspaceRlsTransactionBinder workspaceRlsTransactionBinder() {
-        return new WorkspaceRlsTransactionBinder();
-    }
-
-    @Bean
     public TransactionRunner transactionRunner(PlatformTransactionManager transactionManager,
-                                               DataSource dataSource,
-                                               WorkspaceRlsTransactionBinder rlsBinder) {
-        return new SpringTransactionRunner(transactionManager, dataSource, rlsBinder);
+                                               DataSource dataSource) {
+        return new SpringTransactionRunner(transactionManager, dataSource);
     }
 
     /**
