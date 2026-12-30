@@ -15,6 +15,13 @@ if [ ! -f "$APP_JAR" ]; then
     APP_JAR="$APP_DIR/back/bootstrap/target/bootstrap-1.0.0-SNAPSHOT.jar"
 fi
 
+# DEP-001 : le mode de deploiement est obligatoire cote backend (aucun defaut applicatif).
+# Cette distribution portable est mono-utilisateur par construction : on applique SINGLE_USER
+# par defaut si la variable n'est pas deja positionnee (une valeur existante n'est jamais ecrasee).
+: "${MYFAMILYBUDGET_DEPLOYMENT_MODE:=SINGLE_USER}"
+export MYFAMILYBUDGET_DEPLOYMENT_MODE
+echo "[INFO] Mode de déploiement : $MYFAMILYBUDGET_DEPLOYMENT_MODE"
+
 echo "=================================================================="
 echo "            Lancement de MyFamilyBudget en cours...               "
 echo "=================================================================="

@@ -94,12 +94,18 @@ function kill(proc) {
   } else {
     log('setup', 'Starting Spring Boot backend...');
     const mvnCmd = process.platform === 'win32' ? 'mvn.cmd' : 'mvn';
+    // DEP-001 : le mode de déploiement est obligatoire côté backend (aucun défaut applicatif).
+    // Le harnais e2e n'est pas un déploiement réel : on respecte MYFAMILYBUDGET_DEPLOYMENT_MODE
+    // si déjà présent dans l'environnement (CI, shell local), sinon on retombe sur SINGLE_USER.
+    const deploymentMode = process.env.MYFAMILYBUDGET_DEPLOYMENT_MODE || 'SINGLE_USER';
+    log('setup', 'Mode de déploiement backend : ' + deploymentMode);
     // MAVEN-010 : le serveur dépend désormais du module domain-budget -> lancement depuis le reactor (back/)
     backendProc = spawnProc(
       mvnCmd,
       ['-pl', 'bootstrap', '-am', '-q', 'compile', 'org.springframework.boot:spring-boot-maven-plugin:run'],
       path.join(ROOT, 'back'),
-      'backend'
+      'backend',
+      { MYFAMILYBUDGET_DEPLOYMENT_MODE: deploymentMode }
     );
   }
 

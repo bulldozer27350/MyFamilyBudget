@@ -15,6 +15,12 @@ set "SPLASH_HTML=%APP_DIR%splashscreen.html"
 REM Fallback si execute depuis la racine du code source Maven
 if not exist "%APP_JAR%" set "APP_JAR=%APP_DIR%back\bootstrap\target\bootstrap-1.0.0-SNAPSHOT.jar"
 
+REM DEP-001 : le mode de deploiement est obligatoire cote backend (aucun defaut applicatif).
+REM Cette distribution portable est mono-utilisateur par construction : on applique SINGLE_USER
+REM par defaut si la variable n est pas deja positionnee (une valeur existante n est jamais ecrasee).
+if not defined MYFAMILYBUDGET_DEPLOYMENT_MODE set "MYFAMILYBUDGET_DEPLOYMENT_MODE=SINGLE_USER"
+echo [INFO] Mode de deploiement : %MYFAMILYBUDGET_DEPLOYMENT_MODE%
+
 echo ==================================================================
 echo             Lancement de MyFamilyBudget en cours...
 echo ==================================================================
