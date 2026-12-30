@@ -1,6 +1,6 @@
 # EPIC-03 — Authentification et sécurité du compte
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Socle `identity` terminé (TS-03.1 à TS-03.5, 17/17 tests verts) — couplage web/Spring Security tracé en section 5
 **Dépôt principal :** `myfamilybudget-domain-identity` (`D:\Depots\MyFamilyBudgetApplication\back\identity`, branche `multi_users`)
 **Dépôt secondaire (couplage à suivre) :** `MyFamilyBudget` (`back/web`, `back/bootstrap`)
 **Exigences couvertes :** `AUTH-001` à `AUTH-005`
@@ -22,17 +22,17 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-03.1** | En tant qu'utilisateur, je veux créer un mot de passe conforme à une politique robuste (hashé en `Argon2id` avec préfixe d'algorithme) et me connecter par e-mail / mot de passe avec erreurs non énumérantes et limitation des tentatives répétées. | `AUTH-001` | 🟡 Découpée (TS-03.1, TS-03.2) |
-| **US-03.2** | En tant que nouvel utilisateur, je veux recevoir un lien de validation d'e-mail à usage unique et durée limitée (jeton aléatoire stocké hashé SHA-256) ; un renvoi invalide les anciens jetons et le compte ne devient actif qu'après validation. | `AUTH-002` | 🟡 Découpée (TS-03.1, TS-03.2, TS-03.4) |
-| **US-03.3** | En tant qu'utilisateur, je veux réinitialiser mon mot de passe via un lien à usage unique et durée limitée (sans révéler si l'adresse existe), avec révocation automatique de mes sessions actives après changement. | `AUTH-001`, `AUTH-003` | 🟡 Découpée (TS-03.2, TS-03.3) |
-| **US-03.4** | En tant qu'utilisateur connecté, je veux des sessions opaques stockées hashées (expiration d'inactivité 30 min / absolue 24 h), la déconnexion, la révocation globale de mes autres sessions, et la révocation automatique lors d'un changement de mot de passe ou d'e-mail. | `AUTH-003`, `AUTH-005` | 🟡 Découpée (TS-03.3, TS-03.4) |
-| **US-03.5** | En tant qu'utilisateur, je veux pouvoir activer/désactiver optionnellement une MFA TOTP (RFC 6238) avec 8 codes de récupération à usage unique stockés hashés. | `AUTH-004` | 🟡 Découpée (TS-03.3, TS-03.4) |
-| **US-03.6** | En tant qu'exploitant, je veux un journal d'audit des événements de sécurité (connexion, échec répété, révocation, changement de mot de passe/e-mail, activation/désactivation MFA) sans jamais journaliser de mot de passe, jeton ni secret SMTP. | `AUTH-005` | 🟡 Découpée (TS-03.3, TS-03.4) |
+| **US-03.1** | En tant qu'utilisateur, je veux créer un mot de passe conforme à une politique robuste (hashé en `Argon2id` avec préfixe d'algorithme) et me connecter par e-mail / mot de passe avec erreurs non énumérantes et limitation des tentatives répétées. | `AUTH-001` | ✅ Terminée (TS-03.1, TS-03.2) |
+| **US-03.2** | En tant que nouvel utilisateur, je veux recevoir un lien de validation d'e-mail à usage unique et durée limitée (jeton aléatoire stocké hashé SHA-256) ; un renvoi invalide les anciens jetons et le compte ne devient actif qu'après validation. | `AUTH-002` | ✅ Terminée (TS-03.1, TS-03.2, TS-03.4) |
+| **US-03.3** | En tant qu'utilisateur, je veux réinitialiser mon mot de passe via un lien à usage unique et durée limitée (sans révéler si l'adresse existe), avec révocation automatique de mes sessions actives après changement. | `AUTH-001`, `AUTH-003` | ✅ Terminée (TS-03.2, TS-03.3) |
+| **US-03.4** | En tant qu'utilisateur connecté, je veux des sessions opaques stockées hashées (expiration d'inactivité 30 min / absolue 24 h), la déconnexion, la révocation globale de mes autres sessions, et la révocation automatique lors d'un changement de mot de passe ou d'e-mail. | `AUTH-003`, `AUTH-005` | ✅ Terminée (TS-03.3, TS-03.4) |
+| **US-03.5** | En tant qu'utilisateur, je veux pouvoir activer/désactiver optionnellement une MFA TOTP (RFC 6238) avec 8 codes de récupération à usage unique stockés hashés. | `AUTH-004` | ✅ Terminée (TS-03.3, TS-03.4) |
+| **US-03.6** | En tant qu'exploitant, je veux un journal d'audit des événements de sécurité (connexion, échec répété, révocation, changement de mot de passe/e-mail, activation/désactivation MFA) sans jamais journaliser de mot de passe, jeton ni secret SMTP. | `AUTH-005` | ✅ Terminée (TS-03.3, TS-03.4) |
 
 ## 3. Technical Stories
 
 ### TS-03.1 — Contrats, modèles et ports de sécurité dans `identity-api` (US-03.1 à US-03.6)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute les contrats d'authentification, sessions, MFA et audit`
 - **Modèles & ports (`com.moe.myfamilybudget.domain.identity.api.auth`) :**
@@ -45,7 +45,7 @@
   - Exceptions : `InvalidCredentialsException`, `WeakPasswordException`, `InvalidOrExpiredTokenException`, `AccountNotVerifiedException`, `TooManyLoginAttemptsException`.
 
 ### TS-03.2 — `Argon2id`, politique mot de passe, jetons SHA-256 et anti-brute-force (US-03.1, US-03.2, US-03.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): implémente Argon2id, la politique mot de passe et les jetons à usage unique`
 - **Dépendance :** `org.bouncycastle:bcprov-jdk18on` (version gérée par `myfamilybudget-bom`).
@@ -57,7 +57,7 @@
   - `ActionTokenService` : émission de jeton `EMAIL_VERIFICATION` / `PASSWORD_RESET` (invalide les anciens jetons non consommés du même type pour l'utilisateur), consommation atomique à usage unique avec contrôle d'expiration.
 
 ### TS-03.3 — Sessions opaques, TOTP RFC 6238, codes de récupération et audit (US-03.4, US-03.5, US-03.6)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): implémente les sessions opaques, la MFA TOTP et l'audit de sécurité`
 - **Composants (`identity-core`) :**
@@ -67,7 +67,7 @@
   - `SecurityAuditService` : enregistre chaque événement de sécurité sans jamais stocker de mot de passe, jeton ni secret SMTP.
 
 ### TS-03.4 — Entités JPA, adaptateurs et changelog Liquibase (US-03.2, US-03.4, US-03.5, US-03.6)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute la persistance JPA et Liquibase pour auth/session/MFA/audit`
 - **Tables (préfixe `identity_`) :**
@@ -79,7 +79,7 @@
 - Ajout du `changeSet` `identity-core-3-auth-tables` dans `identity-core.changelog.xml`.
 
 ### TS-03.5 — Suite de tests de sécurité et installation locale (US-03.1 à US-03.6)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `test(identity): couvre Argon2id, tokens, sessions, TOTP et audit`
 - **Tests unitaires :**
@@ -96,7 +96,12 @@
 | Date | Événement | Dépôt / Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-03 en 6 User Stories (US-03.1 à US-03.6). | `MyFamilyBudget` / `30840c70` |
-| 2026-12-30 | Découpage des 6 User Stories en 5 Technical Stories (TS-03.1 à TS-03.5). | `MyFamilyBudget` *(à venir)* |
+| 2026-12-30 | Découpage des 6 User Stories en 5 Technical Stories (TS-03.1 à TS-03.5). | `MyFamilyBudget` / `89667d5e` |
+| 2026-12-30 | TS-03.1 terminée : contrats, modèles, ports et exceptions `auth` dans `identity-api`. | `identity` / `90e18c7` |
+| 2026-12-30 | TS-03.2 terminée : `Argon2PasswordHasher`, `PasswordPolicyValidator`, `OpaqueTokenService`, `LoginRateLimiter`, `ActionTokenService`. | `identity` / `bdb904c` |
+| 2026-12-30 | TS-03.3 terminée : `SessionService`, `TotpService` (RFC 6238), `MfaService`, `SecurityAuditService`. | `identity` / `79420ab` |
+| 2026-12-30 | TS-03.4 terminée : 5 entités JPA + `changeSet` Liquibase `identity-core-3-auth-tables`. | `identity` / `24404a3` |
+| 2026-12-30 | TS-03.5 terminée : 17/17 tests verts dans `identity` (`mvn -o clean install` OK). Socle EPIC-03 clôturé (couplage web/Spring Security suivi en section 5). | `identity` / commit TS-03.5 |
 
 ## 5. Couplage restant à réaliser dans `MyFamilyBudget` (à ne pas oublier !)
 
