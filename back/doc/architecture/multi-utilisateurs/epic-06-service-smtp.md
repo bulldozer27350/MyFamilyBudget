@@ -1,6 +1,6 @@
 # EPIC-06 — Service d'envoi d'e-mails (SMTP)
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-06.1 à TS-06.5 implémentées, 12/12 tests `infra-mail` verts, installé en `.m2` local)
 **Dépôt cible :** `MyFamilyBudget` (branche `multi_users`)
 **Modules :** `back/application-api`, `back/infra-mail`, `back/bootstrap`, `back/myfamilybudget-bom`
 **Exigences couvertes :** `MAIL-001` à `MAIL-005`
@@ -22,11 +22,11 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-06.1** | En tant que développeur d'un silo, je veux disposer d'un port générique d'envoi d'e-mail (`EmailSenderPort` / `EmailMessage`) dans `application-api` pour demander un envoi sans dépendre d'un autre silo (principe D1). | `MAIL-001` | 🟡 Découpée (TS-06.1) |
-| **US-06.2** | En tant qu'exploitant, je veux configurer le serveur SMTP par environnement (`MYFAMILYBUDGET_MAIL_*` / `myfamilybudget.mail.*`), avec validation stricte au démarrage en `MULTI_USER` et rejet des combinaisons incohérentes (`SSL` + `STARTTLS` simultanés), sans jamais exposer les secrets. | `MAIL-001`, `MAIL-002`, `MAIL-003` | 🟡 Découpée (TS-06.2) |
-| **US-06.3** | En tant que système, je veux un adaptateur SMTP dans `back/infra-mail` utilisant Spring Mail / Jakarta Mail, traduisant proprement les erreurs techniques sans divulguer aucun secret. | `MAIL-001`, `MAIL-003` | 🟡 Découpée (TS-06.2) |
-| **US-06.4** | En tant qu'exploitant, je veux une file d'envoi résiliente (`mail_outbox`) avec dépôt transactionnel, dépilement planifié, retries avec backoff exponentiel borné (5 tentatives max) et statut observable. | `MAIL-005` | 🟡 Découpée (TS-06.3) |
-| **US-06.5** | En tant que développeur / exploitant, je veux un diagnostic SMTP non sensible (`Actuator` / `/actuator/info`), les variables documentées dans `.env.example` / Docker Compose, et un test d'intégration SMTP autonome. | `MAIL-003`, `MAIL-004` | 🟡 Découpée (TS-06.4, TS-06.5) |
+| **US-06.1** | En tant que développeur d'un silo, je veux disposer d'un port générique d'envoi d'e-mail (`EmailSenderPort` / `EmailMessage`) dans `application-api` pour demander un envoi sans dépendre d'un autre silo (principe D1). | `MAIL-001` | ✅ Terminée (TS-06.1) |
+| **US-06.2** | En tant qu'exploitant, je veux configurer le serveur SMTP par environnement (`MYFAMILYBUDGET_MAIL_*` / `myfamilybudget.mail.*`), avec validation stricte au démarrage en `MULTI_USER` et rejet des combinaisons incohérentes (`SSL` + `STARTTLS` simultanés), sans jamais exposer les secrets. | `MAIL-001`, `MAIL-002`, `MAIL-003` | ✅ Terminée (TS-06.2) |
+| **US-06.3** | En tant que système, je veux un adaptateur SMTP dans `back/infra-mail` utilisant Spring Mail / Jakarta Mail, traduisant proprement les erreurs techniques sans divulguer aucun secret. | `MAIL-001`, `MAIL-003` | ✅ Terminée (TS-06.2) |
+| **US-06.4** | En tant qu'exploitant, je veux une file d'envoi résiliente (`mail_outbox`) avec dépôt transactionnel, dépilement planifié, retries avec backoff exponentiel borné (5 tentatives max) et statut observable. | `MAIL-005` | ✅ Terminée (TS-06.3) |
+| **US-06.5** | En tant que développeur / exploitant, je veux un diagnostic SMTP non sensible (`Actuator` / `/actuator/info`), les variables documentées dans `.env.example` / Docker Compose, et un test d'intégration SMTP autonome. | `MAIL-003`, `MAIL-004` | ✅ Terminée (TS-06.4, TS-06.5) |
 
 ## 3. Technical Stories
 
@@ -78,7 +78,7 @@
   - `.env.example`, `docker-compose.yml`, `docker-compose.prod.yml` : variables `MYFAMILYBUDGET_MAIL_*` documentées sans secret réel.
 
 ### TS-06.5 — Tests unitaires, outbox et intégration SMTP simulée (US-06.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `test(mail): valide la config SMTP, l'outbox et un serveur SMTP simulé`
 - **Tests (`back/infra-mail/src/test/java`) :**
   - `MailPropertiesTest` : validation `ssl + starttls`, champs manquants, `MULTI_USER` sans mail, absence de `password` dans `toString()`.
@@ -94,4 +94,5 @@
 | 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | `da4d8466` |
 | 2026-12-30 | TS-06.2 terminée : module `back/infra-mail`, `MailProperties`, `MailConfiguration`, `SmtpEmailSenderAdapter`, `MailStartupValidator` et déclaration BOM/reactor/bootstrap. | commit TS-06.2 |
 | 2026-12-30 | TS-06.3 terminée : `mail_outbox` (`MailOutboxEntity`, `JpaEmailOutboxStore`, `MailOutboxDispatcher`) et changelog Liquibase inclus dans `db.changelog-master.xml`. | commit TS-06.3 |
-| 2026-12-30 | TS-06.4 terminée : `MailInfoContributor`, bloc `myfamilybudget.mail.*`, `.env.example` et Docker Compose. | commit TS-06.4 |
+| 2026-12-30 | TS-06.4 terminée : `MailInfoContributor`, bloc `myfamilybudget.mail.*`, `.env.example` et Docker Compose. | `560cc536` |
+| 2026-12-30 | TS-06.5 terminée : `MailPropertiesTest` (6/6), `MailOutboxDispatcherTest` (4/4), `SmtpEmailSenderIntegrationTest` (2/2) et `infra-mail` installé en `.m2`. EPIC-06 clôturée. | commit TS-06.5 |
