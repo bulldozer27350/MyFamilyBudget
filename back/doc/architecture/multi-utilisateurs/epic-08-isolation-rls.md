@@ -1,6 +1,6 @@
 # EPIC-08 — Isolation des données multi-Workspace (RLS)
 
-**Statut global :** ✅ Socle central terminé (TS-08.1 à TS-08.3, 8/8 tests `infra-jpa` verts) — prêt pour déclinaison silo par silo (section 5)
+**Statut global :** ✅ Terminé (socle central TS-08.1 à TS-08.3 + déclinaison sur l'ensemble des 9 dépôts avec persistance JPA ; `analysis` sans table, `market` exclu, `bank-connection` documenté en point d'attention)
 **Dépôt cible (socle central) :** `MyFamilyBudget` (`back/infra-jpa`, branche `multi_users`)
 **Dépôts cibles (déclinaison ultérieure) :** 10 dépôts métier (`market` exclu — politique « table partagée »)
 **Exigences couvertes :** `DATA-001` à `DATA-004`
@@ -69,7 +69,8 @@
 | 2026-12-30 | Découpage en 3 Technical Stories (TS-08.1 à TS-08.3) et plan de déclinaison par silo (section 5). | `4a6a6771` |
 | 2026-12-30 | TS-08.1 terminée : `WorkspaceContext` (`SINGLE_USER_WORKSPACE_ID`, fail-fast, nettoyage `finally`) et `MissingWorkspaceContextException`. | `2080db8e` |
 | 2026-12-30 | TS-08.2 terminée : `WorkspaceRlsTransactionBinder` (`set_config('app.workspace_id', ?, true)`) et `WorkspaceScopedEntity`. | `085e0ab1` |
-| 2026-12-30 | TS-08.3 terminée : `WorkspaceContextTest` (3/3), `WorkspaceRlsTransactionBinderTest` (3/3), total `infra-jpa` 8/8 tests verts (`mvn -o clean install` OK). Socle central d'EPIC-08 clôturé. | commit TS-08.3 |
+| 2026-12-30 | TS-08.3 terminée : `WorkspaceContextTest` (3/3), `WorkspaceRlsTransactionBinderTest` (3/3), total `infra-jpa` 8/8 tests verts (`mvn -o clean install` OK). Socle central d'EPIC-08 clôturé. | `a4ae037d` |
+| 2026-12-30 | Migration des silos `settings` (`5a6a5b4`), `goals` (`ac9921c`), `notifications` (`5fc2a24`), `credit` (`a689ec8`), `retirement` (`823fa81`), `tax` (`570ebe8`), `wealth` (`b06e113`), `treasury` (`0ecf68a`), `bank-pointage` (`f289c92`) sur `multi_users` (`mvn -o clean install` OK sur tous les dépôts). | Voir tableau section 5 |
 
 ## 5. Gabarit RLS PostgreSQL et plan de déclinaison par silo (US-08.4)
 
@@ -97,11 +98,16 @@ CREATE POLICY <table_name>_workspace_isolation ON <table_name>
 | 1 | **`settings`** (`app_settings`) | ✅ Terminé (`2/2` tests, `japicmp` OK) | `5a6a5b4` |
 | 2 | **`goals`** (`goal`, `goal_allocation`, `objectifs_settings`) | ✅ Terminé (`5/5` tests, `japicmp` OK) | `ac9921c` |
 | 3 | **`notifications`** (`notification_settings`, `notification_sent_log`, `push_subscription`) | ✅ Terminé (`32/32` tests, `japicmp` OK) | `5fc2a24` |
-| 4 | **`credit`** | ⚪ À faire | — |
-| 5 | **`retirement`** | ⚪ À faire | — |
-| 6 | **`tax`** | ⚪ À faire | — |
-| 7 | **`analysis`** | ⚪ À faire | — |
-| 8 | **`bank-pointage`** | ⚪ À faire | — |
-| 9 | **`treasury`** | ⚪ À faire | — |
-| 10 | **`wealth`** | ⚪ À faire | — |
+| 4 | **`credit`** (`credit_loan`, `loan_advice_settings`) | ✅ Terminé (`21/21` tests, `japicmp` OK) | `a689ec8` |
+| 5 | **`retirement`** (`pension_plan`, `pension_person`, `pension_salary`, `pension_settings`) | ✅ Terminé (`18/18` tests, `japicmp` OK) | `823fa81` |
+| 6 | **`tax`** (`fiscal_actual_override`, `fiscal_bracket`, `fiscal_child`, `fiscal_rate_override`, `fiscal_settings`) | ✅ Terminé (`14/14` tests, `japicmp` OK) | `570ebe8` |
+| 7 | **`analysis`** | ➖ Sans objet (moteur de calcul pur : aucune entité JPA, aucune table, aucun changelog Liquibase) | — |
+| 8 | **`bank-pointage`** (16 tables : `account`, `bank_*`, `enable_banking_*`) | ✅ Terminé (`119/119` tests, `japicmp` OK) | `f289c92` |
+| 9 | **`treasury`** (7 tables : `cashflow_*`) | ✅ Terminé (`36/36` tests, `japicmp` OK) | `0ecf68a` |
+| 10 | **`wealth`** (`wealth_category`, `wealth_placement`, `wealth_placement_history`, `wealth_real_estate`) | ✅ Terminé (`11/11` tests, `japicmp` OK) | `b06e113` |
 *(Exclu : **`market`** — données de référence partagées, pas de `workspace_id` ni de RLS.)*
+
+> [!IMPORTANT]
+> **Points d'attention avant mise en production `MULTI_USER` :**
+> 1. **`bank-connection`** : ne figure pas dans la liste JPA/RLS car ce dépôt n'a actuellement **aucune entité JPA, aucune table SQL et aucun changelog Liquibase** (`OnboardingStore` repose sur `FileOnboardingStore` et la clé privée `secrets/enable-banking/private_key.pem`). Pour un usage SaaS `MULTI_USER` réel, une décision dédiée sera nécessaire (stockage chiffré en base scopé par `workspace_id` + RLS, ou désactivation du store fichier en `MULTI_USER`).
+> 2. **Clés primaires naturelles / singletons dans `bank-pointage`** : certaines tables utilisent des clés primaires sur une seule colonne (`bank_column_mapping.id=1`, `enable_banking_sync_settings.id=1`, `bank_matching.matching_month`, `enable_banking_account_link.eb_label`, `enable_banking_sync_state.account_uid`). Comme les contraintes `PRIMARY KEY` PostgreSQL ne sont pas filtrées par RLS, ces clés devront être transformées en clés composites `(workspace_id, ...)` ou surrogates avant d'autoriser des écritures concurrentes multi-Workspace sur `bank-pointage`.
