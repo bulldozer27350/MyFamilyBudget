@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.server.internal.testsupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 
 import org.springframework.data.domain.Example;
@@ -27,6 +28,18 @@ public final class InMemoryAccountRepository implements AccountRepository {
     @Override
     public Optional<AccountEntity> findById(String id) {
         return items.stream().filter(e -> e.getId().equals(id)).findFirst();
+    }
+
+    @Override
+    public List<AccountEntity> findAllByWorkspaceId(UUID workspaceId) {
+        return items.stream().filter(e -> workspaceId.equals(e.getWorkspaceId())).toList();
+    }
+
+    @Override
+    public Optional<AccountEntity> findByWorkspaceIdAndId(UUID workspaceId, String id) {
+        return items.stream()
+                .filter(e -> workspaceId.equals(e.getWorkspaceId()) && e.getId().equals(id))
+                .findFirst();
     }
 
     @Override

@@ -27,6 +27,7 @@
     <include file="db/changelog/market-core/market-core.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/identity-core/identity-core.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/infra-mail/infra-mail.changelog.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/bootstrap/bank-connection-consent.changelog.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/persistence/persistence-legacy.changelog.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

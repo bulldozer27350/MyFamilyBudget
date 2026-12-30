@@ -68,6 +68,12 @@ myfamilybudget:
   deployment:
     mode: ${MYFAMILYBUDGET_DEPLOYMENT_MODE:}
 
+  security:
+    # Clé maître AES-256-GCM (Base64 de 32 octets) pour chiffrer les consentements Enable Banking
+    # en base en mode MULTI_USER. Obligatoire en MULTI_USER, jamais stockée en base ni dans Git.
+    encryption-key: ${MFB_ENCRYPTION_KEY:}
+    cookie-secure: ${MYFAMILYBUDGET_COOKIE_SECURE:true}
+
   # Service d'envoi d'e-mails SMTP transverse (MAIL-001 à MAIL-005).
   # Obligatoire en mode MULTI_USER (fail-fast hors profil 'test'). Aucun secret en clair ici.
   mail:

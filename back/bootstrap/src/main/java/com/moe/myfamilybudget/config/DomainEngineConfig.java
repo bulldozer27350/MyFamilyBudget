@@ -14,6 +14,10 @@ import com.moe.myfamilybudget.domain.bankconnection.core.ControlPanelClient;
 import com.moe.myfamilybudget.domain.bankconnection.core.DefaultBankConsentService;
 import com.moe.myfamilybudget.domain.bankconnection.core.DefaultBankOnboardingService;
 import com.moe.myfamilybudget.domain.bankconnection.core.EnableBankingApiClient;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moe.myfamilybudget.bankconnection.AesGcmSecretCipher;
+import com.moe.myfamilybudget.bankconnection.EncryptedDatabaseOnboardingStore;
+import com.moe.myfamilybudget.bankconnection.WorkspaceBankConnectionConsentRepository;
 import com.moe.myfamilybudget.domain.bankconnection.core.FileOnboardingStore;
 import com.moe.myfamilybudget.domain.bankconnection.core.KeyPairService;
 import com.moe.myfamilybudget.domain.bankconnection.port.OnboardingStore;
@@ -228,7 +232,21 @@ public class DomainEngineConfig {
 
     @Bean
     public OnboardingStore onboardingStore(
+            DeploymentProperties deploymentProperties,
+            WorkspaceBankConnectionConsentRepository consentRepository,
+            ObjectMapper objectMapper,
+            @Value("${myfamilybudget.security.encryption-key:}") String encryptionKey,
+            @Value("${myfamilybudget.enable-banking.application-id:}") String applicationId,
+            @Value("${myfamilybudget.enable-banking.private-key-path:}") String privateKeyPath,
             @Value("${myfamilybudget.enable-banking.onboarding-dir:}") String onboardingDir) {
+        if (deploymentProperties.getMode() == DeploymentMode.MULTI_USER) {
+            AesGcmSecretCipher cipher = AesGcmSecretCipher.fromBase64(encryptionKey);
+            Path keyPath = (privateKeyPath != null && !privateKeyPath.isBlank())
+                    ? Path.of(privateKeyPath.trim())
+                    : null;
+            return new EncryptedDatabaseOnboardingStore(
+                    consentRepository, cipher, objectMapper, applicationId, keyPath);
+        }
         Path baseDir = (onboardingDir != null && !onboardingDir.isBlank())
                 ? Path.of(onboardingDir.trim())
                 : Path.of(System.getProperty("user.home"), ".myfamilybudget", "enable-banking");

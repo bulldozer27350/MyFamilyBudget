@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet author="multi-users-bank-connection" id="bank-connection-consent-1">
+        <createTable tableName="workspace_bank_connection_consent">
+            <column autoIncrement="true" name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="workspace_bank_connection_consent_pkey"/>
+            </column>
+            <column name="workspace_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="encrypted_cp_auth" type="TEXT"/>
+            <column name="encrypted_accounts" type="TEXT"/>
+            <column name="encrypted_last_aspsp" type="TEXT"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="workspace_bank_connection_consent"
+                             columnNames="workspace_id"
+                             constraintName="uq_workspace_bank_conn_consent_workspace"/>
+    </changeSet>
+
+    <changeSet author="multi-users-bank-connection" id="bank-connection-consent-2-rls-pg" dbms="postgresql">
+        <sql splitStatements="false">
+            ALTER TABLE workspace_bank_connection_consent ENABLE ROW LEVEL SECURITY;
+            ALTER TABLE workspace_bank_connection_consent FORCE ROW LEVEL SECURITY;
+            DROP POLICY IF EXISTS workspace_isolation_workspace_bank_connection_consent ON workspace_bank_connection_consent;
+            CREATE POLICY workspace_isolation_workspace_bank_connection_consent ON workspace_bank_connection_consent
+                USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+                WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
