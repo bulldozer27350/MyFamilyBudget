@@ -252,6 +252,28 @@
       }
     };
 
+    // EB-09 : renouvellement en un clic. Reprend la dernière banque connue (status.lastAspspName/
+    // lastAspspCountry) sans faire reparcourir la sélection du pays puis de la banque — c'est le même
+    // flux DSP2 que "Connecter et enregistrer pour l'Import" (handleStartConsent), seule l'étape de
+    // sélection manuelle est évitée. La section "Reconnecter ou changer de banque" plus bas reste le
+    // chemin à utiliser pour changer explicitement de banque.
+    const handleRenewConsent = async () => {
+      setBusy(true);
+      setErrorMsg(null);
+      setInfoMsg(null);
+      try {
+        const res = await api.startBankConnectionConsent();
+        if (res && res.url) {
+          window.open(res.url, "_blank", "noopener");
+          setInfoMsg("Authentifiez-vous sur le site de votre banque dans l'onglet ouvert, puis revenez ici.");
+        }
+      } catch (e) {
+        setErrorMsg(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+
     const handleManualSync = async () => {
       setBusy(true);
       setErrorMsg(null);
@@ -383,17 +405,54 @@
               }, "Les comptes se créent dans la vue Import. Créez-y un compte au besoin, puis revenez ici pour l'associer.")
             ),
             status?.consentDaysRemaining != null && /*#__PURE__*/React.createElement("div", {
-              style: {
-                fontSize: 12,
-                marginTop: 4,
-                color: (status.consentExpired || status.consentExpiringSoon) ? "#B3261E" : (C?.inkSoft || "#6B7278"),
-                fontWeight: (status.consentExpired || status.consentExpiringSoon) ? 600 : 400
-              }
-            }, status.consentExpired
-              ? "⚠️ Autorisation DSP2 (90 jours) expirée — veuillez reconnecter votre banque."
-              : status.consentExpiringSoon
-                ? "⚠️ Votre autorisation bancaire expire dans " + status.consentDaysRemaining + " jour(s) — pensez à la renouveler."
-                : "Autorisation DSP2 valide encore " + status.consentDaysRemaining + " jour(s).")
+              style: { marginTop: 6, maxWidth: 360 }
+            },
+              /*#__PURE__*/React.createElement("div", {
+                style: {
+                  fontSize: 12,
+                  color: (status.consentExpired || status.consentExpiringSoon) ? "#B3261E" : (C?.inkSoft || "#6B7278"),
+                  fontWeight: (status.consentExpired || status.consentExpiringSoon) ? 600 : 400
+                }
+              }, status.consentExpired
+                ? "⚠️ Autorisation DSP2 (90 jours) expirée — veuillez renouveler votre connexion bancaire."
+                : status.consentExpiringSoon
+                  ? "⚠️ Votre autorisation bancaire expire dans " + status.consentDaysRemaining + " jour(s) — pensez à la renouveler."
+                  : "Autorisation DSP2 valide encore " + status.consentDaysRemaining + " jour(s)."),
+              // Décompte visuel (EB-09) : repère d'un coup d'œil la proximité de l'échéance des 90
+              // jours, sans avoir à calculer soi-même depuis consentExpiresAt.
+              /*#__PURE__*/React.createElement("div", {
+                style: { height: 5, borderRadius: 3, background: C?.panelAlt || "#EFEAE0", marginTop: 5, overflow: "hidden" }
+              },
+                /*#__PURE__*/React.createElement("div", {
+                  style: {
+                    height: "100%",
+                    width: Math.max(0, Math.min(100, (status.consentDaysRemaining / (status.consentTotalDays || 90)) * 100)) + "%",
+                    background: status.consentExpired
+                      ? "#B3261E"
+                      : status.consentExpiringSoon ? "#C77700" : (C?.pine || "#2F5D50"),
+                    transition: "width 0.3s ease"
+                  }
+                })
+              ),
+              // Renouvellement en un clic : disponible dès qu'une banque a déjà été connectée avec
+              // succès, pour ne pas dépendre d'un retour sur le site Enable Banking ni d'une nouvelle
+              // sélection de banque — le strict minimum qu'impose la réglementation DSP2 (authentification
+              // forte sur le site de la banque elle-même) reste la seule étape externe à MyFamilyBudget.
+              status.lastAspspName && /*#__PURE__*/React.createElement("button", {
+                type: "button",
+                disabled: busy,
+                onClick: handleRenewConsent,
+                style: {
+                  ...btnSmStyle,
+                  marginTop: 7,
+                  padding: "6px 12px",
+                  fontWeight: 600,
+                  background: (status.consentExpired || status.consentExpiringSoon) ? "#B3261E" : (C?.pine || "#2F5D50"),
+                  color: "#fff",
+                  border: "none"
+                }
+              }, "Renouveler le consentement (" + status.lastAspspName + ")")
+            )
           ),
           status?.connected && /*#__PURE__*/React.createElement("button", {
             type: "button",

@@ -1,6 +1,6 @@
 # 30 — Backlog : intégration de la connexion bancaire Enable Banking dans MyFamilyBudget
 
-Statut : 🟢 Implémenté (EB-01 à EB-08) — prêt pour validation manuelle de bout en bout avec une vraie banque.
+Statut : 🟢 Implémenté (EB-01 à EB-09) — prêt pour validation manuelle de bout en bout avec une vraie banque.
 
 Convention d'identifiants : `EB-nn`.
 
@@ -230,6 +230,33 @@ Cible retenue pour EB-06 :
 Aucun endpoint HTTP interne, aucune restriction d'accès réseau à mettre en place : c'était
 nécessaire uniquement pour faire parler deux processus séparés, ce qui ne sera plus le cas.
 
+### 4.5 Renouvellement du consentement en un clic (EB-09)
+
+Le décompte des jours restants (EB-08) montrait déjà l'échéance, mais renouveler le consentement
+obligeait à retraverser la sélection manuelle du pays puis de la banque (étape 3/3 du parcours de
+connexion), alors qu'il s'agit quasi systématiquement de reconduire la **même** banque. Objectif :
+dépendre le moins possible du site Enable Banking lui-même, et gérer le maximum depuis l'IHM MFB —
+sans jamais contourner l'authentification forte sur le site de la banque, seule étape que la
+réglementation DSP2 impose de garder hors de MyFamilyBudget.
+
+Cible retenue :
+
+- `myfamilybudget-domain-bank-connection` conserve, en plus des comptes déjà connectés, la dernière
+  banque (`aspspName`/`aspspCountry`) avec laquelle un consentement a été mené à bien (nouveau
+  fichier local `last-aspsp.json`, même répertoire que les autres fichiers d'onboarding) ; exposée
+  par `BankConsentService#getLastAspsp()`.
+- `startBankConnectionConsent` (`back/web`) accepte un corps de requête sans `aspspName` : dans ce
+  cas, il reprend directement la dernière banque connue au lieu de répondre une erreur de
+  validation. Le parcours de sélection manuelle (étape 3/3) reste disponible tel quel pour changer
+  de banque.
+- Section Settings : un bouton « Renouveler le consentement (<nom de la banque>) » apparaît dès
+  qu'une banque a déjà été connectée avec succès, juste sous le décompte des jours restants (teinté
+  en rouge dès qu'il reste 7 jours ou moins, ou que le consentement a expiré) ; il relance le même
+  flux DSP2 que la connexion initiale (redirection vers la banque, authentification forte), sans
+  jamais faire reparcourir la liste des ~2 700 banques Enable Banking pour une simple reconduction.
+- Le décompte lui-même gagne une barre de progression visuelle (jours restants rapportés aux 90
+  jours de validité), pour un repère immédiat sans calcul mental à partir de `consentExpiresAt`.
+
 ## 5. Backlog
 
 | ID | Patch | Dépôt | Dépend de | Bloque | Statut |
@@ -242,5 +269,6 @@ nécessaire uniquement pour faire parler deux processus séparés, ce qui ne ser
 | EB-06 | Reconfiguration à chaud de `EnableBankingConfig` + écriture `.env`/secrets dans l'installation courante (voir 4.4) | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | EB-04 | — | 🟢 Fait |
 | EB-07 | Réglage de synchronisation (au lancement + périodique réglable), en complément du manuel existant — voir 4.3 | `myfamilybudget-domain-bank-pointage` + `MyFamilyBudget` | — | — | 🟢 Fait |
 | EB-08 | Détection explicite de l'expiration du consentement (90 jours) côté `EnableBankingClient`, + notification avant échéance | `myfamilybudget-domain-bank-pointage` (+ `myfamilybudget-domain-notifications`) | — | — | 🟢 Fait |
+| EB-09 | Renouvellement du consentement en un clic (dernière banque mémorisée, bouton dédié, barre de progression du décompte) — voir 4.5 | `myfamilybudget-domain-bank-connection` + `MyFamilyBudget` | EB-08 | — | 🟢 Fait |
 
 EB-07 et EB-08 sont indépendants du reste et peuvent être traités en parallèle de EB-01 à EB-06.
