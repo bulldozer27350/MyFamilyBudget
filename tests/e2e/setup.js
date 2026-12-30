@@ -99,10 +99,21 @@ function kill(proc) {
     // si déjà présent dans l'environnement (CI, shell local), sinon on retombe sur SINGLE_USER.
     const deploymentMode = process.env.MYFAMILYBUDGET_DEPLOYMENT_MODE || 'SINGLE_USER';
     log('setup', 'Mode de déploiement backend : ' + deploymentMode);
+    // CLSL-001 : spring-boot-devtools (runtime/optional) scinde le classpath en deux
+    // classloaders (base = jars, restart = repertoires de classes du reactor dont infra-jpa).
+    // Les classes empaquetees dans un jar de silo domaine externe (ex. bank-pointage-core,
+    // charge par le classloader base) resolvent alors une COPIE distincte de WorkspaceContext
+    // (charge par le classloader restart), avec son propre ThreadLocal jamais positionne :
+    // MissingWorkspaceContextException au ApplicationReadyEvent bien que tout ait demarre.
+    // Ce harnais e2e est un run unique automatise : le hot-reload de devtools n'y apporte
+    // rien, on le desactive explicitement pour revenir a un classloader unique.
     // MAVEN-010 : le serveur dépend désormais du module domain-budget -> lancement depuis le reactor (back/)
     backendProc = spawnProc(
       mvnCmd,
-      ['-pl', 'bootstrap', '-am', '-q', 'compile', 'org.springframework.boot:spring-boot-maven-plugin:run'],
+      [
+        '-pl', 'bootstrap', '-am', '-q', 'compile', 'org.springframework.boot:spring-boot-maven-plugin:run',
+        '-Dspring-boot.run.jvmArguments=-Dspring.devtools.restart.enabled=false'
+      ],
       path.join(ROOT, 'back'),
       'backend',
       { MYFAMILYBUDGET_DEPLOYMENT_MODE: deploymentMode }
