@@ -68,6 +68,23 @@ myfamilybudget:
   deployment:
     mode: ${MYFAMILYBUDGET_DEPLOYMENT_MODE:}
 
+  # Service d'envoi d'e-mails SMTP transverse (MAIL-001 à MAIL-005).
+  # Obligatoire en mode MULTI_USER (fail-fast hors profil 'test'). Aucun secret en clair ici.
+  mail:
+    enabled: ${MYFAMILYBUDGET_MAIL_ENABLED:false}
+    host: ${MYFAMILYBUDGET_MAIL_HOST:}
+    port: ${MYFAMILYBUDGET_MAIL_PORT:587}
+    username: ${MYFAMILYBUDGET_MAIL_USERNAME:}
+    password: ${MYFAMILYBUDGET_MAIL_PASSWORD:}
+    auth: ${MYFAMILYBUDGET_MAIL_AUTH:true}
+    starttls: ${MYFAMILYBUDGET_MAIL_STARTTLS:true}
+    ssl: ${MYFAMILYBUDGET_MAIL_SSL:false}
+    from: ${MYFAMILYBUDGET_MAIL_FROM:}
+    from-name: ${MYFAMILYBUDGET_MAIL_FROM_NAME:MyFamilyBudget}
+    max-attempts: ${MYFAMILYBUDGET_MAIL_MAX_ATTEMPTS:5}
+    initial-retry-delay: ${MYFAMILYBUDGET_MAIL_INITIAL_RETRY_DELAY:PT1M}
+    dispatch-interval: ${MYFAMILYBUDGET_MAIL_DISPATCH_INTERVAL:PT30S}
+
   # Aide à la saisie des taux : données publiques utilisées comme suggestions (jamais appliquées
   # automatiquement). Le dernier instantané réussi est persisté en base.
   market-data:

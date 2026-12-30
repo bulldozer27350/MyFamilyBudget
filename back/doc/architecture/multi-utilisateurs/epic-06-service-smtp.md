@@ -69,7 +69,7 @@
   - Inclusion dans `back/bootstrap/src/main/resources/db/changelog/db.changelog-master.xml` + dépendance `infra-mail` dans `back/bootstrap/pom.xml`.
 
 ### TS-06.4 — Diagnostic Actuator non sensible, `application.yml`, `.env.example` et Docker Compose (US-06.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `chore(mail): expose le diagnostic SMTP et documente les variables d'environnement`
 - **Fichiers à créer / modifier :**
   - `back/infra-mail/src/main/java/com/moe/myfamilybudget/infra/mail/MailInfoContributor.java` : ajoute dans `/actuator/info` uniquement `mail: { enabled, configured }` (zéro host, username, password).
@@ -94,3 +94,4 @@
 | 2026-12-30 | TS-06.1 terminée : `EmailMessage`, `EmailSendException`, `EmailSenderPort`, `EmailOutboxPort` dans `application-api`. | `da4d8466` |
 | 2026-12-30 | TS-06.2 terminée : module `back/infra-mail`, `MailProperties`, `MailConfiguration`, `SmtpEmailSenderAdapter`, `MailStartupValidator` et déclaration BOM/reactor/bootstrap. | commit TS-06.2 |
 | 2026-12-30 | TS-06.3 terminée : `mail_outbox` (`MailOutboxEntity`, `JpaEmailOutboxStore`, `MailOutboxDispatcher`) et changelog Liquibase inclus dans `db.changelog-master.xml`. | commit TS-06.3 |
+| 2026-12-30 | TS-06.4 terminée : `MailInfoContributor`, bloc `myfamilybudget.mail.*`, `.env.example` et Docker Compose. | commit TS-06.4 |

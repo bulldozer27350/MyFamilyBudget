@@ -32,6 +32,8 @@ spring:
 myfamilybudget:
   deployment:
     mode: SINGLE_USER
+  mail:
+    enabled: false
   browser:
     auto-open: false
   market-data:
