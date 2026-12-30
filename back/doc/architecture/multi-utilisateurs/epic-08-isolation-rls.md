@@ -91,15 +91,17 @@ CREATE POLICY <table_name>_workspace_isolation ON <table_name>
 > - Les contraintes `UNIQUE` et `FK` s'appliquent globalement : inclure `workspace_id` dans les clés uniques métier.
 > - Le GUC `app.workspace_id` n'est **pas** un mécanisme d'authentification : l'identité et l'appartenance sont toujours vérifiées côté backend.
 
-### Ordre de migration recommandé des silos
-1. **`settings`** (le plus simple : 1 table `app_settings`)
-2. **`goals`**
-3. **`notifications`**
-4. **`credit`**
-5. **`retirement`**
-6. **`tax`**
-7. **`analysis`**
-8. **`bank-pointage`**
-9. **`treasury`**
-10. **`wealth`**
+### État de migration des silos
+| # | Silo | Statut | Commit (`multi_users`) |
+|---:|---|---|---|
+| 1 | **`settings`** (`app_settings`) | ✅ Terminé (`2/2` tests, `japicmp` OK) | `5a6a5b4` |
+| 2 | **`goals`** (`goal`, `goal_allocation`, `objectifs_settings`) | ✅ Terminé (`5/5` tests, `japicmp` OK) | `ac9921c` |
+| 3 | **`notifications`** (`notification_settings`, `notification_sent_log`, `push_subscription`) | ✅ Terminé (`32/32` tests, `japicmp` OK) | `5fc2a24` |
+| 4 | **`credit`** | ⚪ À faire | — |
+| 5 | **`retirement`** | ⚪ À faire | — |
+| 6 | **`tax`** | ⚪ À faire | — |
+| 7 | **`analysis`** | ⚪ À faire | — |
+| 8 | **`bank-pointage`** | ⚪ À faire | — |
+| 9 | **`treasury`** | ⚪ À faire | — |
+| 10 | **`wealth`** | ⚪ À faire | — |
 *(Exclu : **`market`** — données de référence partagées, pas de `workspace_id` ni de RLS.)*
