@@ -1,6 +1,6 @@
 # EPIC-08 — Isolation des données multi-Workspace (RLS)
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Socle central terminé (TS-08.1 à TS-08.3, 8/8 tests `infra-jpa` verts) — prêt pour déclinaison silo par silo (section 5)
 **Dépôt cible (socle central) :** `MyFamilyBudget` (`back/infra-jpa`, branche `multi_users`)
 **Dépôts cibles (déclinaison ultérieure) :** 10 dépôts métier (`market` exclu — politique « table partagée »)
 **Exigences couvertes :** `DATA-001` à `DATA-004`
@@ -21,15 +21,15 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-08.1** | En tant que développeur, je veux une abstraction `WorkspaceContext` (`ThreadLocal` nettoyé automatiquement + exécution scopée `runInWorkspace` / `callInWorkspace`) avec fail-fast si absent et constante déterministe `SINGLE_USER_WORKSPACE_ID`. | `DATA-003` | 🟡 Découpée (TS-08.1) |
-| **US-08.2** | En tant que système, je veux un utilitaire `WorkspaceRlsTransactionBinder` initialisant le GUC PostgreSQL `app.workspace_id` en local de transaction (`is_local = true`), inactif proprement sur H2. | `DATA-002`, `DATA-003` | 🟡 Découpée (TS-08.2) |
-| **US-08.3** | En tant que développeur de silo, je veux une classe `@MappedSuperclass` optionnelle (`WorkspaceScopedEntity`) portant `workspace_id` et un gabarit SQL/Liquibase documentant `ENABLE` + `FORCE ROW LEVEL SECURITY` et ses limites (`TRUNCATE`, FK, superuser/`BYPASSRLS`). | `DATA-001`, `DATA-002`, `DATA-004` | 🟡 Découpée (TS-08.2) |
-| **US-08.4** | En tant qu'exploitant / mainteneur, je veux un plan ordonné de déclinaison sur les 10 dépôts métier (hors `market` = table partagée). | `DATA-001`, `DATA-004` | 🟡 Documentée (section 5) |
+| **US-08.1** | En tant que développeur, je veux une abstraction `WorkspaceContext` (`ThreadLocal` nettoyé automatiquement + exécution scopée `runInWorkspace` / `callInWorkspace`) avec fail-fast si absent et constante déterministe `SINGLE_USER_WORKSPACE_ID`. | `DATA-003` | ✅ Terminée (TS-08.1) |
+| **US-08.2** | En tant que système, je veux un utilitaire `WorkspaceRlsTransactionBinder` initialisant le GUC PostgreSQL `app.workspace_id` en local de transaction (`is_local = true`), inactif proprement sur H2. | `DATA-002`, `DATA-003` | ✅ Terminée (TS-08.2) |
+| **US-08.3** | En tant que développeur de silo, je veux une classe `@MappedSuperclass` optionnelle (`WorkspaceScopedEntity`) portant `workspace_id` et un gabarit SQL/Liquibase documentant `ENABLE` + `FORCE ROW LEVEL SECURITY` et ses limites (`TRUNCATE`, FK, superuser/`BYPASSRLS`). | `DATA-001`, `DATA-002`, `DATA-004` | ✅ Terminée (TS-08.2) |
+| **US-08.4** | En tant qu'exploitant / mainteneur, je veux un plan ordonné de déclinaison sur les 10 dépôts métier (hors `market` = table partagée). | `DATA-001`, `DATA-004` | ✅ Documentée (section 5) |
 
 ## 3. Technical Stories (socle central)
 
 ### TS-08.1 — `WorkspaceContext` et `MissingWorkspaceContextException` dans `infra-jpa` (US-08.1)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(workspace): ajoute WorkspaceContext fail-fast dans infra-jpa`
 - **Package :** `com.moe.myfamilybudget.infra.jpa.workspace`
   - `MissingWorkspaceContextException` (runtime exception explicite).
@@ -41,7 +41,7 @@
     - `<T> T callInWorkspace(UUID workspaceId, Callable<T> action)` (idem, propage les exceptions)
 
 ### TS-08.2 — `WorkspaceRlsTransactionBinder` et `WorkspaceScopedEntity` (US-08.2, US-08.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `feat(workspace): ajoute WorkspaceRlsTransactionBinder et WorkspaceScopedEntity`
 - **Package :** `com.moe.myfamilybudget.infra.jpa.workspace`
   - `WorkspaceRlsTransactionBinder` :
@@ -54,7 +54,7 @@
     - `@PrePersist` renseignant automatiquement `workspaceId` depuis `WorkspaceContext.requireCurrentWorkspaceId()` s'il est encore nul.
 
 ### TS-08.3 — Tests unitaires et installation locale `infra-jpa` (US-08.1 à US-08.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Commit prévu :** `test(workspace): couvre WorkspaceContext et WorkspaceRlsTransactionBinder`
 - **Tests (`infra-jpa/src/test/java`) :**
   - `WorkspaceContextTest` : fail-fast si absent, nettoyage en `finally` même en cas d'exception, imbrication de deux Workspaces, constante `SINGLE_USER_WORKSPACE_ID`.
@@ -66,7 +66,10 @@
 | Date | Événement | Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage du socle central d'EPIC-08 en 4 User Stories. | `a2d19a36` |
-| 2026-12-30 | Découpage en 3 Technical Stories (TS-08.1 à TS-08.3) et plan de déclinaison par silo (section 5). | *(à venir)* |
+| 2026-12-30 | Découpage en 3 Technical Stories (TS-08.1 à TS-08.3) et plan de déclinaison par silo (section 5). | `4a6a6771` |
+| 2026-12-30 | TS-08.1 terminée : `WorkspaceContext` (`SINGLE_USER_WORKSPACE_ID`, fail-fast, nettoyage `finally`) et `MissingWorkspaceContextException`. | `2080db8e` |
+| 2026-12-30 | TS-08.2 terminée : `WorkspaceRlsTransactionBinder` (`set_config('app.workspace_id', ?, true)`) et `WorkspaceScopedEntity`. | `085e0ab1` |
+| 2026-12-30 | TS-08.3 terminée : `WorkspaceContextTest` (3/3), `WorkspaceRlsTransactionBinderTest` (3/3), total `infra-jpa` 8/8 tests verts (`mvn -o clean install` OK). Socle central d'EPIC-08 clôturé. | commit TS-08.3 |
 
 ## 5. Gabarit RLS PostgreSQL et plan de déclinaison par silo (US-08.4)
 
