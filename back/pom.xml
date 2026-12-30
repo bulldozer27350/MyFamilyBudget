@@ -103,7 +103,7 @@
         <wealth.version>0.1.0-SNAPSHOT</wealth.version>
         <bank-pointage.version>2.1.0-SNAPSHOT</bank-pointage.version>
         <bank-connection.version>0.2.0-SNAPSHOT</bank-connection.version>
-        <treasury.version>0.1.0</treasury.version>
+        <treasury.version>0.1.1-SNAPSHOT</treasury.version>
         <analysis.version>0.1.0</analysis.version>
         <goals.version>0.1.0-SNAPSHOT</goals.version>
         <identity.version>0.0.1-SNAPSHOT</identity.version>
