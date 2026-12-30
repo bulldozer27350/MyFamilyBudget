@@ -1,6 +1,6 @@
 # EPIC-00 — Création et raccordement du dépôt `myfamilybudget-domain-identity`
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-00.1 à TS-00.4 implémentées)
 **Dépôts cibles :**
 - `myfamilybudget-domain-identity` (`D:\Depots\MyFamilyBudgetApplication\back\identity`)
 - `domains/pom.xml` agrégateur (`D:\Depots\MyFamilyBudgetApplication\back\pom.xml`, hors dépôt Git)
@@ -25,14 +25,14 @@
 
 | ID | User Story | Statut |
 |---|---|---|
-| **US-00.1** | En tant que développeur, je veux initialiser le dépôt `myfamilybudget-domain-identity` avec la structure Maven standard des silos (`domain-identity`, `identity-api`, `identity-core`, `${revision}`, `flatten-maven-plugin`, `japicmp-maven-plugin`, packages `com.moe.myfamilybudget.domain.identity.*`). | 🟡 Découpée (TS-00.1) |
-| **US-00.2** | En tant que mainteneur, je veux doter `myfamilybudget-domain-identity` des fichiers d'outillage et de gouvernance alignés sur les autres silos (`cliff.toml`, `CONTRIBUTING.md`, `README.md`, `CHANGELOG.md`, `release-note.md`, `.github/workflows/ci.yml`, `scripts/suggest-version-bump.py`). | 🟡 Découpée (TS-00.2) |
-| **US-00.3** | En tant que développeur, je veux raccorder `identity` à l'agrégateur local `D:\Depots\MyFamilyBudgetApplication\back\pom.xml` et déclarer `identity-api` / `identity-core` dans `MyFamilyBudget/back/myfamilybudget-bom/pom.xml`. | 🟡 Découpée (TS-00.3, TS-00.4) |
+| **US-00.1** | En tant que développeur, je veux initialiser le dépôt `myfamilybudget-domain-identity` avec la structure Maven standard des silos (`domain-identity`, `identity-api`, `identity-core`, `${revision}`, `flatten-maven-plugin`, `japicmp-maven-plugin`, packages `com.moe.myfamilybudget.domain.identity.*`). | ✅ Terminée (TS-00.1) |
+| **US-00.2** | En tant que mainteneur, je veux doter `myfamilybudget-domain-identity` des fichiers d'outillage et de gouvernance alignés sur les autres silos (`cliff.toml`, `CONTRIBUTING.md`, `README.md`, `CHANGELOG.md`, `release-note.md`, `.github/workflows/ci.yml`, `scripts/suggest-version-bump.py`). | ✅ Terminée (TS-00.2) |
+| **US-00.3** | En tant que développeur, je veux raccorder `identity` à l'agrégateur local `D:\Depots\MyFamilyBudgetApplication\back\pom.xml` et déclarer `identity-api` / `identity-core` dans `MyFamilyBudget/back/myfamilybudget-bom/pom.xml`. | ✅ Terminée (TS-00.3, TS-00.4) |
 
 ## 3. Technical Stories
 
 ### TS-00.1 — Squelette Maven multi-modules dans `myfamilybudget-domain-identity` (US-00.1)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (commit initial sur `main`, puis création de `multi_users`)
 - **Commit prévu :** `chore(identity): initialise la structure Maven du silo`
 - **Fichiers à créer :**
@@ -47,7 +47,7 @@
   - Commit initial propre sur `main`, puis checkout de la branche `multi_users`.
 
 ### TS-00.2 — Outillage, CI et gouvernance du dépôt `myfamilybudget-domain-identity` (US-00.2)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `chore(identity): ajoute la CI, cliff.toml et la documentation de base`
 - **Fichiers à créer (adaptés du gabarit `settings`) :**
@@ -62,12 +62,12 @@
   - Aucune référence résiduelle à `settings` / `Paramètres` dans les fichiers créés.
 
 ### TS-00.3 — Déclaration de `identity` dans l'agrégateur local `domains/pom.xml` (US-00.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Emplacement :** `D:\Depots\MyFamilyBudgetApplication\back\pom.xml` (hors dépôt Git — pas de commit)
 - **Modification :** ajout de `<module>identity</module>` dans `<modules>` (ordre alphabétique entre `goals` et `market`).
 
 ### TS-00.4 — Déclaration de `identity-api` et `identity-core` dans `myfamilybudget-bom` (US-00.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `MyFamilyBudget` (`multi_users`)
 - **Commit prévu :** `build(bom): déclare identity-api et identity-core en 0.0.1-SNAPSHOT`
 - **Fichier à modifier :** `back/myfamilybudget-bom/pom.xml`
@@ -80,4 +80,8 @@
 | Date | Événement | Dépôt / Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-00 en 3 User Stories (US-00.1 à US-00.3). | `MyFamilyBudget` / `78e6389d` |
-| 2026-12-30 | Découpage des 3 User Stories en 4 Technical Stories (TS-00.1 à TS-00.4). | `MyFamilyBudget` *(à venir)* |
+| 2026-12-30 | Découpage des 3 User Stories en 4 Technical Stories (TS-00.1 à TS-00.4). | `MyFamilyBudget` / `9cbc03c2` |
+| 2026-12-30 | TS-00.1 terminée : squelette Maven `domain-identity`, `identity-api`, `identity-core` sur `main`, puis création de `multi_users`. | `identity` / `684ac36` |
+| 2026-12-30 | TS-00.2 terminée : CI GitHub Actions, `cliff.toml`, `CONTRIBUTING.md`, `README.md`, `CHANGELOG.md`, `release-note.md`, `suggest-version-bump.py`. | `identity` / `6b70b4a` |
+| 2026-12-30 | TS-00.3 terminée : `<module>identity</module>` ajouté à `D:\Depots\MyFamilyBudgetApplication\back\pom.xml`. | hors dépôt Git |
+| 2026-12-30 | TS-00.4 terminée : `identity.version` (`0.0.1-SNAPSHOT`), `identity-api` et `identity-core` déclarés dans `myfamilybudget-bom/pom.xml`. | `MyFamilyBudget` / commit TS-00.4 |
