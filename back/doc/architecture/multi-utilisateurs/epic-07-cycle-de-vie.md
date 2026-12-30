@@ -1,6 +1,6 @@
 # EPIC-07 — Suppression, départ et cycle de vie des comptes/Workspaces
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-07.1 à TS-07.4 implémentées, 28/28 tests verts dans `identity`)
 **Dépôt principal :** `myfamilybudget-domain-identity` (`D:\Depots\MyFamilyBudgetApplication\back\identity`, branche `multi_users`)
 **Exigences couvertes :** `DEL-001` à `DEL-004`, `LIFE-001`, `LIFE-002` + conformité **RGPD / CNIL (art. 5.1.e)**
 **Scope Conventional Commits :** `identity`
@@ -21,16 +21,16 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-07.1** | En tant que membre d'un Workspace, je veux demander la suppression du Workspace (délai de grâce de **7 jours**, statut `PENDING_DELETION` + date prévue) et permettre à **tout membre** d'annuler la demande pendant le délai, avec audit et retour des membres à notifier. | `DEL-001`, `DEL-004` | 🟡 Découpée (TS-07.1, TS-07.3) |
-| **US-07.2** | En tant qu'utilisateur, je veux supprimer mon compte ou quitter mon Workspace partagé : si je suis seul membre, le Workspace entre en grâce de 7 jours ; sinon, mon compte et mon association sont supprimés immédiatement sans impacter les autres membres. | `DEL-002`, `DEL-003` | 🟡 Découpée (TS-07.1, TS-07.3) |
-| **US-07.3** | En tant que système, je veux purger définitivement les Workspaces dont le délai de grâce de 7 jours est échu (retournant les `workspaceId` purgés) et libérer les adresses e-mail supprimées. | `DEL-001`, `DEL-002`, `DEL-004` | 🟡 Découpée (TS-07.2, TS-07.3) |
-| **US-07.4** | En tant que système conforme RGPD/CNIL, je veux émettre de façon idempotente les rappels d'inactivité (**4 mois**, **8 mois**, **avertissement final à 23 mois**) et déclencher à **24 mois** la suppression automatique avec délai de grâce de 7 jours (cycle réinitialisé à chaque reconnexion). | `LIFE-001`, RGPD | 🟡 Découpée (TS-07.1, TS-07.3) |
-| **US-07.5** | En tant que système, je veux marquer une adresse e-mail comme non joignable (`UNREACHABLE`) suite à un rebond SMTP sans jamais déclencher de suppression de compte ni de données financières. | `LIFE-002` | 🟡 Découpée (TS-07.1, TS-07.2, TS-07.3) |
+| **US-07.1** | En tant que membre d'un Workspace, je veux demander la suppression du Workspace (délai de grâce de **7 jours**, statut `PENDING_DELETION` + date prévue) et permettre à **tout membre** d'annuler la demande pendant le délai, avec audit et retour des membres à notifier. | `DEL-001`, `DEL-004` | ✅ Terminée (TS-07.1, TS-07.3) |
+| **US-07.2** | En tant qu'utilisateur, je veux supprimer mon compte ou quitter mon Workspace partagé : si je suis seul membre, le Workspace entre en grâce de 7 jours ; sinon, mon compte et mon association sont supprimés immédiatement sans impacter les autres membres. | `DEL-002`, `DEL-003` | ✅ Terminée (TS-07.1, TS-07.3) |
+| **US-07.3** | En tant que système, je veux purger définitivement les Workspaces dont le délai de grâce de 7 jours est échu (retournant les `workspaceId` purgés) et libérer les adresses e-mail supprimées. | `DEL-001`, `DEL-002`, `DEL-004` | ✅ Terminée (TS-07.2, TS-07.3) |
+| **US-07.4** | En tant que système conforme RGPD/CNIL, je veux émettre de façon idempotente les rappels d'inactivité (**4 mois**, **8 mois**, **avertissement final à 23 mois**) et déclencher à **24 mois** la suppression automatique avec délai de grâce de 7 jours (cycle réinitialisé à chaque reconnexion). | `LIFE-001`, RGPD | ✅ Terminée (TS-07.1, TS-07.3) |
+| **US-07.5** | En tant que système, je veux marquer une adresse e-mail comme non joignable (`UNREACHABLE`) suite à un rebond SMTP sans jamais déclencher de suppression de compte ni de données financières. | `LIFE-002` | ✅ Terminée (TS-07.1, TS-07.2, TS-07.3) |
 
 ## 3. Technical Stories
 
 ### TS-07.1 — Contrats, modèles et ports cycle de vie dans `identity-api` (US-07.1 à US-07.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute les contrats de cycle de vie, suppression et RGPD`
 - **Package `com.moe.myfamilybudget.domain.identity.api.lifecycle` :**
@@ -45,7 +45,7 @@
   - Ajout dans `SecurityEventType` : `WORKSPACE_DELETION_REQUESTED`, `WORKSPACE_DELETION_CANCELLED`, `WORKSPACE_PURGED`, `ACCOUNT_DELETED`, `INACTIVITY_REMINDER_DUE`, `INACTIVITY_DELETION_TRIGGERED`, `EMAIL_MARKED_UNREACHABLE`.
 
 ### TS-07.2 — Colonnes cycle de vie JPA & migration Liquibase (US-07.3, US-07.4, US-07.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute les colonnes de cycle de vie et RGPD dans JPA et Liquibase`
 - **Modifications (`identity-core`) :**
@@ -54,7 +54,7 @@
   - `identity-core.changelog.xml` : `changeSet` `identity-core-6-lifecycle-rgpd`.
 
 ### TS-07.3 — Implémentation `DefaultAccountLifecycleService` (US-07.1 à US-07.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): implémente la suppression avec grâce et l'inactivité RGPD`
 - Service pur/testable (ports dédiés en mémoire ou JPA) gérant :
@@ -66,7 +66,7 @@
   - `markEmailUnreachable` (met à jour `UNREACHABLE` sans jamais supprimer).
 
 ### TS-07.4 — Tests unitaires et installation locale Maven (US-07.1 à US-07.5)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `test(identity): couvre la suppression avec grâce, l'inactivité RGPD et les rebonds`
 - **Tests (`DefaultAccountLifecycleServiceTest`) :** demande/annulation suppression Workspace, départ membre partagé vs dernier membre, purge après 7 j, cycle complet RGPD `4m → 8m → 23m → 24m` + idempotence + reset à la reconnexion, `markEmailUnreachable` sans suppression.
@@ -76,7 +76,11 @@
 | Date | Événement | Dépôt / Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-07 en 5 User Stories intégrant la limite RGPD/CNIL de 24 mois d'inactivité. | `MyFamilyBudget` / `9a079f4a` |
-| 2026-12-30 | Découpage des 5 User Stories en 4 Technical Stories (TS-07.1 à TS-07.4). | `MyFamilyBudget` *(à venir)* |
+| 2026-12-30 | Découpage des 5 User Stories en 4 Technical Stories (TS-07.1 à TS-07.4). | `MyFamilyBudget` / `b12b1ea8` |
+| 2026-12-30 | TS-07.1 terminée : package `lifecycle` dans `identity-api` + événements d'audit RGPD/suppression. | `identity` / `55dab68` |
+| 2026-12-30 | TS-07.2 terminée : colonnes cycle de vie/RGPD sur `IdentityUserEntity` et `WorkspaceEntity` + `changeSet` Liquibase `identity-core-6-lifecycle-rgpd`. | `identity` / `b3393e2` |
+| 2026-12-30 | TS-07.3 terminée : `LifecycleStorePort` et `DefaultAccountLifecycleService` (grâce 7 j, purge, RGPD 4m/8m/23m/24m, rebonds SMTP). | `identity` / `dfa901c` |
+| 2026-12-30 | TS-07.4 terminée : `DefaultAccountLifecycleServiceTest` (4/4), total `identity` 28/28 tests verts (`mvn -o clean install` OK). EPIC-07 clôturée. | `identity` / commit TS-07.4 |
 
 ## 5. Couplage restant à réaliser dans `MyFamilyBudget`
 
