@@ -1,6 +1,6 @@
 # EPIC-04 — Sessions exclusives par Workspace
 
-**Statut global :** 🟡 Technical Stories rédigées — prêt pour implémentation
+**Statut global :** ✅ Terminée (TS-04.1 à TS-04.4 implémentées, 21/21 tests verts dans `identity`)
 **Dépôt principal :** `myfamilybudget-domain-identity` (`D:\Depots\MyFamilyBudgetApplication\back\identity`, branche `multi_users`)
 **Exigences couvertes :** `SESS-001`, `SESS-002`
 **Scope Conventional Commits :** `identity`
@@ -20,15 +20,15 @@
 
 | ID | User Story | Exigences couvertes | Statut |
 |---|---|---|---|
-| **US-04.1** | En tant que membre d'un Workspace, je veux pouvoir acquérir la session exclusive de mon Workspace si aucune session active valide ne l'occupe, ou recevoir un refus explicite contenant les métadonnées non sensibles de la session détentrice. | `SESS-001` | 🟡 Découpée (TS-04.1, TS-04.3) |
-| **US-04.2** | En tant que membre d'un Workspace, je veux pouvoir reprendre le contrôle du Workspace avec confirmation explicite (`forceReplace = true`), ce qui révoque l'ancienne session, trace l'événement et retourne l'ancien détenteur afin de pouvoir l'informer. | `SESS-001` | 🟡 Découpée (TS-04.1, TS-04.3) |
-| **US-04.3** | En tant que système, je veux libérer automatiquement le Workspace lorsqu'une session active est révoquée, déconnectée ou expirée (inactivité ou expiration absolue). | `SESS-001` | 🟡 Découpée (TS-04.3) |
-| **US-04.4** | En tant que système, je veux garantir le verrouillage optimiste (`@Version`) sur `UserWorkspaceEntity` et `WorkspaceEntity` afin d'éviter toute corruption concurrente. | `SESS-002` | 🟡 Découpée (TS-04.2) |
+| **US-04.1** | En tant que membre d'un Workspace, je veux pouvoir acquérir la session exclusive de mon Workspace si aucune session active valide ne l'occupe, ou recevoir un refus explicite contenant les métadonnées non sensibles de la session détentrice. | `SESS-001` | ✅ Terminée (TS-04.1, TS-04.3) |
+| **US-04.2** | En tant que membre d'un Workspace, je veux pouvoir reprendre le contrôle du Workspace avec confirmation explicite (`forceReplace = true`), ce qui révoque l'ancienne session, trace l'événement et retourne l'ancien détenteur afin de pouvoir l'informer. | `SESS-001` | ✅ Terminée (TS-04.1, TS-04.3) |
+| **US-04.3** | En tant que système, je veux libérer automatiquement le Workspace lorsqu'une session active est révoquée, déconnectée ou expirée (inactivité ou expiration absolue). | `SESS-001` | ✅ Terminée (TS-04.3) |
+| **US-04.4** | En tant que système, je veux garantir le verrouillage optimiste (`@Version`) sur `UserWorkspaceEntity` et `WorkspaceEntity` afin d'éviter toute corruption concurrente. | `SESS-002` | ✅ Terminée (TS-04.2) |
 
 ## 3. Technical Stories
 
 ### TS-04.1 — Contrats API pour les sessions exclusives par Workspace (US-04.1, US-04.2)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute les contrats de session exclusive par Workspace`
 - **Fichiers à créer / modifier (`identity-api`) :**
@@ -42,7 +42,7 @@
     - record `WorkspaceSessionClaim(UUID workspaceId, UUID sessionId, boolean replacedPrevious, UUID previousUserId, UUID previousSessionId)`.
 
 ### TS-04.2 — Verrouillage optimiste `@Version` et migration Liquibase (US-04.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): ajoute le verrouillage optimiste sur Workspace et UserWorkspace`
 - **Fichiers à modifier (`identity-core`) :**
@@ -51,7 +51,7 @@
   - `identity-core.changelog.xml` : ajout du `changeSet` `identity-core-4-optimistic-locking` ajoutant la colonne `version BIGINT NOT NULL DEFAULT 0` sur `identity_workspace` et `identity_user_workspace`.
 
 ### TS-04.3 — Implémentation `DefaultWorkspaceSessionService` (US-04.1, US-04.2, US-04.3)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `feat(identity): implémente l'exclusivité de session par Workspace`
 - **Fichier à créer (`identity-core`) :** `com.moe.myfamilybudget.domain.identity.core.auth.DefaultWorkspaceSessionService` (`@Transactional` sur les méthodes d'écriture) :
@@ -66,7 +66,7 @@
   - `releaseExpiredSession` vérifie si la session détentrice est expirée/révoquée et la nettoie.
 
 ### TS-04.4 — Tests unitaires et installation locale Maven (US-04.1 à US-04.4)
-- **Statut :** ⚪ À faire
+- **Statut :** ✅ Terminé
 - **Dépôt / branche :** `myfamilybudget-domain-identity` (`multi_users`)
 - **Commit prévu :** `test(identity): couvre les sessions exclusives par Workspace`
 - **Tests (`DefaultWorkspaceSessionServiceTest`) :**
@@ -82,4 +82,8 @@
 | Date | Événement | Dépôt / Commit |
 |---|---|---|
 | 2026-12-30 | Création du document de suivi et découpage d'EPIC-04 en 4 User Stories (US-04.1 à US-04.4). | `MyFamilyBudget` / `d2f2ceb2` |
-| 2026-12-30 | Découpage des 4 User Stories en 4 Technical Stories (TS-04.1 à TS-04.4). | `MyFamilyBudget` *(à venir)* |
+| 2026-12-30 | Découpage des 4 User Stories en 4 Technical Stories (TS-04.1 à TS-04.4). | `MyFamilyBudget` / `3a18c5ef` |
+| 2026-12-30 | TS-04.1 terminée : `WorkspaceSessionService`, `WorkspaceAlreadyLockedException`, événements d'audit et `findById` sur `UserSessionRepositoryPort`. | `identity` / `c392b7b` |
+| 2026-12-30 | TS-04.2 terminée : `@Version` sur `WorkspaceEntity` et `UserWorkspaceEntity` + `changeSet` Liquibase `identity-core-4-optimistic-locking`. | `identity` / `b3119ab` |
+| 2026-12-30 | TS-04.3 terminée : `DefaultWorkspaceSessionService` (libération paresseuse, conflit explicite, reprise confirmée, audit). | `identity` / `4c74e2b` |
+| 2026-12-30 | TS-04.4 terminée : `DefaultWorkspaceSessionServiceTest` (4/4), total `identity` 21/21 tests verts (`mvn -o clean install` OK). EPIC-04 clôturée. | `identity` / commit TS-04.4 |
