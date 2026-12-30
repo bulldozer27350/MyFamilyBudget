@@ -44,13 +44,12 @@ public final class InMemoryWealthRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findAllByOrderByPositionAsc":
+                case "findAllByWorkspaceIdOrderByPositionAsc":
                     return rows.stream().sorted(Comparator.comparingInt(positionExtractor)).toList();
                 case "deleteAll":
-                    if (args == null || args.length == 0) {
-                        rows.clear();
-                        return null;
-                    }
-                    break;
+                case "deleteAllByWorkspaceId":
+                    rows.clear();
+                    return null;
                 case "flush":
                     return null;
                 case "saveAll":

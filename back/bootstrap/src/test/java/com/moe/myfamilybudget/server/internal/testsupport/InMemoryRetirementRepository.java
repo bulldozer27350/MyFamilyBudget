@@ -25,8 +25,10 @@ public final class InMemoryRetirementRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findFirstByOrderByIdAsc":
+                case "findByWorkspaceId":
                     return Optional.ofNullable(holder.get());
                 case "deleteAll":
+                case "deleteAllByWorkspaceId":
                     holder.set(null);
                     return null;
                 case "flush":
@@ -51,8 +53,10 @@ public final class InMemoryRetirementRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findFirstByOrderByIdAsc":
+                case "findByWorkspaceId":
                     return Optional.ofNullable(holder.get());
                 case "deleteAll":
+                case "deleteAllByWorkspaceId":
                     holder.set(null);
                     return null;
                 case "flush":

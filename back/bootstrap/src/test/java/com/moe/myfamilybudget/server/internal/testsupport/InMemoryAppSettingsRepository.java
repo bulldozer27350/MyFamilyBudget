@@ -26,6 +26,7 @@ public final class InMemoryAppSettingsRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findFirstByOrderByIdAsc":
+                case "findByWorkspaceId":
                     return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
                 case "save":
                     AppSettingsEntity entity = (AppSettingsEntity) args[0];
@@ -36,11 +37,9 @@ public final class InMemoryAppSettingsRepository {
                 case "count":
                     return (long) rows.size();
                 case "deleteAll":
-                    if (args == null || args.length == 0) {
-                        rows.clear();
-                        return null;
-                    }
-                    break;
+                case "deleteAllByWorkspaceId":
+                    rows.clear();
+                    return null;
                 case "toString":
                     return "InMemoryAppSettingsRepository" + rows;
                 case "hashCode":

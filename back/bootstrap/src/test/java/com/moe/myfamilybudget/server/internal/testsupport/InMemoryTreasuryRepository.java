@@ -60,8 +60,10 @@ public final class InMemoryTreasuryRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findFirstByOrderByIdAsc":
+                case "findByWorkspaceId":
                     return Optional.ofNullable(holder.get());
                 case "deleteAll":
+                case "deleteAllByWorkspaceId":
                     holder.set(null);
                     return null;
                 case "flush":
@@ -85,13 +87,12 @@ public final class InMemoryTreasuryRepository {
         InvocationHandler handler = (proxy, method, args) -> {
             switch (method.getName()) {
                 case "findAllByOrderByPositionAsc":
+                case "findAllByWorkspaceIdOrderByPositionAsc":
                     return rows.stream().sorted(Comparator.comparingInt(positionExtractor)).toList();
                 case "deleteAll":
-                    if (args == null || args.length == 0) {
-                        rows.clear();
-                        return null;
-                    }
-                    break;
+                case "deleteAllByWorkspaceId":
+                    rows.clear();
+                    return null;
                 case "flush":
                     return null;
                 case "saveAll":
