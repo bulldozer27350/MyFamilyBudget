@@ -62,7 +62,7 @@ public class MultiUserAccountController {
 
     @PostMapping("/auth/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody RegisterRequest request) {
-        EmailAddress email = EmailAddress.of(request.email());
+        EmailAddress email = new EmailAddress(request.email());
         String passwordHash = passwordHasher.hash(request.password());
         RegistrationResult result = registrationService.registerWithNewWorkspace(
                 email, passwordHash, request.workspaceName());

@@ -47,7 +47,7 @@ class SecurityConfigCookieTest {
 
         when(sessionService.validateAndTouch("raw-opaque-token")).thenReturn(Optional.of(
                 new UserSession(sessionId, userId, "hash", now, now, now.plusSeconds(3600), null)));
-        when(membershipRepo.findByUserId(userId)).thenReturn(List.of(
+        when(membershipRepo.findByUserId(userId)).thenReturn(Optional.of(
                 new UserWorkspace(UUID.randomUUID(), userId, workspaceId, sessionId, true, now, now)));
 
         SessionAuthenticationFilter filter = new SessionAuthenticationFilter(sessionService, membershipRepo);
