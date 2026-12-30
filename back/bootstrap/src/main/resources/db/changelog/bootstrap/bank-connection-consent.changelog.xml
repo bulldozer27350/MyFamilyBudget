@@ -13,9 +13,9 @@
             <column name="workspace_id" type="UUID">
                 <constraints nullable="false"/>
             </column>
-            <column name="encrypted_cp_auth" type="TEXT"/>
-            <column name="encrypted_accounts" type="TEXT"/>
-            <column name="encrypted_last_aspsp" type="TEXT"/>
+            <column name="encrypted_cp_auth" type="VARCHAR(1000000)"/>
+            <column name="encrypted_accounts" type="VARCHAR(1000000)"/>
+            <column name="encrypted_last_aspsp" type="VARCHAR(1000000)"/>
             <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
                 <constraints nullable="false"/>
             </column>

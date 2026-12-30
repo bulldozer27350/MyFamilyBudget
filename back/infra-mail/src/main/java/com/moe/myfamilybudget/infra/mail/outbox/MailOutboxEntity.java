@@ -25,7 +25,7 @@ public class MailOutboxEntity {
     @Column(name = "subject", nullable = false, length = 255)
     private String subject;
 
-    @Column(name = "body_text", nullable = false, columnDefinition = "TEXT")
+    @Column(name = "body_text", nullable = false, length = 1_000_000)
     private String bodyText;
 
     @Column(name = "idempotency_key", unique = true, length = 128)

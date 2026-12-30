@@ -26,13 +26,13 @@ public class WorkspaceBankConnectionConsentEntity extends WorkspaceScopedEntity 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "encrypted_cp_auth", columnDefinition = "TEXT")
+    @Column(name = "encrypted_cp_auth", length = 1_000_000)
     private String encryptedCpAuth;
 
-    @Column(name = "encrypted_accounts", columnDefinition = "TEXT")
+    @Column(name = "encrypted_accounts", length = 1_000_000)
     private String encryptedAccounts;
 
-    @Column(name = "encrypted_last_aspsp", columnDefinition = "TEXT")
+    @Column(name = "encrypted_last_aspsp", length = 1_000_000)
     private String encryptedLastAspsp;
 
     @Column(name = "updated_at", nullable = false)

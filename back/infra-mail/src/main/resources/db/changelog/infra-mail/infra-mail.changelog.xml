@@ -19,7 +19,7 @@
             <column name="subject" type="VARCHAR(255)">
                 <constraints nullable="false"/>
             </column>
-            <column name="body_text" type="TEXT">
+            <column name="body_text" type="VARCHAR(1000000)">
                 <constraints nullable="false"/>
             </column>
             <column name="idempotency_key" type="VARCHAR(128)">
