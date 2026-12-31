@@ -23,6 +23,12 @@ on:
   push:
     branches: [main]
     tags: [ 'v*' ]
+  # Declenchement manuel (onglet Actions -> "Run workflow", ou `gh workflow run ci-cd.yml
+  # --ref main`) : utile pour redeployer suite a un correctif publie uniquement dans un
+  # depot silo (ex. myfamilybudget-domain-*), sans commit "a blanc" sur ce depot. Voir
+  # l'option -U plus bas (etape "mvn package") : necessaire pour que ce redeploiement
+  # manuel recupere bien les nouvelles versions -SNAPSHOT, le cache Maven n'etant pas
+  # invalide par un changement survenu dans un depot externe.
   workflow_dispatch: {}
 
 concurrency:
@@ -209,12 +215,20 @@ jobs:
       # (le reactor est deja a froid sur un runner ephemere). Objectif : ne plus jamais recompiler
       # une seconde fois dans build-and-push (voir le jar recupere en artefact plus bas), qui
       # dupliquait integralement ce travail a l'interieur de Docker.
+      #
+      # -U (force update des snapshots/releases) : indispensable sur ce workflow. Le cache Maven
+      # restaure ci-dessus (cache: maven) est cle sur le hash des pom.xml de ce depot ; un
+      # redeploiement declenche manuellement (workflow_dispatch) sans aucune modification cote
+      # MFB restaure donc le MEME cache, potentiellement charge avec d'anciens jars -SNAPSHOT des
+      # depots silos (myfamilybudget-domain-*). Sans -U, Maven peut considerer ces artefacts comme
+      # encore a jour (politique de verification par defaut : une fois par jour) et ne jamais
+      # recontacter GitHub Packages, republiant silencieusement l'ancienne version buguee.
       - name: Backend unit tests + build du jar executable (mvn package)
         env:
           MFB_TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/myfamilybudget
           MFB_TEST_POSTGRES_USER: myfamilybudget
           MFB_TEST_POSTGRES_PASSWORD: myfamilybudget
-        run: mvn -f back/pom.xml -B -pl bootstrap -am package -Dassembly.skipAssembly=true
+        run: mvn -f back/pom.xml -B -U -pl bootstrap -am package -Dassembly.skipAssembly=true
 
       # VT-600 : aucun test obligatoire ne doit etre ignore ou desactive (la variante PostgreSQL
       # de RestartPersistenceTest doit s'etre executee, le service postgres ci-dessus etant present).
