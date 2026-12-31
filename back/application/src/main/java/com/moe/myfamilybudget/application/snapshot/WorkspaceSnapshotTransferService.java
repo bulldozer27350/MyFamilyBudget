@@ -40,7 +40,7 @@ public class WorkspaceSnapshotTransferService {
         WorkspaceSnapshotValidator.validateEnvelope(envelope);
         BudgetDataDto data = envelope.data();
         WorkspaceSnapshotIdRemapper.remapInPlace(data);
-        return snapshotService.importSnapshot(data);
+        return snapshotService.importSnapshotRestoringAccounts(data);
     }
 
     public BudgetDataDto importLegacyPayload(BudgetDataDto legacyBody, boolean confirmReplace) {

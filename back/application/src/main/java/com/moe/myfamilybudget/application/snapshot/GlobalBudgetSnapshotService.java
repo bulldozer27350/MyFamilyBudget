@@ -197,6 +197,53 @@ public class GlobalBudgetSnapshotService {
         });
     }
 
+    /**
+     * Import d'un export venant d'un autre Workspace : recrée d'abord ses comptes courants (que
+     * {@link #importSnapshot} ne crée jamais), dans la même transaction. Un compte de même libellé déjà
+     * présent est réutilisé, pour qu'un second import ne duplique rien.
+     */
+    public BudgetDataDto importSnapshotRestoringAccounts(BudgetDataDto body) {
+        return transactionRunner.inTransaction(() -> {
+            siloMutationLock.lockForCurrentTransaction(ALL_SILOS);
+            restoreAccounts(body.getBankImport());
+            return importSnapshot(body);
+        });
+    }
+
+    private void restoreAccounts(BankImportDto bankImport) {
+        if (bankImport == null || bankImport.getAccounts() == null) {
+            return;
+        }
+        Map<String, Account> existingByLabel = new HashMap<>();
+        accountStore.findAll().forEach(a -> existingByLabel.putIfAbsent(a.label(), a));
+        for (AccountDto dto : bankImport.getAccounts()) {
+            if (dto.getLabel() == null || dto.getLabel().isBlank()) {
+                throw new IllegalArgumentException("Compte sans libellé dans la sauvegarde : " + dto.getId());
+            }
+            String pivotMode = dto.getPivotMode() != null ? dto.getPivotMode().getValue() : null;
+            Account match = existingByLabel.remove(dto.getLabel());
+            if (match == null) {
+                accountStore.restore(new Account(dto.getId(), dto.getLabel(),
+                        dto.getStatus() != null ? dto.getStatus().getValue() : Account.STATUS_ACTIF,
+                        dto.getInitialBalance(), dto.getPivotDate(), pivotMode, dto.getBalanceAtPivotDate()));
+                continue;
+            }
+            accountStore.updateBalanceSettings(match.id(), dto.getInitialBalance(), dto.getPivotDate(),
+                    pivotMode, dto.getBalanceAtPivotDate());
+            if (bankImport.getTransactions() != null) {
+                bankImport.getTransactions().stream()
+                        .filter(t -> dto.getId() != null && dto.getId().equals(t.getAccountId()))
+                        .forEach(t -> t.setAccountId(match.id()));
+            }
+            if (bankImport.getPendingOperations() != null) {
+                bankImport.getPendingOperations().stream()
+                        .filter(o -> dto.getId() != null && dto.getId().equals(o.getAccountId()))
+                        .forEach(o -> o.setAccountId(match.id()));
+            }
+            dto.setId(match.id());
+        }
+    }
+
     /** Réinitialisation du budget complet et des paramètres Objectifs (même transaction). */
     public BudgetDataDto reset() {
         return transactionRunner.inTransaction(() -> {
