@@ -27,6 +27,8 @@ import com.moe.myfamilybudget.domain.identity.api.EmailAddress;
 import com.moe.myfamilybudget.domain.identity.api.IdentityRegistrationService;
 import com.moe.myfamilybudget.domain.identity.api.IdentityRegistrationService.RegistrationResult;
 import com.moe.myfamilybudget.domain.identity.api.auth.PasswordHasherPort;
+import com.moe.myfamilybudget.domain.identity.core.auth.AccountRecoveryService;
+import com.moe.myfamilybudget.domain.identity.core.auth.PasswordPolicyValidator;
 import com.moe.myfamilybudget.domain.identity.core.auth.SessionService;
 
 /**
@@ -46,13 +48,19 @@ public class MultiUserAccountController {
     private final SessionService sessionService;
     private final WorkspaceSnapshotTransferService snapshotTransferService;
     private final boolean cookieSecure;
+    private final AccountRecoveryService recoveryService;
+    private final AccountMailer mailer;
 
     public MultiUserAccountController(
             IdentityRegistrationService registrationService,
             PasswordHasherPort passwordHasher,
             SessionService sessionService,
             WorkspaceSnapshotTransferService snapshotTransferService,
-            @Value("${myfamilybudget.security.cookie-secure:true}") boolean cookieSecure) {
+            @Value("${myfamilybudget.security.cookie-secure:true}") boolean cookieSecure,
+            AccountRecoveryService recoveryService,
+            AccountMailer mailer) {
+        this.recoveryService = recoveryService;
+        this.mailer = mailer;
         this.registrationService = registrationService;
         this.passwordHasher = passwordHasher;
         this.sessionService = sessionService;
@@ -63,9 +71,12 @@ public class MultiUserAccountController {
     @PostMapping("/auth/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody RegisterRequest request) {
         EmailAddress email = new EmailAddress(request.email());
+        PasswordPolicyValidator.validate(request.password());
         String passwordHash = passwordHasher.hash(request.password());
         RegistrationResult result = registrationService.registerWithNewWorkspace(
                 email, passwordHash, request.workspaceName());
+        mailer.sendEmailVerification(email.value(),
+                recoveryService.issueEmailVerification(result.user().id()));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "userId", result.user().id(),
                 "workspaceId", result.workspace().id(),

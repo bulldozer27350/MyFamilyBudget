@@ -2,6 +2,17 @@ package com.moe.myfamilybudget.config;
 
 import java.time.Clock;
 
+import com.moe.myfamilybudget.application.port.EmailOutboxPort;
+import com.moe.myfamilybudget.domain.identity.api.auth.ActionTokenRepositoryPort;
+import com.moe.myfamilybudget.domain.identity.api.auth.MfaRepositoryPort;
+import com.moe.myfamilybudget.domain.identity.core.auth.AccountRecoveryService;
+import com.moe.myfamilybudget.domain.identity.core.auth.ActionTokenService;
+import com.moe.myfamilybudget.domain.identity.core.auth.LoginRateLimiter;
+import com.moe.myfamilybudget.domain.identity.core.auth.LoginService;
+import com.moe.myfamilybudget.domain.identity.core.auth.MfaService;
+import com.moe.myfamilybudget.domain.identity.core.auth.TotpService;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -108,5 +119,50 @@ public class MultiUserIdentityConfig {
                                                            LifecyclePolicy lifecyclePolicy,
                                                            Clock identityClock) {
         return new DefaultAccountLifecycleService(lifecycleStore, auditService, lifecyclePolicy, identityClock);
+    }
+
+    @Bean
+    public MfaService mfaService(MfaRepositoryPort repository,
+                                 OpaqueTokenService tokenService,
+                                 SecurityAuditService auditService,
+                                 Clock identityClock) {
+        return new MfaService(repository, new TotpService(), tokenService, auditService, identityClock);
+    }
+
+    @Bean
+    public LoginService loginService(IdentityUserRepositoryPort users,
+                                     UserWorkspaceRepositoryPort memberships,
+                                     PasswordHasherPort passwordHasher,
+                                     MfaService mfaService,
+                                     SessionService sessionService,
+                                     WorkspaceSessionService workspaceSessionService,
+                                     AccountLifecycleService lifecycleService,
+                                     SecurityAuditService auditService,
+                                     AuthPolicy authPolicy,
+                                     Clock identityClock) {
+        return new LoginService(users, memberships, passwordHasher,
+                new LoginRateLimiter(authPolicy, identityClock), mfaService, sessionService,
+                workspaceSessionService, lifecycleService, auditService, identityClock);
+    }
+
+    @Bean
+    public AccountRecoveryService accountRecoveryService(IdentityUserRepositoryPort users,
+                                                         ActionTokenRepositoryPort tokenRepository,
+                                                         OpaqueTokenService tokenService,
+                                                         PasswordHasherPort passwordHasher,
+                                                         SessionService sessionService,
+                                                         SecurityAuditService auditService,
+                                                         AuthPolicy authPolicy,
+                                                         Clock identityClock) {
+        return new AccountRecoveryService(users,
+                new ActionTokenService(tokenRepository, tokenService, authPolicy, identityClock),
+                passwordHasher, sessionService,
+                new LoginRateLimiter(authPolicy, identityClock), auditService);
+    }
+
+    @Bean
+    public AccountMailer accountMailer(EmailOutboxPort outbox,
+                                       @Value("${myfamilybudget.security.public-url:}") String publicUrl) {
+        return new AccountMailer(outbox, publicUrl);
     }
 }

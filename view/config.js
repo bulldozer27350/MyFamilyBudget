@@ -35,3 +35,34 @@ try {
 } catch (e) {
   // sessionStorage inaccessible : on conserve la valeur par defaut.
 }
+
+// Mode MULTI_USER : ajoute le jeton CSRF aux écritures et renvoie vers la page de connexion
+// quand la session est absente ou expirée. Sans effet en SINGLE_USER (ni cookie XSRF, ni 401).
+(function () {
+  if (typeof window.fetch !== "function") return;
+  var nativeFetch = window.fetch.bind(window);
+
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input);
+    var target = new URL(url, window.location.href);
+    var options = init || {};
+    var method = (options.method || (input && input.method) || "GET").toUpperCase();
+    var sameOrigin = target.origin === window.location.origin;
+    var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+
+    if (sameOrigin && match && method !== "GET" && method !== "HEAD") {
+      var headers = new Headers(options.headers || (input && input.headers) || {});
+      headers.set("X-XSRF-TOKEN", decodeURIComponent(match[1]));
+      options = Object.assign({}, options, { headers: headers });
+    }
+
+    return nativeFetch(input, options).then(function (response) {
+      if (sameOrigin && response.status === 401
+          && target.pathname.indexOf("/auth/") === -1
+          && !/\/login\.html$/.test(window.location.pathname)) {
+        window.location.assign("login.html");
+      }
+      return response;
+    });
+  };
+})();

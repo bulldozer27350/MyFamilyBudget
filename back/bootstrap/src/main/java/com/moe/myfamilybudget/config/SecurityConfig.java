@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.config;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -11,6 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspaceRepositoryPort;
 import com.moe.myfamilybudget.domain.identity.core.auth.SessionService;
@@ -45,24 +47,38 @@ public class SecurityConfig {
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfRepository.setCookieName("XSRF-TOKEN");
 
+        // Nom d'attribut nul : le cookie XSRF-TOKEN est posé à chaque réponse et le front
+        // peut le renvoyer tel quel dans l'en-tête X-XSRF-TOKEN.
+        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
+        csrfHandler.setCsrfRequestAttributeName(null);
+
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
+                        .csrfTokenRequestHandler(csrfHandler)
                         .ignoringRequestMatchers(
                                 "/auth/register",
                                 "/auth/login",
                                 "/auth/verify-email",
+                                "/auth/verify-email/resend",
                                 "/auth/password-reset/**",
                                 "/invitations/accept"))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
+                        // Front statique embarqué : aucune donnée utilisateur, les API restent protégées.
+                        .requestMatchers(HttpMethod.GET,
+                                "/", "/*.html", "/*.js", "/manifest.json",
+                                "/css/**", "/js/**", "/icons/**", "/assets/**", "/videos/**")
+                        .permitAll()
                         .requestMatchers(
+                                "/error",
                                 "/actuator/health",
                                 "/actuator/info",
                                 "/auth/register",
                                 "/auth/login",
                                 "/auth/verify-email",
+                                "/auth/verify-email/resend",
                                 "/auth/password-reset/**",
                                 "/invitations/accept")
                         .permitAll()
