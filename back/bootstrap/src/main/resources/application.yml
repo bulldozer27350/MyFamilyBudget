@@ -23,10 +23,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
   # R-01 (24-backlog-reste-a-faire.md), lot B : Liquibase bascule actif, ddl-auto en validate. Le
   # fichier H2 local (./data/myfamilybudget) doit etre vide/neuf au premier demarrage avec ce patch
   # (reset propre, DA-16 de 23-registre-decisions-actives.md) : Liquibase cree alors le schema depuis
@@ -40,14 +40,11 @@ spring:
       enabled: true
       path: /h2-console
 
+# Aucun niveau DEBUG par défaut : Spring y écrit le corps des requêtes (données bancaires,
+# mots de passe). Pour un diagnostic ponctuel, surcharger localement, jamais en production.
 logging:
   level:
     root: INFO
-    com.moe.myfamilybudget: DEBUG
-    org.springframework.web: DEBUG
-    org.springframework.web.servlet: DEBUG
-    org.springframework.web.servlet.mvc.method.annotation: DEBUG
-    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
 
 management:
   endpoints:

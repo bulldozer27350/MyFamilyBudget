@@ -1,15 +1,13 @@
 package com.moe.myfamilybudget.web.config;
 
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.filter.CommonsRequestLoggingFilter;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Configuration Web MVC : CORS, redirection racine vers index.html, ressources statiques et logging HTTP (R-90, SILO-320).
+ * Configuration Web MVC : CORS, redirection racine vers index.html, ressources statiques (R-90, SILO-320).
  */
 @Configuration
 public class WebCorsConfig implements WebMvcConfigurer {
@@ -45,17 +43,5 @@ public class WebCorsConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
                 .allowedHeaders("*")
                 .allowCredentials(false);
-    }
-
-    @Bean
-    public CommonsRequestLoggingFilter requestLoggingFilter() {
-        CommonsRequestLoggingFilter loggingFilter = new CommonsRequestLoggingFilter();
-        loggingFilter.setIncludeClientInfo(true);
-        loggingFilter.setIncludeQueryString(true);
-        loggingFilter.setIncludePayload(true);
-        loggingFilter.setMaxPayloadLength(10000);
-        loggingFilter.setIncludeHeaders(false);
-        loggingFilter.setAfterMessagePrefix("HTTP REQUEST TRACE : ");
-        return loggingFilter;
     }
 }

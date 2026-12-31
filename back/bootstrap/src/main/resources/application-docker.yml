@@ -19,10 +19,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
   # R-01 (24-backlog-reste-a-faire.md), lot B : Liquibase bascule actif, ddl-auto en validate.
   # ATTENTION DEPLOIEMENT (DA-16 de 23-registre-decisions-actives.md) : la base PostgreSQL de prod
