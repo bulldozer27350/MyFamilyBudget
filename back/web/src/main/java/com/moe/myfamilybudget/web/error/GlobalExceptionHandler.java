@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.moe.myfamilybudget.application.error.DataParsingException;
+import com.moe.myfamilybudget.application.snapshot.InvalidWorkspaceSnapshotException;
 import com.moe.myfamilybudget.domain.treasury.port.UnknownTresorerieFieldException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,6 +66,19 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining("; "));
         LOG.warn("Validation échouée sur {} : {}", request.getRequestURI(), message);
         return badRequest(message.isBlank() ? "Requête invalide." : message, request);
+    }
+
+    /**
+     * Export de Workspace invalide à l'import (MIG-002) : format, version de schéma ou référence
+     * interne cassée. Erreur de requête client sans ambiguïté, détectée avant toute écriture : 400
+     * Bad Request plutôt que le 500 générique (le message, déjà explicite pour l'utilisateur, ne
+     * doit pas être masqué par le filet de sécurité générique).
+     */
+    @ExceptionHandler(InvalidWorkspaceSnapshotException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidWorkspaceSnapshot(InvalidWorkspaceSnapshotException e,
+                                                                            HttpServletRequest request) {
+        LOG.warn("Export de Workspace invalide sur {} : {}", request.getRequestURI(), e.getMessage());
+        return badRequest(e.getMessage(), request);
     }
 
     /**
