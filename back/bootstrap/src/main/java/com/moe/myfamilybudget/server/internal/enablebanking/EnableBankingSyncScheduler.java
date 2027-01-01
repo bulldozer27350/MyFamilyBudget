@@ -122,7 +122,7 @@ public class EnableBankingSyncScheduler {
             log.warn("Consentement Enable Banking expiré : {}", e.getMessage());
             notifyConsentIssue("Connexion bancaire expirée", e.getMessage());
         } catch (EnableBankingException e) {
-            log.error("Échec de la synchronisation Enable Banking planifiée : {}", e.getMessage());
+            log.error("Échec de la synchronisation Enable Banking planifiée : {}", e.getMessage(), e);
         }
     }
 
