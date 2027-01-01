@@ -37,41 +37,56 @@ public class MultiUserAuthExceptionHandler {
 
     @ExceptionHandler(EmailAlreadyInUseException.class)
     public ResponseEntity<Map<String, String>> handle(EmailAlreadyInUseException e) {
+        LOG.debug("Inscription refusée, e-mail déjà utilisé.");
         return error(HttpStatus.CONFLICT, "EMAIL_ALREADY_IN_USE", e);
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ResponseEntity<Map<String, String>> handle(InvalidCredentialsException e) {
+        // Pas de détail (e-mail, raison) : voir LoginService, déjà consigné via SecurityAuditService
+        // (SecurityEventType.LOGIN_FAILURE). Ce WARN sert uniquement de signal de volume pour un
+        // futur tableau de bord (pic d'échecs = tentative de credential stuffing potentielle).
+        LOG.warn("Tentative de connexion refusée : identifiants invalides.");
         return error(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", e);
     }
 
     @ExceptionHandler(MfaRequiredException.class)
     public ResponseEntity<Map<String, String>> handle(MfaRequiredException e) {
+        LOG.debug("Connexion interrompue : second facteur requis.");
         return error(HttpStatus.UNAUTHORIZED, "MFA_REQUIRED", e);
     }
 
     @ExceptionHandler(AccountNotVerifiedException.class)
     public ResponseEntity<Map<String, String>> handle(AccountNotVerifiedException e) {
+        LOG.debug("Connexion refusée : e-mail non vérifié.");
         return error(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED", e);
     }
 
     @ExceptionHandler(TooManyLoginAttemptsException.class)
     public ResponseEntity<Map<String, String>> handle(TooManyLoginAttemptsException e) {
+        // Déjà consigné via SecurityAuditService (SecurityEventType.LOGIN_THROTTLED) : ce WARN
+        // reste le signal le plus direct d'une attaque par force brute en cours.
+        LOG.warn("Connexion refusée : trop de tentatives, compte temporairement verrouillé.");
         return error(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", e);
     }
 
     @ExceptionHandler(WorkspaceAlreadyLockedException.class)
     public ResponseEntity<Map<String, String>> handle(WorkspaceAlreadyLockedException e) {
+        LOG.warn("Connexion refusée : Workspace déjà verrouillé par une autre session active.");
         return error(HttpStatus.CONFLICT, "WORKSPACE_LOCKED", e);
     }
 
     @ExceptionHandler(InvalidOrExpiredTokenException.class)
     public ResponseEntity<Map<String, String>> handle(InvalidOrExpiredTokenException e) {
+        // Vérification d'e-mail, réinitialisation de mot de passe ou invitation : un volume anormal
+        // peut signaler une tentative de réutilisation ou de devinette de jeton.
+        LOG.warn("Jeton invalide ou expiré refusé.");
         return error(HttpStatus.BAD_REQUEST, "INVALID_TOKEN", e);
     }
 
     @ExceptionHandler(WeakPasswordException.class)
     public ResponseEntity<Map<String, String>> handle(WeakPasswordException e) {
+        LOG.debug("Mot de passe refusé : ne respecte pas la politique de robustesse.");
         return error(HttpStatus.BAD_REQUEST, "WEAK_PASSWORD", e);
     }
 
