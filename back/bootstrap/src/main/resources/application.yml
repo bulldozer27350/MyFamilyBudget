@@ -45,6 +45,11 @@ spring:
 logging:
   level:
     root: INFO
+  # requestId (RequestCorrelationFilter) et, en mode MULTI_USER une fois authentifié,
+  # userId/workspaceId (SessionAuthenticationFilter) : permet de relier entre elles, dans les logs
+  # seuls, les lignes produites par une même requête HTTP, sans avoir à interroger la base.
+  pattern:
+    level: "%5p [%X{requestId:-},%X{userId:-},%X{workspaceId:-}]"
 
 management:
   endpoints:

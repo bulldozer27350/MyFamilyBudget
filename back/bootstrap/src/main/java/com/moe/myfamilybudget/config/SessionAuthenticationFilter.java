@@ -11,6 +11,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.MDC;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,6 +33,8 @@ import com.moe.myfamilybudget.infra.jpa.workspace.WorkspaceContext;
 public class SessionAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String SESSION_COOKIE_NAME = "MFB_SESSION";
+    private static final String MDC_USER_ID = "userId";
+    private static final String MDC_WORKSPACE_ID = "workspaceId";
 
     private final SessionService sessionService;
     private final UserWorkspaceRepositoryPort userWorkspaceRepository;
@@ -75,6 +78,12 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
                 principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
         SecurityContextHolder.getContext().setAuthentication(auth);
 
+        // Repris par toutes les lignes de log émises pendant le traitement de cette requête
+        // (voir RequestCorrelationFilter pour le requestId posé en amont) : sans ça, impossible de
+        // relier une erreur applicative à l'utilisateur ou au Workspace concerné depuis les logs
+        // seuls, sans aller chercher en base.
+        MDC.put(MDC_USER_ID, session.userId().toString());
+        MDC.put(MDC_WORKSPACE_ID, workspaceId.toString());
         try {
             WorkspaceContext.callInWorkspace(workspaceId, () -> {
                 filterChain.doFilter(request, response);
@@ -86,6 +95,8 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
             throw new ServletException("Erreur lors de l'exécution dans le Workspace authentifié", ex);
         } finally {
             SecurityContextHolder.clearContext();
+            MDC.remove(MDC_USER_ID);
+            MDC.remove(MDC_WORKSPACE_ID);
         }
     }
 

@@ -41,6 +41,7 @@ public class SecurityConfig {
                     .csrf(AbstractHttpConfigurer::disable)
                     .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                     .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                    .addFilterBefore(new RequestCorrelationFilter(), UsernamePasswordAuthenticationFilter.class)
                     .build();
         }
 
@@ -90,6 +91,11 @@ public class SecurityConfig {
             http.addFilterBefore(
                     new SessionAuthenticationFilter(sessionService, userWorkspaceRepo),
                     UsernamePasswordAuthenticationFilter.class);
+            // Doit s'exécuter avant SessionAuthenticationFilter (anchor enregistré juste au-dessus)
+            // pour que le requestId soit déjà posé en MDC quand celui-ci y ajoute userId/workspaceId.
+            http.addFilterBefore(new RequestCorrelationFilter(), SessionAuthenticationFilter.class);
+        } else {
+            http.addFilterBefore(new RequestCorrelationFilter(), UsernamePasswordAuthenticationFilter.class);
         }
 
         return http.build();
