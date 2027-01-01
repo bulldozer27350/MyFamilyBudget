@@ -3,6 +3,7 @@ package com.moe.myfamilybudget.application.usecase;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Collator;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -88,6 +89,7 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
     private final PatrimoineReader patrimoineReader;
     private final BankReader bankReader;
     private final AccountStore accountStore;
+    private final Clock clock;
 
     public DefaultTreasuryUseCase(
             TresorerieCommandService tresorerieCommandService,
@@ -104,7 +106,8 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
             BudgetReader budgetReader,
             PatrimoineReader patrimoineReader,
             BankReader bankReader,
-            AccountStore accountStore) {
+            AccountStore accountStore,
+            Clock applicationClock) {
         this.tresorerieCommandService = tresorerieCommandService;
         this.calculationService = tresorerieCalculationService;
         this.pointageCalculationService = pointageCalculationService;
@@ -119,13 +122,14 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
         this.patrimoineReader = patrimoineReader;
         this.bankReader = bankReader;
         this.accountStore = accountStore;
+        this.clock = Objects.requireNonNull(applicationClock, "applicationClock");
     }
 
     private TreasuryInputFactory.Sources readSources() {
         var tresorerieSettings = tresorerieSettingsReader.getTresorerieSettings();
         BankImportModel bankImport = bankReader.getBankImport();
         var accountsBalance = AccountBalanceAggregator.consolidate(accountStore.findAll(), bankImport,
-                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now().toString());
+                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now(clock).toString());
         return new TreasuryInputFactory.Sources(
                 retirementSettingsReader.getRetirementSettings(),
                 taxSettingsReader.getTaxSettings(),
@@ -294,7 +298,7 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
             }
         }
 
-        String todayISO = LocalDate.now().toString().substring(0, 7);
+        String todayISO = LocalDate.now(clock).toString().substring(0, 7);
         Map<String, RealAverageModel> result = new HashMap<>();
 
         for (Map.Entry<String, List<MonthEntry>> entry : byLine.entrySet()) {
@@ -334,7 +338,7 @@ public class DefaultTreasuryUseCase implements TreasuryUseCase {
             TreasuryInputFactory.Sources data) {
         Map<String, RealAverageModel> realAverages = computeRealAverages(data);
         BigDecimal inflationRate = data.inflationRate();
-        int currentYear = LocalDate.now().getYear();
+        int currentYear = LocalDate.now(clock).getYear();
 
         List<com.moe.myfamilybudget.domain.treasury.model.TresorerieSuggestionModel> lines = new ArrayList<>();
 

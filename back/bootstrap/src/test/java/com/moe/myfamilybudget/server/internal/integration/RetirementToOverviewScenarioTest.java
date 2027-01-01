@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,6 +50,24 @@ class RetirementToOverviewScenarioTest {
     private static final int FIRST_YEAR = 2026;
     private static final int RETIRE_YEAR = 2054;
     private static final int LAST_YEAR = 2075;
+
+    /**
+     * Ajoute au contexte Spring une horloge {@code @Primary}, figee a l'interieur de
+     * {@link #FIRST_YEAR}, qui prend le pas sur {@code ApplicationClockConfig#applicationClock()} :
+     * plusieurs assertions de ce scenario (par exemple {@code currentKpis}) comparent un KPI calcule
+     * par rapport a l'annee courante a la premiere annee du dataset de reference
+     * ({@code mock-budget.json}). Sans cette fixation, le resultat change silencieusement au
+     * 1er janvier suivant.
+     */
+    @TestConfiguration
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedApplicationClock() {
+            return Clock.fixed(Instant.parse(FIRST_YEAR + "-06-15T00:00:00Z"), ZoneOffset.UTC);
+        }
+    }
 
     @Autowired
     private MockMvc mockMvc;

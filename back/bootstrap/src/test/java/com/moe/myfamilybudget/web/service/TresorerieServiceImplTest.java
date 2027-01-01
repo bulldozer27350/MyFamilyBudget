@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -78,7 +79,8 @@ class TresorerieServiceImplTest {
                 treasuryStore,
                 new PatrimoinePersistenceAdapter(new InMemoryWealthStore().getDelegate(), treasuryStore.getDelegate()),
                 bankStore,
-                Mockito.mock(AccountStore.class));
+                Mockito.mock(AccountStore.class),
+                Clock.systemDefaultZone());
         service = new TresorerieServiceImpl(mapper, treasuryUseCase);
     }
 

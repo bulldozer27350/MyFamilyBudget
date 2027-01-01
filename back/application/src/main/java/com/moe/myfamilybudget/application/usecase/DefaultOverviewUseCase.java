@@ -1,8 +1,10 @@
 package com.moe.myfamilybudget.application.usecase;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -64,6 +66,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
     private final TaxReader taxReader;
     private final BankReader bankReader;
     private final AccountStore accountStore;
+    private final Clock clock;
 
     public DefaultOverviewUseCase(
             OverviewCalculationService calculationService,
@@ -81,7 +84,8 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
             RetirementReader retirementReader,
             TaxReader taxReader,
             BankReader bankReader,
-            AccountStore accountStore) {
+            AccountStore accountStore,
+            Clock applicationClock) {
         this.inputFactory = new OverviewInputFactory(retirementCalculationService, taxCalculationService,
                 patrimoineProjectionService, tresorerieCalculationService);
         this.calculationService = calculationService != null ? calculationService : new OverviewCalculationService();
@@ -96,6 +100,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
         this.taxReader = taxReader;
         this.bankReader = bankReader;
         this.accountStore = accountStore;
+        this.clock = Objects.requireNonNull(applicationClock, "applicationClock");
     }
 
     @Override
@@ -121,7 +126,7 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
         var variableOverrides = budgetReader.getVariableOverrides();
         var bankImport = bankReader.getBankImport();
         var accountsBalance = AccountBalanceAggregator.consolidate(accountStore.findAll(), bankImport,
-                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now().toString());
+                bankReader::findTransactionsByAccount, tresorerieSettings, LocalDate.now(clock).toString());
 
         OverviewInputFactory.Sources sources = new OverviewInputFactory.Sources(
                 new TreasuryInputFactory.Sources(
@@ -135,7 +140,8 @@ public class DefaultOverviewUseCase implements OverviewUseCase {
                         taxRateOverrides, taxActualOverrides, bankImport, accountsBalance.orElse(null)),
                 realEstate);
 
-        OverviewInput input = inputFactory.from(sources, Boolean.TRUE.equals(useConstantEuros));
+        OverviewInput input = inputFactory.from(sources, Boolean.TRUE.equals(useConstantEuros),
+                LocalDate.now(clock).getYear());
         com.moe.myfamilybudget.application.model.OverviewResultModel internalResult =
                 calculationService.computeOverview(input);
 

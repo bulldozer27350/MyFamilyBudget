@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +50,14 @@ import com.moe.myfamilybudget.server.internal.testsupport.RecordingTransactionRu
  */
 class DefaultTreasuryUseCaseTest {
 
+    /**
+     * Horloge figee sur une date a l'interieur de l'annee 2026 (annee de demarrage des lignes
+     * budgetaires de ce test), afin que {@code currentYear} reste stable quel que soit le jour
+     * d'execution du test : sans cela, la croissance annuelle des charges/revenus (taux appliques
+     * a partir de {@code currentYear}) change de valeur au 1er janvier suivant.
+     */
+    private static final Clock FIXED_CLOCK = Clock.fixed(Instant.parse("2026-06-15T00:00:00Z"), ZoneOffset.UTC);
+
     private final InMemoryBankStore bankStore = new InMemoryBankStore();
     private final AccountStore accountStore = Mockito.mock(AccountStore.class);
     private final InMemoryTreasuryStore treasuryStore = new InMemoryTreasuryStore();
@@ -73,7 +84,8 @@ class DefaultTreasuryUseCaseTest {
                 treasuryStore,
                 new PatrimoinePersistenceAdapter(new InMemoryWealthStore().getDelegate(), treasuryStore.getDelegate()),
                 bankStore,
-                accountStore);
+                accountStore,
+                FIXED_CLOCK);
     }
 
     @Test

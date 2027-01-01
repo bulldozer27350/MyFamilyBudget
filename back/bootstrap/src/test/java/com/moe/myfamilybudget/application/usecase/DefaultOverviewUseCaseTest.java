@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +82,8 @@ class DefaultOverviewUseCaseTest {
                 retirementStore,
                 taxStore,
                 bankStore,
-                accountStore);
+                accountStore,
+                Clock.systemDefaultZone());
     }
 
     private void seedBudget(TresorerieSettingsModel tresorerieSettings, List<IncomeModel> incomes,

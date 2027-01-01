@@ -1,5 +1,6 @@
 package com.moe.myfamilybudget.web.service;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -159,7 +160,8 @@ public class OverviewServiceImpl implements OverviewApi {
                         retirementReader,
                         taxReader,
                         bankReader,
-                        accountStore),
+                        accountStore,
+                        Clock.systemDefaultZone()),
                 retirementCalculationService,
                 retirementSettingsReader,
                 taxSettingsReader,
