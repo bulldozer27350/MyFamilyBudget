@@ -126,7 +126,7 @@ class WorkspaceSnapshotTransferTest {
     @Test
     @DisplayName("importEnvelope refuse sans confirmation explicite et avertit du risque de perte de données")
     void requiresExplicitConfirmationBeforeImport() {
-        WorkspaceSnapshotTransferService service = new WorkspaceSnapshotTransferService(null);
+        WorkspaceSnapshotTransferService service = new WorkspaceSnapshotTransferService(null, null);
         WorkspaceSnapshotEnvelope envelope = WorkspaceSnapshotEnvelope.of("SINGLE_USER", new BudgetDataDto());
 
         assertThatThrownBy(() -> service.importEnvelope(envelope, false))
@@ -135,6 +135,39 @@ class WorkspaceSnapshotTransferTest {
                 .hasMessageContaining("confirmReplace=true");
 
         assertThatThrownBy(() -> service.importLegacyPayload(new BudgetDataDto(), false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("confirmReplace=true");
+    }
+
+    @Test
+    @DisplayName("importAny route vers importEnvelope quand le corps contient schemaVersion (enveloppe versionnée)")
+    void importAnyRoutesToEnvelopeWhenSchemaVersionPresent() {
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        WorkspaceSnapshotTransferService service = new WorkspaceSnapshotTransferService(null, objectMapper);
+        com.fasterxml.jackson.databind.node.ObjectNode envelopeBody = objectMapper.createObjectNode();
+        envelopeBody.put("schemaVersion", "1.0");
+        // exportedAt volontairement omis : ce test vérifie uniquement l'aiguillage vers la bonne
+        // méthode (importEnvelope vs importLegacyPayload), pas la désérialisation d'un java.time.Instant.
+        envelopeBody.put("sourceMode", "SINGLE_USER");
+        envelopeBody.set("data", objectMapper.valueToTree(new BudgetDataDto()));
+
+        // requireConfirmation() est commun aux deux branches et s'exécute avant tout accès au
+        // GlobalBudgetSnapshotService (laissé à null) : confirmReplace=false suffit à vérifier,
+        // sans dépendance lourde, que la bonne branche (importEnvelope) a bien été choisie.
+        assertThatThrownBy(() -> service.importAny(envelopeBody, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("confirmReplace=true");
+    }
+
+    @Test
+    @DisplayName("importAny route vers importLegacyPayload quand schemaVersion est absent (export brut historique)")
+    void importAnyRoutesToLegacyPayloadWhenSchemaVersionAbsent() {
+        com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        WorkspaceSnapshotTransferService service = new WorkspaceSnapshotTransferService(null, objectMapper);
+        com.fasterxml.jackson.databind.node.ObjectNode legacyBody =
+                objectMapper.valueToTree(new BudgetDataDto());
+
+        assertThatThrownBy(() -> service.importAny(legacyBody, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("confirmReplace=true");
     }

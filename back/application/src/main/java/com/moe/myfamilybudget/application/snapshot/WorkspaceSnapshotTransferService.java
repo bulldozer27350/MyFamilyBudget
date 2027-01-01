@@ -2,6 +2,8 @@ package com.moe.myfamilybudget.application.snapshot;
 
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moe.myfamilybudget.api.model.BudgetDataDto;
 
 /**
@@ -26,9 +28,11 @@ public class WorkspaceSnapshotTransferService {
                     + "avec confirmReplace=true après avoir effectué une sauvegarde.";
 
     private final GlobalBudgetSnapshotService snapshotService;
+    private final ObjectMapper objectMapper;
 
-    public WorkspaceSnapshotTransferService(GlobalBudgetSnapshotService snapshotService) {
+    public WorkspaceSnapshotTransferService(GlobalBudgetSnapshotService snapshotService, ObjectMapper objectMapper) {
         this.snapshotService = snapshotService;
+        this.objectMapper = objectMapper;
     }
 
     public WorkspaceSnapshotEnvelope exportEnvelope(String sourceMode) {
@@ -48,6 +52,32 @@ public class WorkspaceSnapshotTransferService {
         WorkspaceSnapshotValidator.validateReferences(legacyBody);
         WorkspaceSnapshotIdRemapper.remapInPlace(legacyBody);
         return snapshotService.importSnapshot(legacyBody);
+    }
+
+    /**
+     * Point d'entrée unique de {@code POST /workspaces/snapshot/import}, tolérant aux deux formats
+     * de fichier qu'un utilisateur peut légitimement présenter (MIG-003) :
+     * <ul>
+     *   <li>l'enveloppe versionnée {@link WorkspaceSnapshotEnvelope} ({@code schemaVersion}/
+     *       {@code exportedAt}/{@code sourceMode}/{@code data}), produite par
+     *       {@code GET /workspaces/snapshot/export} ;</li>
+     *   <li>un export {@link BudgetDataDto} brut, non enveloppé, tel que produit historiquement par
+     *       {@code GET /budget} (SILO-319) et déjà détenu par des utilisateurs existants.</li>
+     * </ul>
+     * La présence du champ {@code schemaVersion} détermine le format : ce champ n'existe dans
+     * aucune des propriétés de {@link BudgetDataDto}, sa présence désigne donc sans ambiguïté
+     * l'enveloppe versionnée.
+     *
+     * @param body corps de la requête, encore non typé à ce stade
+     * @param confirmReplace confirmation explicite du remplacement (voir {@link #REPLACE_WARNING_MESSAGE})
+     */
+    public BudgetDataDto importAny(JsonNode body, boolean confirmReplace) {
+        if (body != null && body.hasNonNull("schemaVersion")) {
+            WorkspaceSnapshotEnvelope envelope = objectMapper.convertValue(body, WorkspaceSnapshotEnvelope.class);
+            return importEnvelope(envelope, confirmReplace);
+        }
+        BudgetDataDto legacyBody = body == null ? null : objectMapper.convertValue(body, BudgetDataDto.class);
+        return importLegacyPayload(legacyBody, confirmReplace);
     }
 
     private static void requireConfirmation(boolean confirmReplace) {

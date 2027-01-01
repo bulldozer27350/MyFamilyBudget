@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.moe.myfamilybudget.api.model.BudgetDataDto;
 import com.moe.myfamilybudget.application.snapshot.WorkspaceSnapshotEnvelope;
 import com.moe.myfamilybudget.application.snapshot.WorkspaceSnapshotTransferService;
@@ -119,9 +120,9 @@ public class MultiUserAccountController {
 
     @PostMapping("/workspaces/snapshot/import")
     public BudgetDataDto importSnapshot(
-            @RequestBody WorkspaceSnapshotEnvelope envelope,
+            @RequestBody JsonNode body,
             @RequestParam(name = "confirmReplace", defaultValue = "false") boolean confirmReplace) {
-        return snapshotTransferService.importEnvelope(envelope, confirmReplace);
+        return snapshotTransferService.importAny(body, confirmReplace);
     }
 
     private static String extractCookie(HttpServletRequest request, String name) {
