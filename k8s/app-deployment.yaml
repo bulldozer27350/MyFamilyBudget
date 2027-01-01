@@ -63,21 +63,22 @@ spec:
                 secretKeyRef:
                   name: myfamilybudget-db-credentials
                   key: password
-          # /myfamilybudget/heartbeat existe deja (HeartbeatController) et
-          # ne repond "UP" qu'une fois le contexte Spring pret - dont le
-          # cache PersistenceManager charge au @PostConstruct. Reutilise
-          # tel quel comme signal de disponibilite, pas besoin d'ajouter
-          # Spring Boot Actuator pour ce POC.
+          # /myfamilybudget/heartbeat (HeartbeatController) renvoie "UP" en dur, sans verifier l'etat
+          # reel de l'application (connexion a la base notamment) : un pod avec une base injoignable
+          # passerait quand meme Ready et recevrait du trafic. Spring Boot Actuator est desormais
+          # present (observabilite) : on s'appuie sur /actuator/health, qui agrege l'indicateur "db"
+          # fourni automatiquement des que le starter actuator est present (permitAll en MULTI_USER,
+          # voir SecurityConfig), a la place de ce heartbeat de facade.
           readinessProbe:
             httpGet:
-              path: /myfamilybudget/heartbeat
+              path: /myfamilybudget/actuator/health
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
             httpGet:
-              path: /myfamilybudget/heartbeat
+              path: /myfamilybudget/actuator/health
               port: 8080
             initialDelaySeconds: 30
             periodSeconds: 15

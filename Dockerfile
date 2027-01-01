@@ -27,7 +27,11 @@ ENV SPRING_PROFILES_ACTIVE=docker
 
 EXPOSE 8080
 
+# /myfamilybudget/index.html ne verifie que la servlet statique, pas l'etat reel de l'application
+# (connexion a la base notamment). /actuator/health (Spring Boot Actuator) agrege l'indicateur "db"
+# fourni automatiquement des que le starter actuator est present, et reste accessible sans
+# authentification (voir SecurityConfig).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
-    CMD wget -qO- http://localhost:8080/myfamilybudget/index.html >/dev/null 2>&1 || exit 1
+    CMD wget -qO- http://localhost:8080/myfamilybudget/actuator/health >/dev/null 2>&1 || exit 1
 
 ENTRYPOINT ["java", "-Xms64m", "-Xmx512m", "-jar", "/app/app.jar"]
