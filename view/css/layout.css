@@ -427,3 +427,12 @@
 .app-sidebar.collapsed .sidebar-btn-secondary {
   gap: 0;
 }
+/* Bloc utilisateur en pied de menu (mode multi-utilisateurs). */
+.user-menu { display: flex; flex-direction: column; gap: 6px; }
+.user-menu-list { display: flex; flex-direction: column; background: var(--color-navy-dark); border-radius: var(--radius-md); padding: 4px; }
+.user-menu-item, .user-menu-trigger { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; font: inherit; font-size: 12.5px; color: #fff; background: transparent; border: 0; border-radius: var(--radius-md); cursor: pointer; text-align: left; }
+.user-menu-item:hover, .user-menu-trigger:hover { background: var(--color-navy-light); }
+.user-menu-trigger { border: 1px solid var(--color-navy-light); }
+.user-menu-avatar { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-pine); font-weight: 700; }
+.app-sidebar.collapsed .user-menu-trigger { justify-content: center; padding: 6px 0; }
+.app-sidebar.collapsed .user-menu-item { font-size: 10px; padding: 6px 2px; justify-content: center; text-align: center; }

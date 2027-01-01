@@ -323,6 +323,7 @@
       });
     };
     const importRef = useRef(null);
+    const multiUser = !!(exports.UserMenu && exports.isMultiUser());
     const openHelp = (sectionKey = currentSection, badgeId = null) => {
       setHelpState({
         isOpen: true,
@@ -529,6 +530,13 @@
     React.createElement("div", {
       className: "sidebar-status"
     }, status), 
+    multiUser
+      ? React.createElement(exports.UserMenu, {
+          onExport: exportJSON,
+          onImport: () => importRef.current && importRef.current.click(),
+          onReset: () => setConfirmResetOpen(true)
+        })
+      : React.createElement(React.Fragment, null,
     React.createElement("button", {
       type: "button",
       onClick: exportJSON,
@@ -551,15 +559,6 @@
     }, Icon("download")), React.createElement("span", {
       className: "sidebar-btn-label"
     }, "Importer (JSON)")),
-    React.createElement("input", {
-      type: "file",
-      accept: "application/json",
-      ref: importRef,
-      onChange: handleFileChange,
-      style: {
-        display: "none"
-      }
-    }), 
     React.createElement("button", {
       type: "button",
       onClick: () => setConfirmResetOpen(true),
@@ -570,7 +569,17 @@
       className: "sidebar-btn-icon"
     }, Icon("refresh")), React.createElement("span", {
       className: "sidebar-btn-label"
-    }, "Réinitialiser")), buildInfo && React.createElement("div", {
+    }, "Réinitialiser"))),
+    React.createElement("input", {
+      type: "file",
+      accept: "application/json",
+      ref: importRef,
+      onChange: handleFileChange,
+      style: {
+        display: "none"
+      }
+    }), 
+    buildInfo && React.createElement("div", {
       className: "sidebar-build-version",
       title: `Construit le ${buildInfo.builtAt || "?"}`,
       style: {

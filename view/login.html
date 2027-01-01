@@ -5,231 +5,110 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="icons/favicon.ico" sizes="any">
   <title>Connexion - Livre de comptes</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #F6F3EC; color: #232A2E; margin: 0; padding: 24px; }
-    main { max-width: 380px; margin: 0 auto; }
-    section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-    h2 { margin: 0 0 12px; font-size: 1.1rem; }
-    input, button { box-sizing: border-box; width: 100%; padding: 10px; margin-bottom: 10px; font: inherit; border-radius: 8px; border: 1px solid #c9c4b8; }
-    button { background: #2F5D50; color: #fff; border: 0; cursor: pointer; }
-    a { color: #2F5D50; }
-    [hidden] { display: none; }
-    #message { font-weight: 600; white-space: pre-wrap; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/login.css">
   <script src="config.js"></script>
 </head>
 <body>
+<header class="top">
+  <img src="icons/favicon-192.png" alt="">
+  <strong>MyFamilyBudget</strong>
+  <a class="cta small" href="#connexion">Se connecter</a>
+</header>
+
+<div class="hero">
+  <img src="icons/app-splash-logo.png" alt="MyFamilyBudget, budget et patrimoine familial">
+  <div>
+    <h1>Le livre de comptes de votre famille</h1>
+    <p>Suivez le réel, préparez l’avenir et partagez une même vision du budget à la maison.</p>
+    <a class="cta" href="#connexion">Se connecter</a>
+    <a class="cta ghost" href="#connexion" data-show="register">Créer un compte</a>
+  </div>
+</div>
+
 <main>
-  <h1>Livre de comptes</h1>
-  <p id="message" role="status"></p>
+  <article class="feature">
+    <div>
+      <h2>Une vue d’ensemble, jusqu’à la retraite</h2>
+      <p>Trésorerie, placements et crédits réunis sur une même courbe, avec trois scénarios de rendement.</p>
+    </div>
+    <img src="assets/showcase/overview.jpg" alt="Écran Vue d’ensemble (données fictives)" width="1280" height="800" loading="lazy">
+  </article>
+  <article class="feature">
+    <div>
+      <h2>Vos flux, mois après mois</h2>
+      <p>Revenus, charges et dépenses ponctuelles projetés pour anticiper les périodes tendues.</p>
+    </div>
+    <img src="assets/showcase/cashflow.jpg" alt="Écran Trésorerie (données fictives)" width="1280" height="800" loading="lazy">
+  </article>
+  <article class="feature">
+    <div>
+      <h2>Votre patrimoine en clair</h2>
+      <p>Épargne, immobilier et objectifs : voyez où vous en êtes et ce qu’il reste à parcourir.</p>
+    </div>
+    <img src="assets/showcase/patrimoine.jpg" alt="Écran Patrimoine (données fictives)" width="1280" height="800" loading="lazy">
+  </article>
+  <p class="note">Captures réalisées avec des données fictives.</p>
 
-  <section id="login">
-    <h2>Connexion</h2>
-    <form>
-      <input name="email" type="email" placeholder="Adresse e-mail" autocomplete="username" required>
-      <input name="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
-      <input name="mfaCode" placeholder="Code de double authentification" autocomplete="one-time-code" hidden>
-      <button>Se connecter</button>
-    </form>
-    <a href="#" data-show="register">Créer un compte</a> ·
-    <a href="#" data-show="forgot">Mot de passe oublié</a> ·
-    <a href="#" data-show="resend">Renvoyer la validation</a>
-  </section>
+  <div id="connexion" class="card">
+    <p id="message" role="status"></p>
 
-  <section id="register" hidden>
-    <h2>Créer un compte</h2>
-    <form>
-      <input name="workspaceName" placeholder="Nom de la famille" required>
-      <input name="email" type="email" placeholder="Adresse e-mail" required>
-      <input name="password" type="password" placeholder="Mot de passe (12 caractères min.)" autocomplete="new-password" required>
-      <button>Créer</button>
-    </form>
-    <a href="#" data-show="login">Retour</a>
-  </section>
+    <section id="login">
+      <h2>Connexion</h2>
+      <form>
+        <input name="email" type="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" autocomplete="username" required>
+        <input name="password" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password" required>
+        <input name="mfaCode" placeholder="Code de double authentification" aria-label="Code de double authentification" autocomplete="one-time-code" hidden>
+        <button>Se connecter</button>
+      </form>
+      <div class="links">
+        <a href="#" data-show="register">Créer un compte</a>
+        <a href="#" data-show="forgot">Mot de passe oublié</a>
+        <a href="#" data-show="resend">Renvoyer la validation</a>
+      </div>
+    </section>
 
-  <section id="forgot" hidden>
-    <h2>Mot de passe oublié</h2>
-    <form><input name="email" type="email" placeholder="Adresse e-mail" required><button>Envoyer le lien</button></form>
-    <a href="#" data-show="login">Retour</a>
-  </section>
+    <section id="register" hidden>
+      <h2>Créer un compte</h2>
+      <form>
+        <input name="workspaceName" placeholder="Nom de la famille" aria-label="Nom de la famille" required>
+        <input name="email" type="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required>
+        <input name="password" type="password" placeholder="Mot de passe (12 caractères min.)" aria-label="Mot de passe" autocomplete="new-password" required>
+        <button>Créer</button>
+      </form>
+      <div class="links"><a href="#" data-show="login">Retour</a></div>
+    </section>
 
-  <section id="resend" hidden>
-    <h2>Renvoyer l’e-mail de validation</h2>
-    <form><input name="email" type="email" placeholder="Adresse e-mail" required><button>Envoyer</button></form>
-    <a href="#" data-show="login">Retour</a>
-  </section>
+    <section id="invite" hidden>
+      <h2>Rejoindre une famille</h2>
+      <p>Saisissez l’adresse à laquelle l’invitation a été envoyée.</p>
+      <form>
+        <input name="email" type="email" placeholder="Adresse e-mail invitée" aria-label="Adresse e-mail invitée" required>
+        <input name="password" type="password" placeholder="Mot de passe (12 caractères min.)" aria-label="Mot de passe" autocomplete="new-password" required>
+        <button>Créer mon compte</button>
+      </form>
+      <div class="links"><a href="#" data-show="login">J’ai déjà un compte</a></div>
+    </section>
 
-  <section id="reset" hidden>
-    <h2>Nouveau mot de passe</h2>
-    <form><input name="password" type="password" placeholder="Nouveau mot de passe" autocomplete="new-password" required><button>Valider</button></form>
-  </section>
+    <section id="forgot" hidden>
+      <h2>Mot de passe oublié</h2>
+      <form><input name="email" type="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required><button>Envoyer le lien</button></form>
+      <div class="links"><a href="#" data-show="login">Retour</a></div>
+    </section>
 
-  <section id="account" hidden>
-    <h2>Vous êtes connecté</h2>
-    <p><a href="overview.html">Ouvrir l’application</a></p>
-    <form id="import">
-      <p>Importer un export JSON (remplace toutes les données de cet espace) :</p>
-      <input name="file" type="file" accept=".json,application/json" required>
-      <button>Importer</button>
-    </form>
-    <button id="mfaStart" type="button">Activer la double authentification</button>
-    <form id="mfaConfirm" hidden>
-      <p id="mfaSecret"></p>
-      <input name="code" placeholder="Code à 6 chiffres" required>
-      <button>Confirmer</button>
-    </form>
-    <button id="logout" type="button">Se déconnecter</button>
-  </section>
+    <section id="resend" hidden>
+      <h2>Renvoyer l’e-mail de validation</h2>
+      <form><input name="email" type="email" placeholder="Adresse e-mail" aria-label="Adresse e-mail" required><button>Envoyer</button></form>
+      <div class="links"><a href="#" data-show="login">Retour</a></div>
+    </section>
+
+    <section id="reset" hidden>
+      <h2>Nouveau mot de passe</h2>
+      <form><input name="password" type="password" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe" autocomplete="new-password" required><button>Valider</button></form>
+    </section>
+  </div>
 </main>
-<script>
-(function () {
-  var message = document.getElementById("message");
-  var resetToken = null;
-
-  function show(id) {
-    document.querySelectorAll("section").forEach(function (s) { s.hidden = s.id !== id; });
-  }
-  function say(text) { message.textContent = text; }
-
-  function call(path, body) {
-    return fetch(window.API_BASE_URL + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body)
-    }).then(function (response) {
-      return response.text().then(function (text) {
-        var data = text ? JSON.parse(text) : {};
-        if (!response.ok) {
-          var error = new Error(data.message || "Erreur " + response.status);
-          error.code = data.code;
-          throw error;
-        }
-        return data;
-      });
-    });
-  }
-
-  function onSubmit(selector, handler) {
-    var form = document.querySelector(selector);
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      say("");
-      handler(form).catch(function (error) { say(error.message); });
-    });
-  }
-
-  function login(form, forceReplace) {
-    return call("/auth/login", {
-      email: form.elements.email.value,
-      password: form.elements.password.value,
-      mfaCode: form.elements.mfaCode.value,
-      forceReplace: forceReplace
-    }).then(function () {
-      form.reset();
-      show("account");
-    }).catch(function (error) {
-      if (error.code === "MFA_REQUIRED") {
-        form.elements.mfaCode.hidden = false;
-        form.elements.mfaCode.focus();
-      } else if (error.code === "WORKSPACE_LOCKED" && !forceReplace
-          && window.confirm("Cet espace est ouvert sur une autre session. La fermer et continuer ?")) {
-        return login(form, true);
-      }
-      throw error;
-    });
-  }
-
-  onSubmit("#login form", function (form) { return login(form, false); });
-
-  onSubmit("#register form", function (form) {
-    return call("/auth/register", {
-      email: form.elements.email.value,
-      password: form.elements.password.value,
-      workspaceName: form.elements.workspaceName.value
-    }).then(function () {
-      form.reset();
-      show("login");
-      say("Compte créé. Cliquez sur le lien reçu par e-mail avant de vous connecter.");
-    });
-  });
-
-  function emailRequest(selector, path) {
-    onSubmit(selector, function (form) {
-      return call(path, { email: form.elements.email.value }).then(function () {
-        show("login");
-        say("Si le compte est concerné, un e-mail vient d’être envoyé.");
-      });
-    });
-  }
-  emailRequest("#forgot form", "/auth/password-reset/request");
-  emailRequest("#resend form", "/auth/verify-email/resend");
-
-  onSubmit("#reset form", function (form) {
-    return call("/auth/password-reset/confirm", { token: resetToken, password: form.elements.password.value })
-      .then(function () {
-        show("login");
-        say("Mot de passe modifié, vous pouvez vous connecter.");
-      });
-  });
-
-  onSubmit("#import", function (form) {
-    return form.elements.file.files[0].text().then(function (text) {
-      var json = JSON.parse(text.replace(/^\uFEFF/, ""));
-      var envelope = json.schemaVersion ? json : {
-        schemaVersion: "1.0",
-        exportedAt: new Date().toISOString(),
-        sourceMode: "SINGLE_USER",
-        data: json
-      };
-      if (!window.confirm("Remplacer toutes les données de cet espace ?")) return null;
-      return call("/workspaces/snapshot/import?confirmReplace=true", envelope)
-        .then(function () { say("Import terminé."); });
-    });
-  });
-
-  document.getElementById("mfaStart").addEventListener("click", function () {
-    call("/auth/mfa/enroll").then(function (data) {
-      document.getElementById("mfaSecret").textContent =
-        "Ajoutez cette clé dans votre application d’authentification : " + data.secretBase32;
-      document.getElementById("mfaConfirm").hidden = false;
-    }).catch(function (error) { say(error.message); });
-  });
-
-  onSubmit("#mfaConfirm", function (form) {
-    return call("/auth/mfa/confirm", { code: form.elements.code.value }).then(function (data) {
-      form.hidden = true;
-      say("Double authentification activée. Conservez ces codes de secours :\n" + data.recoveryCodes.join("\n"));
-    });
-  });
-
-  document.getElementById("logout").addEventListener("click", function () {
-    call("/auth/logout").then(function () { show("login"); })
-      .catch(function (error) { say(error.message); });
-  });
-
-  document.querySelectorAll("[data-show]").forEach(function (link) {
-    link.addEventListener("click", function (event) {
-      event.preventDefault();
-      say("");
-      show(link.dataset.show);
-    });
-  });
-
-  var fragment = new URLSearchParams(window.location.hash.slice(1));
-  window.history.replaceState(null, "", window.location.pathname);
-  if (fragment.get("verify")) {
-    call("/auth/verify-email", { token: fragment.get("verify") })
-      .then(function () { say("Adresse validée, vous pouvez vous connecter."); })
-      .catch(function (error) { say(error.message); });
-  } else if (fragment.get("reset")) {
-    resetToken = fragment.get("reset");
-    show("reset");
-  } else {
-    fetch(window.API_BASE_URL + "/auth/me").then(function (response) {
-      if (response.ok) show("account");
-    });
-  }
-})();
-</script>
+<script src="js/login.js"></script>
 </body>
 </html>

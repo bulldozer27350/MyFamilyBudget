@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/favicon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>Mon compte - Livre de comptes</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/account.css">
+  
+  <!-- React & Babel CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <script src="config.js"></script>
+
+  <!-- Core Modules -->
+  <script src="js/tokens.js"></script>
+  <script src="js/help-content.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/csv-parser.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-store.js"></script>
+
+  <!-- Couche métier & façade API (Vue d'ensemble) -->
+  <script src="js/service-metier.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/sync-status.js"></script>
+  
+  <!-- UI Components -->
+  <script src="js/components/ui-base.js"></script>
+  <script src="js/components/overlays.js"></script>
+  <script src="js/components/charts.js"></script>
+  <script src="js/components/help-modal.js"></script>
+  <script src="js/components/sync-status-panel.js"></script>
+  <script src="js/components/update-banner.js"></script>
+  <script src="js/components/import-confirmation-modal.js"></script>
+  <script src="js/components/user-menu.js"></script>
+  <script src="js/components/app-layout.js"></script>
+  <script src="js/components/patrimoine-report.js"></script>
+
+  <!-- Page View Component -->
+  <script src="js/views/account-view.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+const { useBudgetStore, AppLayout, AccountView } = BudgetApp;
+function AccountPage() {
+  const store = useBudgetStore();
+  return React.createElement(AppLayout, {
+    currentSection: "account",
+    status: store.status,
+    useConstantEuros: store.useConstantEuros,
+    setUseConstantEuros: store.setUseConstantEuros,
+    exportJSON: store.exportJSON,
+    importJSON: store.importJSON,
+    resetData: store.resetData
+  }, React.createElement(AccountView));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(AccountPage));
+  </script>
+</body>
+</html>

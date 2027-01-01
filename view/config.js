@@ -60,7 +60,7 @@ try {
       if (sameOrigin && response.status === 401
           && target.pathname.indexOf("/auth/") === -1
           && !/\/login\.html$/.test(window.location.pathname)) {
-        window.location.assign("login.html");
+        window.location.assign("login.html#connexion");
       }
       return response;
     });

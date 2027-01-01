@@ -1,0 +1,32 @@
+/* Page vitrine et connexion : reprend la palette de l'application (variables.css). */
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font: 16px/var(--line-height-base) var(--font-sans); }
+h1, h2 { font-family: var(--font-serif); line-height: var(--line-height-tight); margin: 0 0 12px; }
+h1 { font-size: clamp(28px, 4vw, 44px); }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 24px; background: var(--color-navy); color: #fff; }
+.top img { width: 32px; height: 32px; }
+.top .small { margin-left: auto; padding: 6px 14px; }
+.hero { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 40px; padding: 48px 24px; background: var(--color-navy); color: #fff; }
+.hero img { width: 260px; }
+.hero div { max-width: 520px; }
+.cta { display: inline-block; padding: 10px 20px; margin: 4px 8px 4px 0; border-radius: var(--radius-md); background: var(--color-pine); color: #fff; font-weight: 600; text-decoration: none; }
+.cta.ghost { background: transparent; border: 1px solid var(--color-navy-text-muted); }
+main { max-width: 1080px; margin: 0 auto; padding: 24px; }
+.feature { display: grid; grid-template-columns: 1fr 2fr; gap: 32px; align-items: center; margin: 40px 0; }
+.feature:nth-of-type(even) { grid-template-columns: 2fr 1fr; }
+.feature:nth-of-type(even) div { order: 2; }
+.feature img { width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.note { text-align: center; color: var(--color-ink-soft); font-size: 13px; }
+.card { max-width: 400px; margin: 48px auto; padding: 24px; background: var(--color-panel); border: 1px solid var(--color-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); scroll-margin-top: 72px; }
+input, button { box-sizing: border-box; width: 100%; padding: 10px 12px; margin-bottom: 10px; font: inherit; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+button { background: var(--color-pine); color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; }
+a { color: var(--color-pine); }
+#message { margin: 0 0 12px; font-weight: 600; }
+#message:empty { display: none; }
+@media (max-width: 760px) {
+  .feature, .feature:nth-of-type(even) { grid-template-columns: 1fr; gap: 12px; }
+  .feature:nth-of-type(even) div { order: 0; }
+}
