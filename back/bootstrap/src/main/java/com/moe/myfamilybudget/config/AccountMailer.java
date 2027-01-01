@@ -33,6 +33,11 @@ public class AccountMailer {
                 "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :", "reset", token);
     }
 
+    public void sendInvitation(String to, String token) {
+        send(to, "MyFamilyBudget — Invitation à rejoindre une famille",
+                "Pour créer votre compte, ouvrez ce lien (valable 7 jours) :", "invite", token);
+    }
+
     private void send(String to, String subject, String intro, String action, String token) {
         // Le jeton est placé dans le fragment (#) : il n'apparaît pas dans les journaux HTTP.
         String link = publicUrl + "/login.html#" + action + "=" + token;

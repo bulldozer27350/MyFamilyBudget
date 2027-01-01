@@ -28,7 +28,8 @@ import com.moe.myfamilybudget.domain.identity.api.EmailAlreadyInUseException;
  * Traduit les exceptions d'identité en codes HTTP, avant le filet générique
  * {@code GlobalExceptionHandler}.
  */
-@RestControllerAdvice(assignableTypes = {MultiUserAuthController.class, MultiUserAccountController.class})
+@RestControllerAdvice(assignableTypes = {MultiUserAuthController.class, MultiUserAccountController.class,
+        MultiUserProfileController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class MultiUserAuthExceptionHandler {
 
