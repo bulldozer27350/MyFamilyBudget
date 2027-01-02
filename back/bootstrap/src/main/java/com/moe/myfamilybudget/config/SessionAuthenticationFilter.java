@@ -1,6 +1,7 @@
 package com.moe.myfamilybudget.config;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.moe.myfamilybudget.domain.identity.api.IdentityUser;
+import com.moe.myfamilybudget.domain.identity.api.IdentityUserRepositoryPort;
+import com.moe.myfamilybudget.domain.identity.api.UserRole;
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspace;
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspaceRepositoryPort;
 import com.moe.myfamilybudget.domain.identity.api.auth.UserSession;
@@ -38,11 +42,14 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
 
     private final SessionService sessionService;
     private final UserWorkspaceRepositoryPort userWorkspaceRepository;
+    private final IdentityUserRepositoryPort identityUserRepository;
 
     public SessionAuthenticationFilter(SessionService sessionService,
-                                       UserWorkspaceRepositoryPort userWorkspaceRepository) {
+                                       UserWorkspaceRepositoryPort userWorkspaceRepository,
+                                       IdentityUserRepositoryPort identityUserRepository) {
         this.sessionService = sessionService;
         this.userWorkspaceRepository = userWorkspaceRepository;
+        this.identityUserRepository = identityUserRepository;
     }
 
     @Override
@@ -73,9 +80,22 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         }
 
         UUID workspaceId = membership.get().workspaceId();
-        AuthenticatedPrincipal principal = new AuthenticatedPrincipal(session.userId(), workspaceId, session.id());
+
+        // Rôle résolu une fois par requête, repris à la fois dans les autorités Spring Security
+        // (ce qui fait foi pour hasRole("ADMIN")) et dans AuthenticatedPrincipal (confort pour les
+        // contrôleurs) : une seule source, les deux ne peuvent donc pas diverger.
+        UserRole role = identityUserRepository.findById(session.userId())
+                .map(IdentityUser::role)
+                .orElse(UserRole.USER);
+        List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+        if (role == UserRole.ADMIN) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        }
+
+        AuthenticatedPrincipal principal = new AuthenticatedPrincipal(session.userId(), workspaceId, session.id(), role);
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                principal, null, authorities);
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         // Repris par toutes les lignes de log émises pendant le traitement de cette requête
@@ -113,6 +133,6 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    public record AuthenticatedPrincipal(UUID userId, UUID workspaceId, UUID sessionId) {
+    public record AuthenticatedPrincipal(UUID userId, UUID workspaceId, UUID sessionId, UserRole role) {
     }
 }

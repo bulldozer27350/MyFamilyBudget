@@ -14,6 +14,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
+import com.moe.myfamilybudget.domain.identity.api.IdentityUserRepositoryPort;
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspaceRepositoryPort;
 import com.moe.myfamilybudget.domain.identity.core.auth.SessionService;
 
@@ -35,7 +36,8 @@ public class SecurityConfig {
             HttpSecurity http,
             DeploymentProperties deploymentProperties,
             ObjectProvider<SessionService> sessionServiceProvider,
-            ObjectProvider<UserWorkspaceRepositoryPort> userWorkspaceRepositoryProvider) throws Exception {
+            ObjectProvider<UserWorkspaceRepositoryPort> userWorkspaceRepositoryProvider,
+            ObjectProvider<IdentityUserRepositoryPort> identityUserRepositoryProvider) throws Exception {
         if (deploymentProperties.getMode() != DeploymentMode.MULTI_USER) {
             return http
                     .csrf(AbstractHttpConfigurer::disable)
@@ -83,13 +85,19 @@ public class SecurityConfig {
                                 "/auth/password-reset/**",
                                 "/invitations/accept")
                         .permitAll()
+                        // Réservé au futur tableau de bord d'observabilité (logs, événements de
+                        // sécurité de tous les Workspaces) : jamais accessible à un simple
+                        // utilisateur, même authentifié. Le rôle ADMIN n'est jamais attribuable par
+                        // un endpoint applicatif (voir UserRole, AdminBootstrapRunner).
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated());
 
         SessionService sessionService = sessionServiceProvider.getIfAvailable();
         UserWorkspaceRepositoryPort userWorkspaceRepo = userWorkspaceRepositoryProvider.getIfAvailable();
-        if (sessionService != null && userWorkspaceRepo != null) {
+        IdentityUserRepositoryPort identityUserRepo = identityUserRepositoryProvider.getIfAvailable();
+        if (sessionService != null && userWorkspaceRepo != null && identityUserRepo != null) {
             http.addFilterBefore(
-                    new SessionAuthenticationFilter(sessionService, userWorkspaceRepo),
+                    new SessionAuthenticationFilter(sessionService, userWorkspaceRepo, identityUserRepo),
                     UsernamePasswordAuthenticationFilter.class);
             // Doit s'exécuter avant SessionAuthenticationFilter (anchor enregistré juste au-dessus)
             // pour que le requestId soit déjà posé en MDC quand celui-ci y ajoute userId/workspaceId.

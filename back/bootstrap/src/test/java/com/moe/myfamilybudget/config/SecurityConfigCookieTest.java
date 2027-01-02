@@ -21,6 +21,10 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.moe.myfamilybudget.domain.identity.api.EmailAddress;
+import com.moe.myfamilybudget.domain.identity.api.IdentityUser;
+import com.moe.myfamilybudget.domain.identity.api.IdentityUserRepositoryPort;
+import com.moe.myfamilybudget.domain.identity.api.UserRole;
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspace;
 import com.moe.myfamilybudget.domain.identity.api.UserWorkspaceRepositoryPort;
 import com.moe.myfamilybudget.domain.identity.api.auth.UserSession;
@@ -45,12 +49,17 @@ class SecurityConfigCookieTest {
         SessionService sessionService = mock(SessionService.class);
         UserWorkspaceRepositoryPort membershipRepo = mock(UserWorkspaceRepositoryPort.class);
 
+        IdentityUserRepositoryPort identityUserRepo = mock(IdentityUserRepositoryPort.class);
+
         when(sessionService.validateAndTouch("raw-opaque-token")).thenReturn(Optional.of(
                 new UserSession(sessionId, userId, "hash", now, now, now.plusSeconds(3600), null)));
         when(membershipRepo.findByUserId(userId)).thenReturn(Optional.of(
                 new UserWorkspace(UUID.randomUUID(), userId, workspaceId, sessionId, true, now, now)));
+        when(identityUserRepo.findById(userId)).thenReturn(Optional.of(
+                new IdentityUser(userId, new EmailAddress("user@example.fr"), true, "hash", now, now, UserRole.USER)));
 
-        SessionAuthenticationFilter filter = new SessionAuthenticationFilter(sessionService, membershipRepo);
+        SessionAuthenticationFilter filter =
+                new SessionAuthenticationFilter(sessionService, membershipRepo, identityUserRepo);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie(SessionAuthenticationFilter.SESSION_COOKIE_NAME, "raw-opaque-token"));
 
@@ -74,9 +83,11 @@ class SecurityConfigCookieTest {
     void ignoresInvalidCookie() throws Exception {
         SessionService sessionService = mock(SessionService.class);
         UserWorkspaceRepositoryPort membershipRepo = mock(UserWorkspaceRepositoryPort.class);
+        IdentityUserRepositoryPort identityUserRepo = mock(IdentityUserRepositoryPort.class);
         when(sessionService.validateAndTouch(any())).thenReturn(Optional.empty());
 
-        SessionAuthenticationFilter filter = new SessionAuthenticationFilter(sessionService, membershipRepo);
+        SessionAuthenticationFilter filter =
+                new SessionAuthenticationFilter(sessionService, membershipRepo, identityUserRepo);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new Cookie(SessionAuthenticationFilter.SESSION_COOKIE_NAME, "invalid"));
 

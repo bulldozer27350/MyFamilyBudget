@@ -78,6 +78,11 @@ myfamilybudget:
     # Adresse publique de l'application, utilisée dans les liens envoyés par e-mail.
     # Obligatoire en MULTI_USER, ex. https://serveur.exemple.net/myfamilybudget
     public-url: ${MYFAMILYBUDGET_PUBLIC_URL:}
+    # E-mail de l'unique compte à promouvoir ADMIN au démarrage (voir AdminBootstrapRunner),
+    # seul mécanisme d'attribution de ce rôle : jamais via un endpoint applicatif. Vide (défaut) :
+    # aucune promotion. Le compte doit déjà exister (s'inscrire d'abord, puis positionner cette
+    # variable et redémarrer) ; sans effet tant qu'il n'existe pas, retenté à chaque démarrage.
+    admin-email: ${MYFAMILYBUDGET_ADMIN_EMAIL:}
 
   # Service d'envoi d'e-mails SMTP transverse (MAIL-001 à MAIL-005).
   # Obligatoire en mode MULTI_USER (fail-fast hors profil 'test'). Aucun secret en clair ici.
