@@ -147,4 +147,23 @@ public class BankImportCommandService implements BankImportModifier {
             return null;
         });
     }
+
+    /**
+     * CPT-INC-01 : surcharge manquante jusqu'ici, alors que {@code DefaultEnableBankingSyncService}
+     * (dépôt myfamilybudget-domain-bank-pointage) appelle déjà {@link BankImportModifier#findTransactionsByAccount}
+     * dès qu'un compte Enable Banking est rapproché d'un compte interne (par libellé, CPT-06, ou par
+     * association explicite depuis l'écran « Connexion bancaire », CPT-07) — voir le javadoc de
+     * {@link BankImportModifier#findTransactionsByAccount}, qui décrivait déjà cette délégation sans qu'elle
+     * soit implémentée. Sans cette surcharge, la méthode par défaut du port lève une
+     * {@link UnsupportedOperationException} dès qu'un compte est rapproché, avant même l'appel à
+     * {@link #modifyBankImport} : la synchronisation échoue alors pour ce compte et les transactions
+     * récupérées ne sont jamais importées ni rattachées, et restent seulement visibles (sans compte) dans
+     * l'onglet « Tous les comptes » de la vue Import si un import antérieur, non rapproché, avait déjà eu
+     * lieu. Lecture seule, sans verrou (même raisonnement que les autres appels directs à
+     * {@link BankReader#findTransactionsByAccount} dans ce module, par ex. {@code DefaultBankPointageUseCase}).
+     */
+    @Override
+    public List<BankImportModel.BankTransactionModel> findTransactionsByAccount(String accountId) {
+        return bankReader.findTransactionsByAccount(accountId);
+    }
 }

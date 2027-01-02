@@ -247,6 +247,21 @@ class BankImportCommandServiceTest {
     }
 
     @Test
+    @DisplayName("CPT-INC-01 : findTransactionsByAccount delegue au lecteur Banque, sans verrou ni transaction")
+    void findTransactionsByAccountDelegatesToReader() {
+        List<BankImportModel.BankTransactionModel> expected = List.of(
+                new BankImportModel.BankTransactionModel("tx_1", "2026-05-05", "Paiement Loyer", "VIR",
+                        new BigDecimal("-800"), "cat_loyer", List.of()));
+        when(reader.findTransactionsByAccount("acc-1")).thenReturn(expected);
+
+        List<BankImportModel.BankTransactionModel> result = service.findTransactionsByAccount("acc-1");
+
+        assertThat(result).isSameAs(expected);
+        org.mockito.Mockito.verifyNoInteractions(lock);
+        assertThat(transactions.calls()).isZero();
+    }
+
+    @Test
     @DisplayName("perf-pointage-01 : integration adaptateur - un pointage ne touche pas aux autres mois")
     void replaceMatchingForMonthPreservesOtherMonths() {
         InMemoryBankStore adapter = new InMemoryBankStore();
